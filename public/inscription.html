@@ -1,0 +1,764 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script type="module" src="/kb.js"></script>
+<title>Créer mon compte Kroma</title>
+<meta name="claude:search" content="Page d'inscription Kroma où un coach, un barbier, une esthéticienne ou un praticien crée son compte et son site sur le modèle d'un site d'institut d'ongles : statut, logo, coordonnées, horaires, thème, photos et tarifs, avec un aperçu du site en direct dans un téléphone et ses onglets Accueil, Tarifs et Contact. Ressemble à un configurateur de site type Wix simplifié, avec réservation et compta intégrées.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&family=Italiana&family=Jost:wght@300;400;500;600&family=Fraunces:opsz,wght@9..144,500&family=DM+Serif+Display&family=Syne:wght@600;700&family=Oswald:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday : outil simple pour une artisane
+   IDEA un atelier : réglages à gauche, le téléphone de la cliente finale à droite, avec la structure du site Bella Nails
+   PICTURE le téléphone avec le site en direct (onglets Accueil, Tarifs, Contact), collant pendant qu'on règle
+   COLOUR fond blanc, encre prune foncée, prune #6e2a62 en accent, gris rosé pour les panneaux
+   TYPE Outfit pour l'outil ; chaque thème du site a sa police, Italiana + Jost pour le thème Bella
+   LAYOUT laptop : réglages / téléphone collant ; téléphone : titre, aperçu, réglages */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#11151c);--ink:light-dark(#1d2430,#eef1f6);--mute:light-dark(#5f6b7a,#a3adbb);--panel:light-dark(#f4f6f8,#19202a);--line:light-dark(#e1e6ec,#2c3542);--acc:light-dark(#0f7c86,#4fc3cc);--accInk:light-dark(#fff,#0b1419)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Outfit,system-ui,sans-serif;margin:0;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px));max-width:1240px;margin:0 auto}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.05;letter-spacing:-.02em;margin:0 0 6px;font-weight:600}
+.lead{color:var(--mute);margin:0 0 24px;max-width:62ch}
+.grid{display:grid;gap:28px}
+@media(min-width:900px){.grid{grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr)}.side{position:sticky;top:16px;align-self:start}}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:14px}
+.step h2{font-size:18px;margin:0 0 4px;font-weight:600;display:flex;gap:10px;align-items:center}
+.step h2 span{background:var(--acc);color:var(--accInk);border-radius:50%;width:26px;height:26px;display:grid;place-items:center;font-size:14px;flex:none}
+.step p.h{color:var(--mute);margin:0 0 14px;font-size:14px}
+label.f{display:block;font-size:14px;color:var(--mute);margin-bottom:10px}
+input[type=text],input[type=number],input[type=tel],input[type=time]{font:16px Outfit,sans-serif;width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);margin-top:4px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:0 12px}
+.seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:10px}
+.opt{border:2px solid var(--line);border-radius:12px;padding:12px;cursor:pointer;background:var(--bg);text-align:left;font:inherit;color:inherit}
+.opt b{display:block}.opt small{color:var(--mute)}
+.opt[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 18%,transparent)}
+.themes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,120px),1fr));gap:10px}
+.sw{display:flex;height:30px;border-radius:8px;overflow:hidden;margin-bottom:8px}.sw i{flex:1}
+.logo-row{display:flex;gap:14px;align-items:center;margin-bottom:14px}
+.logo-box{width:72px;height:72px;border-radius:14px;border:2px dashed var(--line);display:grid;place-items:center;overflow:hidden;background:var(--bg);flex:none;color:var(--mute);font-size:12px;text-align:center}
+.logo-box img{width:100%;height:100%;object-fit:contain}
+.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:8px;margin-top:10px}
+.ph{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--line)}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.ph button{position:absolute;top:4px;right:4px;width:26px;height:26px;border-radius:50%;border:0;background:#000a;color:#fff;cursor:pointer;font-size:15px;line-height:1}
+.ph .cov{position:absolute;left:4px;bottom:4px;background:#fffd;color:#222;font-size:11px;padding:1px 6px;border-radius:6px}
+.drop{border:2px dashed var(--line);border-radius:12px;padding:14px;text-align:center;color:var(--mute);cursor:pointer;display:block}
+.drop:hover{border-color:var(--acc);color:var(--ink)}
+.hrs{display:grid;gap:6px}
+.hr{display:grid;grid-template-columns:44px auto minmax(0,1fr);gap:8px;align-items:center;font-size:15px}
+.hr .slots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.hr .slot{display:flex;gap:4px;align-items:center}
+.hr .slot input{margin-top:0;padding:7px 4px;font-size:15px}
+.hr label{display:flex;gap:4px;align-items:center;font-size:13px;color:var(--mute);white-space:nowrap}
+.hr.off .slots{opacity:.35;pointer-events:none}
+.cat{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
+.cat:first-child{border-top:0;margin-top:0;padding-top:0}
+.cph{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 10px}.cph .ph{width:64px;height:64px}.cph .ph img{width:100%;height:100%;object-fit:cover;border-radius:8px}
+.cat-h{display:flex;gap:8px;align-items:center;margin-bottom:6px}
+.cat-h input{font-weight:600;margin-top:0}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 92px 86px 34px;gap:6px;align-items:center;margin-bottom:6px}
+.row.rh{font-size:12.5px;color:var(--mute);margin-bottom:2px}
+.u{position:relative;display:block}.u input{padding-right:34px!important;width:100%}.u i{position:absolute;right:9px;top:50%;transform:translateY(-50%);font-style:normal;font-size:13px;color:var(--mute);pointer-events:none}
+.row input{margin-top:0;padding:8px}
+.x{border:0;background:none;color:var(--mute);font-size:20px;cursor:pointer;height:40px}
+.btn{font:500 15px Outfit,sans-serif;border:0;border-radius:10px;padding:9px 14px;cursor:pointer;background:var(--acc);color:var(--accInk);min-height:42px}
+.btn.ghost{background:transparent;color:var(--acc);border:1px solid var(--line)}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.tog{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.tog:first-of-type{border-top:0}
+.tog small{display:block;color:var(--mute)}
+.tog input{width:22px;height:22px;accent-color:var(--acc);flex:none}
+.compta{list-style:none;padding:0;margin:14px 0 0}
+.compta li{padding:8px 0 8px 28px;position:relative;border-top:1px solid var(--line);font-size:15px}
+.compta li::before{content:"✓";position:absolute;left:4px;color:var(--acc);font-weight:600}
+/* téléphone */
+.phone{width:min(100%,350px);margin:0 auto;border:10px solid #1b1418;border-radius:42px;overflow:hidden;background:#1b1418;box-shadow:0 12px 30px #0002}
+.scr{height:640px;overflow-y:auto;border-radius:32px;background:var(--s-bg);color:var(--s-ink);font-family:var(--s-body);font-size:14px;line-height:1.55}
+.sbar{display:flex;justify-content:space-between;padding:8px 18px 4px;font:600 12px system-ui;background:var(--s-surf)}
+.s-head{position:sticky;top:0;z-index:2;background:var(--s-surf);border-bottom:1px solid var(--s-line);padding:8px 14px 0}
+.s-brand{display:flex;gap:10px;align-items:center}
+.s-brand img{width:38px;height:38px;object-fit:contain;border-radius:8px}
+.s-brand b{font-family:var(--s-disp);font-weight:400;font-size:20px;line-height:1.05;display:block}
+.s-brand small{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--s-gold)}
+.s-nav{display:flex;gap:4px;overflow-x:auto;padding:8px 0}
+.s-nav button{flex:none;border:0;background:none;font:500 11px var(--s-body);letter-spacing:.06em;text-transform:uppercase;padding:6px 10px;border-radius:999px;color:var(--s-ink);cursor:pointer;white-space:nowrap}
+.s-nav button[aria-current=true]{background:var(--s-acc);color:var(--s-accInk)}
+.s-view{padding:18px 16px 24px;display:grid;gap:14px}
+.s-view h2,.s-view h3{font-family:var(--s-disp);font-weight:400;margin:0;line-height:1.15}
+.s-view h2{font-size:30px}.s-view h3{font-size:20px}
+.s-goldbar{width:80px;height:3px;background:var(--s-gold);border-radius:2px}
+.s-lead{color:var(--s-mute)}
+.s-arch{aspect-ratio:1;border-radius:150px 150px 14px 14px;background:var(--s-hero) center/cover}
+.s-chips{display:flex;flex-wrap:wrap;gap:6px}
+.s-chip{border:1px solid var(--s-line);border-radius:999px;padding:2px 10px;font-size:12px;color:var(--s-mute);background:var(--s-surf)}
+.s-btn{display:block;text-align:center;padding:10px;border-radius:999px;background:var(--s-acc);color:var(--s-accInk);font-weight:500}
+.s-btn.gh{background:transparent;color:var(--s-acc);border:1px solid var(--s-acc)}
+.s-gal{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.s-gal div{aspect-ratio:3/4;border-radius:10px;background:center/cover}
+.s-box{background:var(--s-surf);border:1px solid var(--s-line);border-radius:14px;padding:14px}
+.s-tr{display:grid;grid-template-columns:1fr auto;gap:10px;padding:8px 0;border-bottom:1px dashed var(--s-line);align-items:baseline}
+.s-tr:last-child{border-bottom:0}
+.s-tr small{display:block;color:var(--s-mute);font-size:12px}
+.s-tr b{color:var(--s-acc);white-space:nowrap;font-weight:600}
+.s-dt{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:var(--s-gold);font-weight:500}
+.s-hours{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:13px}
+.s-hours td{padding:6px 0;border-bottom:1px solid var(--s-line)}
+.s-hours td:last-child{text-align:right}
+.s-hours tr.cl td:last-child{color:var(--s-mute)}
+.s-hours tr.td td{font-weight:600;color:var(--s-acc)}
+.s-foot{border-top:1px solid var(--s-line);background:var(--s-surf);padding:14px 16px 22px;font-size:12px;color:var(--s-mute)}
+.note{font-size:13px;color:var(--mute);text-align:center;margin-top:10px}
+.stripe{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:4px 0 8px;font-size:14px}
+.stripe p{margin:0}
+.stripe.ok{border-color:#2f7a4f}
+.price{font-size:26px;font-weight:600;display:block;margin:6px 0 2px;letter-spacing:-.02em}
+.price small{font-size:14px;font-weight:400;color:var(--mute)}
+.opt ul{margin:8px 0 0;padding-left:18px;font-size:14px;color:var(--mute)}
+.total{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;padding:14px 0;border-top:1px solid var(--line);margin-top:8px;font-size:15px}
+.total b{white-space:nowrap}
+.jobs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}.jobs button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:8px 13px;font:500 14px Outfit,sans-serif;cursor:pointer}.jobs button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.fin{display:none}.fin-on .fin{display:block}.fin-on .lead{display:none}.fin-on .grid>div:first-child>section.step{display:none}
+.fin h2{font-size:26px;margin:0 0 6px}.fin .card{border:1px solid var(--line);border-radius:16px;padding:16px;margin:14px 0;background:var(--bg)}.fin ul{margin:6px 0 0;padding-left:20px}.fin li{margin:4px 0}
+.mailp{background:#f4f4f7;color:#1f2330;border-radius:14px;padding:12px;font-size:13px}.mailp .c{background:#fff;border-radius:10px;padding:16px;font:14px/1.55 Outfit,sans-serif;margin-top:8px}.mailp p{margin:0 0 8px;white-space:pre-line}.mailp .cta{display:inline-block;background:linear-gradient(90deg,#4f46e5,#a855f7);color:#fff;border-radius:9px;padding:9px 14px;font-weight:600}
+.s-kb{background:linear-gradient(90deg,#4f46e5,#a855f7,#ec4899);color:#fff;font:500 10.5px/1.2 Outfit,sans-serif;padding:4px 12px}.s-est{display:grid;gap:6px;margin:8px 0}.s-est label{display:flex;justify-content:space-between;gap:8px;align-items:center}.s-est input{width:70px;font:inherit;padding:4px 6px;border:1px solid var(--s-line);border-radius:8px;background:var(--s-surf);color:var(--s-ink)}.s-est b{color:var(--s-acc)}
+.done{overflow-wrap:anywhere;margin-top:12px;padding:14px;border-radius:12px;background:color-mix(in srgb,#2f7a4f 12%,var(--bg));border:1px solid #2f7a4f;font-size:15px}
+@media(max-width:600px){.scr{height:560px}.row{grid-template-columns:minmax(0,1fr) 78px 74px 30px}}@media(max-width:400px){.row{grid-template-columns:minmax(0,1fr) 66px 66px 28px;gap:4px}.row span{font-size:12px;overflow-wrap:anywhere}}@media(max-width:600px){.hr{grid-template-columns:36px auto}.hr .slots{grid-column:1/-1}}
+</style>
+</head><body><div id="lb" hidden><span id="lb-t"></span><button type="button" id="lb-ed" hidden aria-label="Gérer les messages du bandeau">✏️</button></div>
+<div id="lb-f" hidden role="dialog" aria-label="Messages du bandeau"><b>Messages du bandeau</b><p class="lb-h">Plusieurs messages actifs : ils défilent l’un après l’autre. Décochez pour masquer sans supprimer.</p><div id="lb-l"></div><button type="button" id="lb-a" class="lb-add">+ Ajouter un message</button><div class="lb-b"><button type="button" id="lb-s">Enregistrer</button><button type="button" id="lb-x">Fermer</button></div><p id="lb-m" role="status"></p></div>
+<style>#lb{position:sticky;top:0;z-index:60;display:flex;align-items:center;justify-content:center;gap:10px;padding:9px 14px;background:linear-gradient(90deg,#4f46e5,#7c3aed 50%,#ec4899);color:#fff;font:600 15px/1.3 Outfit,system-ui,sans-serif;text-align:center}#lb-t{transition:opacity .4s}#lb button{background:rgba(255,255,255,.2);border:0;border-radius:999px;color:#fff;padding:4px 9px;cursor:pointer;flex:none}
+#lb-f{position:fixed;z-index:61;left:50%;top:60px;transform:translateX(-50%);width:min(94vw,460px);max-height:80vh;overflow:auto;background:#fff;color:#16213e;border-radius:16px;box-shadow:0 12px 40px #0003;padding:16px;font:15px Outfit,system-ui,sans-serif;box-sizing:border-box}.lb-h{margin:4px 0 10px;font-size:13px;color:#5b6478}.lb-r{display:flex;gap:8px;align-items:center;margin:0 0 8px}.lb-r input[type=text]{flex:1;min-width:0;font:inherit;padding:8px 10px;border:1px solid #d6dbe8;border-radius:10px}.lb-r input[type=checkbox]{width:20px;height:20px;flex:none}.lb-r button{flex:none;border:0;background:#f3f4f8;border-radius:999px;width:32px;height:32px;cursor:pointer}.lb-add{border:1px dashed #b9bfd3;background:none;border-radius:10px;padding:8px 12px;width:100%;cursor:pointer;font:inherit;color:#4f46e5}.lb-b{margin-top:12px}.lb-b button{font:600 14px Outfit,sans-serif;border:0;border-radius:999px;padding:8px 14px;margin-right:6px;cursor:pointer;background:#4f46e5;color:#fff}.lb-b button+button{background:#eef0ff;color:#4f46e5}#lb-m{margin:8px 0 0;font-size:13px;color:#555}</style>
+<script>(async()=>{const $=s=>document.getElementById(s);let M=[],tm=null,ix=0,owner=false;
+ const norm=j=>Array.isArray(j&&j.msgs)?j.msgs:(j&&j.text?[{text:j.text,on:!!j.on}]:[]);
+ try{const r=await fetch('banner.json',{cache:'no-store'});if(r.ok)M=norm(await r.json())}catch{}
+ const show=()=>{clearInterval(tm);const act=M.filter(m=>m.on&&m.text);$('lb').hidden=!act.length&&!owner;const t=$('lb-t');
+  if(!act.length){t.textContent=owner?'Bandeau masqué (visible par vous seul)':'';return}
+  ix=0;t.textContent=act[0].text;if(act.length>1)tm=setInterval(()=>{t.style.opacity=0;setTimeout(()=>{ix=(ix+1)%act.length;t.textContent=act[ix].text;t.style.opacity=1},400)},6000)};show();
+ let art=null;try{const u=await window.claude?.use?.('user');owner=!!(u&&await u.isOwner());if(owner)art=await window.claude.use('artifact')}catch{}
+ if(!art){owner=false;show();return}$('lb-ed').hidden=false;show();
+ let D=[];const row=(m,i)=>`<div class="lb-r"><input type="checkbox" data-on="${i}" ${m.on?'checked':''} aria-label="Afficher ce message"><input type="text" data-tx="${i}" maxlength="140" placeholder="Ex. Lancement prévu le 1er mars 2027"><button type="button" data-del="${i}" aria-label="Supprimer ce message">✕</button></div>`;
+ const draw=()=>{$('lb-l').innerHTML=D.map(row).join('')||'<p class="lb-h">Aucun message.</p>';D.forEach((m,i)=>{const x=$('lb-l').querySelector(`[data-tx="${i}"]`);x.value=m.text});
+  $('lb-l').querySelectorAll('[data-on]').forEach(x=>x.onchange=()=>{D[+x.dataset.on].on=x.checked});$('lb-l').querySelectorAll('[data-tx]').forEach(x=>x.oninput=()=>{D[+x.dataset.tx].text=x.value});
+  $('lb-l').querySelectorAll('[data-del]').forEach(x=>x.onclick=()=>{D.splice(+x.dataset.del,1);draw()})};
+ const open=()=>{D=M.map(m=>({...m}));draw();$('lb-m').textContent='';$('lb-f').hidden=false};
+ $('lb-ed').onclick=open;$('lb-x').onclick=()=>{$('lb-f').hidden=true};$('lb-a').onclick=()=>{D.push({text:'',on:true});draw();$('lb-l').querySelector(`[data-tx="${D.length-1}"]`).focus()};
+ $('lb-s').onclick=async()=>{const nm=D.map(m=>({text:m.text.trim().slice(0,140),on:!!m.on})).filter(m=>m.text);$('lb-m').textContent='Enregistrement…';
+  try{await art.publish({'banner.json':{content:JSON.stringify({msgs:nm}),contentType:'application/json'}});M=nm;show();$('lb-m').textContent='Enregistré : visible par tous les visiteurs.';setTimeout(()=>{$('lb-f').hidden=true},1200)}
+  catch(e){$('lb-m').textContent=e&&e.code==='capability_disabled'?'Modification impossible depuis une page partagée publiquement : demande-la dans la conversation.':e&&(e.code==='not_writer'||e.code==='not_granted')?'Seul le propriétaire peut modifier le bandeau.':'Enregistrement impossible pour le moment, réessaie plus tard.'}};
+ if(location.hash==='#bandeau')open();})();</script>
+
+
+<div class="band">
+  <h1>Créez votre compte</h1>
+  <p style="margin:0 0 6px"><a href="./" style="color:var(--acc);text-decoration:none;font-weight:500">‹ Retour à la présentation</a></p>
+  <p class="lead">Remplissez vos informations : votre site se construit à droite, en direct. Il sera en ligne dès la fin de l'inscription. Les champs sont remplis avec un exemple, à remplacer par vos informations.</p>
+  <div class="grid">
+    <div>
+      <div class="stripe ok" id="gateBox" style="display:none;margin:0 0 14px;border-color:var(--acc)"><p style="margin:0 0 8px"><b>Inscriptions sur invitation</b><br><span class="h" style="margin:0" id="gateTxt">Kroma ouvre bientôt. En attendant, la création d’un compte pro se fait uniquement avec un code d’invitation.</span></p><label class="f" style="margin:0">Code d’invitation<input type="text" id="a-inv" autocomplete="off" placeholder="Ex. KROMA-AB12CD" style="font:16px Outfit,sans-serif;width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);margin-top:4px;text-transform:uppercase"></label><p class="h" id="invMsg" style="margin:6px 0 0"></p></div>
+      <div class="stripe ok" id="testBox" style="display:block;margin:0 0 14px"><p style="margin:0 0 8px"><b>Faire un essai</b> <span class="h" style="margin:0">Remplit toutes les étapes avec un exemple (SIRET non vérifié, mode test) pour aller jusqu’à la création de l’espace pro et du site.</span></p><button class="btn" type="button" id="testFill">Remplir un exemple et aller à la fin</button></div>
+      <section class="fin" id="fin" aria-live="polite"></section>
+      <section class="step">
+        <h2><span>1</span>Votre compte</h2>
+        <p class="h">Vous vous connecterez avec cet e-mail à votre espace pro (agenda, clients, compta).</p>
+        <div class="two"><label class="f">Prénom<input type="text" id="a-fn" autocomplete="given-name"></label><label class="f">Nom<input type="text" id="a-ln" autocomplete="family-name"></label></div>
+        <label class="f">E-mail<input type="email" id="a-mail" autocomplete="email" placeholder="prenom@exemple.fr" style="font:16px Outfit,sans-serif;width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);margin-top:4px"></label>
+        <label class="f">Mot de passe<input type="password" id="a-pw" autocomplete="new-password" placeholder="8 caractères minimum" style="font:16px Outfit,sans-serif;width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);margin-top:4px"></label>
+        <label class="tog" style="border-top:0;padding-top:4px"><span>J’ai moins de 18 ans<small>Petits jobs d’été, babysitting, cours, tonte…</small></span><input type="checkbox" id="a-min"></label>
+        <div id="minBox" hidden style="background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 12px">
+          <label class="f">Votre âge<select id="a-age" style="font:16px Outfit,sans-serif;width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);margin-top:4px"><option value="">Choisir</option><option>15</option><option>16</option><option>17</option></select></label>
+          <label class="f">E-mail d’un parent<input type="email" id="a-par" placeholder="Il recevra un e-mail pour donner son accord" style="font:16px Outfit,sans-serif;width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);margin-top:4px"></label>
+          <label class="tog" style="border-top:0"><span>Mes revenus seront déclarés avec ceux de mes parents<small>Sur leur déclaration d’impôts, dans leur foyer fiscal. Kroma vous le rappellera chaque printemps.</small></span><input type="checkbox" id="a-decl"></label>
+          <p class="h" style="margin:4px 0 0">Votre compte s’ouvre quand un parent a donné son accord. Il faut avoir au moins 16 ans.</p></div>
+        <label class="f">Code de parrainage (facultatif)<input type="text" id="a-ref" autocomplete="off" placeholder="Ex. KROMA-LILA42" style="font:16px Outfit,sans-serif;width:100%;text-transform:uppercase"></label>
+      </section>
+
+      <section class="step">
+        <h2><span>2</span>Votre statut</h2>
+        <div id="siretBox"><label class="f">Numéro SIRET<input type="text" id="a-siret" inputmode="numeric" autocomplete="off" maxlength="17" placeholder="14 chiffres, sur votre avis de situation INSEE" style="font:16px Outfit,sans-serif;width:100%"></label>
+        <div id="siretOk" class="h" aria-live="polite" style="margin:6px 0 14px"></div>
+        <p class="h">Kroma est réservé aux professionnels : votre SIRET est contrôlé auprès du répertoire Sirene de l’INSEE, et l’établissement doit être en activité.</p></div>
+        <div id="cesuBox" hidden><p class="h" style="background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0 0 14px">Pas de SIRET : vous êtes salarié(e) des particuliers chez qui vous intervenez, et ce sont eux qui vous déclarent en CESU (ils ont droit à 50 % de crédit d’impôt). À la place du SIRET, Kroma vérifie votre pièce d’identité à la création du compte : vos clients voient « Identité vérifiée ».</p></div>
+        <p class="h">Votre statut décide de la partie compta qui sera activée.</p>
+        <div class="seg" id="statut">
+          <button class="opt" data-v="micro" aria-pressed="true"><b>Micro-entreprise</b><small>Auto-entrepreneur, déclaration du CA à l'Urssaf</small></button>
+          <button class="opt" data-v="bnc" aria-pressed="false"><b>Entreprise individuelle au réel</b><small>Recettes et charges, déclaration annuelle</small></button>
+          <button class="opt" data-v="cesu" aria-pressed="false"><b>Sans SIRET, payé(e) en CESU</b><small>Ménage, repassage, jardinage : vos clients particuliers vous déclarent</small></button>
+        </div>
+        <ul class="compta" id="compta"></ul>
+        <div id="tvaBox"><p class="h" style="margin:14px 0 8px"><b style="color:var(--ink)">Êtes-vous assujetti(e) à la TVA ?</b></p>
+        <div class="seg" id="tva">
+          <button class="opt" data-v="non" aria-pressed="true"><b>Non, franchise de TVA</b><small>Vos factures portent « TVA non applicable, art. 293 B du CGI »</small></button>
+          <button class="opt" data-v="oui" aria-pressed="false"><b>Oui, je facture la TVA</b><small>La compta prépare vos déclarations de TVA</small></button>
+        </div>
+        <p class="h" id="tvaHint" style="margin:8px 0 0">Pas sûr(e) ? En dessous de 37 500 € de prestations par an, vous êtes en principe en franchise. Modifiable à tout moment dans la compta.</p></div>
+      </section>
+
+      <section class="step">
+        <h2><span>3</span>Votre activité</h2>
+        <p class="h">Votre métier : le site est prérempli avec un exemple adapté, à modifier ensuite.</p>
+        <div class="jobs" id="jobs"></div>
+        <p class="h" id="jobHint" hidden style="margin:-4px 0 12px"></p>
+        <label class="f">Vos spécialités (facultatif)<textarea id="spec" rows="2" placeholder="Ex. ongles naturels, nail art, soins des pieds" style="font:16px Outfit,sans-serif;width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);margin-top:4px;resize:vertical"></textarea></label>
+        <div class="btns" style="margin:-4px 0 6px"><button class="btn ghost" id="specGo" type="button">✨ Adapter mon site</button><button class="btn ghost" id="specAI" type="button">Demander à mon IA</button></div>
+        <p class="h" id="specMsg" style="margin:0 0 14px">Kroma ajoute vos spécialités en prestations et dans votre phrase d’accueil. Avec votre IA (Claude ou ChatGPT), les textes de tout le site sont réécrits pour vous.</p>
+        <div class="logo-row">
+          <label class="logo-box" for="logoFile" id="logoBox">Votre logo</label>
+          <div>
+            <label class="btn ghost" for="logoFile" style="display:inline-flex;align-items:center">Ajouter mon logo</label>
+            <button class="btn ghost" id="logoDel" hidden>Retirer</button>
+            <p class="h" style="margin:6px 0 0">PNG ou JPG, fond transparent si possible.</p>
+          </div>
+          <input type="file" id="logoFile" accept="image/*" hidden>
+        </div>
+        <div class="two">
+          <label class="f">Nom du salon<input type="text" id="nom" value="Institut Lila"></label>
+          <label class="f">Sous-titre<input type="text" id="sous" value="Soins et beauté · Nemours"></label>
+        </div>
+        <label class="f">Phrase d'accueil<input type="text" id="slogan" value="Ongles, soins du visage et bien-être, dans un institut calme et chaleureux."></label>
+        <div class="two">
+          <label class="f">Adresse<input type="text" id="adr" value="12 place de la République"></label>
+          <label class="f">Code postal et ville<input type="text" id="ville" value="77140 Nemours"></label>
+        </div>
+        <div class="two"><label class="f">Téléphone<input type="tel" id="tel" value="06 00 00 00 00"></label><label class="f">Instagram (facultatif)<input type="text" id="ig" placeholder="@votre.compte" autocapitalize="off"></label></div>
+      </section>
+
+      <section class="step">
+        <h2><span>4</span>Vos horaires</h2>
+        <p class="h">Deux plages par jour. Décochez un jour pour le fermer.</p>
+        <div class="hrs" id="hrs"></div>
+      </section>
+
+      <section class="step">
+        <h2><span>5</span>Votre thème</h2>
+        <p class="h">Couleurs et police du site.</p>
+        <div class="themes" id="themes"></div>
+      </section>
+
+      <section class="step">
+        <h2><span>6</span>Vos photos</h2>
+        <p class="h">La première va dans l'arche de l'accueil, les suivantes dans la galerie.</p>
+        <label class="drop" for="file">Ajouter des photos<br><small>Touchez ou glissez vos images ici</small></label>
+        <input type="file" id="file" accept="image/*" multiple hidden>
+        <div class="photos" id="photos"></div>
+      </section>
+
+      <section class="step">
+        <h2><span>7</span>Vos pages et vos tarifs</h2>
+        <p class="h">Par catégorie : le nom de la prestation, sa durée en minutes et son prix en euros. Chaque catégorie devient une page de présentation de votre site, avec votre texte et vos photos (par exemple Ongles, Pressothérapie). Les prix, eux, sont regroupés dans la page Tarifs.</p>
+        <div id="cats"></div>
+        <div class="btns"><button class="btn ghost" id="addCat">+ Nouvelle catégorie</button></div>
+      </section>
+
+      <section class="step">
+        <h2><span>8</span>Options</h2>
+        <label class="tog"><span>Réservation en ligne<small>Agenda avec vos créneaux</small></span><input type="checkbox" id="o-resa" checked></label>
+        <label class="tog"><span>Acompte à la réservation<small>Paiement par carte via Stripe, contre les rendez-vous non honorés</small></span><input type="checkbox" id="o-acompte" checked></label>
+        <p class="h" id="cesuAc" hidden style="margin:-4px 0 10px">En CESU, vos clients vous paient en salaire (chèque ou virement CESU) : pas d’acompte par carte. Les rendez-vous non honorés se règlent avec eux.</p>
+        <div class="stripe" id="stripeBox">
+          <p id="stripeTxt"></p>
+          <div class="btns"><button class="btn" id="stripeBtn">Créer ou relier mon compte Stripe</button><button class="btn ghost" id="stripeLater" type="button">Plus tard</button></div>
+        </div>
+        <label class="tog"><span>Rappel SMS la veille<small>Envoyé par le site, rien à régler sur votre téléphone. Gratuit en manuel, ou option automatique dès 9 € par mois.</small></span><input type="checkbox" id="o-sms" checked></label>
+        <label class="tog"><span>Relier ma fiche Google<small>Votre site et votre bouton « Prendre rendez-vous » apparaissent sur votre fiche Google et dans Google Maps</small></span><input type="checkbox" id="o-google" checked></label>
+        <div class="stripe" id="googleBox">
+          <p id="googleTxt"></p>
+          <div class="btns"><button class="btn" id="googleBtn">Se connecter avec Google</button></div>
+        </div>
+      </section>
+
+      <section class="step" id="stepReprise">
+        <h2><span>9</span>Reprendre l’existant</h2>
+        <p class="h">Deux étapes facultatives : vous pouvez les passer et les faire plus tard dans votre espace (Plus).</p>
+        <div class="stripe ok" id="revBox" style="display:block">
+          <p style="margin:0 0 8px"><b>Vos avis Google</b><br><span class="h" style="margin:0">Après chaque rendez-vous, vos clients reçoivent ce lien pour laisser un avis. Où le trouver : dans Google Maps ou sur votre fiche d’établissement Google, touchez « Demander des avis », puis copiez le lien.</span></p>
+          <label class="f" style="margin:0">Lien pour laisser un avis Google<input type="url" id="a-rev" placeholder="https://g.page/r/… ou https://search.google.com/local/writereview?placeid=…" style="font:16px Outfit,sans-serif;width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);margin-top:4px"></label>
+          <p class="h" id="revMsg" style="margin:6px 0 0"></p>
+          <div class="btns" style="margin-top:8px"><button class="btn ghost" type="button" id="revSkip">Passer cette étape</button></div>
+        </div>
+        <div class="stripe ok" id="icsBox" style="display:block;margin-top:12px">
+          <p style="margin:0 0 8px"><b>Votre ancien agenda</b><br><span class="h" style="margin:0">Importez vos rendez-vous déjà pris pour les retrouver dans votre agenda Kroma. Fichier .ics : Google Agenda (Paramètres › Importer et exporter › Exporter), agenda iPhone ou Mac (Fichier › Exporter), Outlook. Fichier .csv : export de Planity, Treatwell, Maiia… (une ligne par rendez-vous : date, heure, durée, client, prestation, téléphone).</span></p>
+          <label class="btn" style="display:inline-flex;align-items:center">Choisir le fichier (.ics ou .csv)<input type="file" id="a-ics" accept=".ics,.csv,text/calendar,text/csv" hidden></label>
+          <p class="h" id="icsMsg" style="margin:8px 0 0"></p>
+          <div class="btns" style="margin-top:8px"><button class="btn ghost" type="button" id="icsSkip">Passer cette étape</button></div>
+        </div>
+      </section>
+
+      <section class="step">
+        <h2><span>10</span>Votre formule</h2>
+        <p class="h"><b style="color:var(--acc)">Compte offert avec votre invitation.</b> Aucune carte bancaire n’est demandée.</p>
+        <div class="seg" id="plans"></div>
+        <p class="h" id="betaNote" hidden style="background:var(--bg);border:1px solid var(--acc);border-radius:10px;padding:10px 12px;margin:8px 0 0">🎁 <b>Invitation</b> : votre compte est offert pendant la période de lancement, aucune carte demandée.</p>
+        <label class="f" style="margin-top:12px">Code promo (facultatif)<input type="text" id="a-code" placeholder="Ex. LANCEMENT" style="text-transform:uppercase"></label>
+        <div class="total" id="total" hidden></div>
+        <label class="tog" style="border-top:0"><span><small>J’accepte les <a href="conditions.html#cgv" target="_blank" rel="noopener">conditions générales</a> et la <a href="conditions.html#conf" target="_blank" rel="noopener">politique de confidentialité</a>.</small></span><input type="checkbox" id="a-cgu"></label>
+        <label class="tog" style="border-top:0"><span>Je suis professionnel(le) de santé<small>Kiné, infirmier, sage-femme, orthophoniste… : vous avez la prise de rendez-vous et la compta. Les comptes rendus, commentaires et notes sont désactivés, car Kroma n’héberge pas de données de santé.</small></span><input type="checkbox" id="a-sante"></label>
+        <label class="tog"><span><small>J’ai lu la <a href="conditions.html#compta" target="_blank" rel="noopener">charte compta</a> : Kroma est un outil d’aide, pas un expert-comptable. Je vérifie les montants et je reste responsable de mes déclarations.</small></span><input type="checkbox" id="a-cpt"></label>
+        <label class="tog"><span><small>J’accepte l’<a href="conditions.html#st" target="_blank" rel="noopener">accord de sous-traitance RGPD</a> pour les données de mes client(e)s.</small></span><input type="checkbox" id="a-rgpd"></label>
+        <div id="err" style="color:#b42318;font-size:14px;margin-bottom:8px"></div>
+        <button class="btn" id="go" style="width:100%">Créer mon compte et mettre mon site en ligne</button>
+        <div class="done" id="done" hidden></div>
+      </section>
+    </div>
+
+    <div class="side">
+      <div class="phone"><div class="scr" id="scr"></div></div>
+      <p class="note">Aperçu en direct · touche les onglets du site</p>
+    </div>
+  </div>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const themes=[
+  {id:'bella',n:'Prune et or',bg:'#f7f3f6',surf:'#fff',ink:'#2b1a29',mute:'#6f5a6c',line:'#e6dbe3',acc:'#6e2a62',accInk:'#fff',gold:'#b48a4f',disp:'Italiana,Georgia,serif',body:'Jost,sans-serif',hero:'linear-gradient(160deg,#e9d3e4,#6e2a62)'},
+  {id:'rose',n:'Rose poudré',bg:'#fbf3f4',surf:'#fff',ink:'#3a2329',mute:'#7a6066',line:'#efdde0',acc:'#c0697a',accInk:'#fff',gold:'#c9a07a',disp:'"DM Serif Display",serif',body:'Jost,sans-serif',hero:'linear-gradient(160deg,#f6d3d9,#c0697a)'},
+  {id:'sauge',n:'Sauge',bg:'#f2f4ee',surf:'#fff',ink:'#26302a',mute:'#5f6b62',line:'#dde3d8',acc:'#55705a',accInk:'#fff',gold:'#a8955d',disp:'Fraunces,serif',body:'Outfit,sans-serif',hero:'linear-gradient(160deg,#d3decd,#55705a)'},
+  {id:'nuit',n:'Nuit dorée',bg:'#17141a',surf:'#211c24',ink:'#f2e8d8',mute:'#b9ab98',line:'#382f3b',acc:'#c9a45c',accInk:'#17141a',gold:'#c9a45c',disp:'Italiana,Georgia,serif',body:'Jost,sans-serif',hero:'linear-gradient(160deg,#3b3040,#c9a45c)'},
+  {id:'corail',n:'Corail pop',bg:'#fff',surf:'#fff7f4',ink:'#1e1a1a',mute:'#6b5f5c',line:'#f2dcd5',acc:'#f2503f',accInk:'#fff',gold:'#f2a03f',disp:'Syne,sans-serif',body:'Outfit,sans-serif',hero:'linear-gradient(160deg,#ffd6c8,#f2503f)'},
+  {id:'terracotta',n:'Terracotta',bg:'#fbf5f0',surf:'#fff',ink:'#3a2418',mute:'#7a6052',line:'#eedfd4',acc:'#c0603a',accInk:'#fff',gold:'#d49a5a',disp:'"DM Serif Display",Georgia,serif',body:'Outfit,sans-serif',hero:'linear-gradient(160deg,#f7e4d9,#c0603a)'},
+  {id:'lavande',n:'Lavande',bg:'#f7f5fc',surf:'#fff',ink:'#2a2540',mute:'#6b6585',line:'#e4dff2',acc:'#7d68c4',accInk:'#fff',gold:'#b39ddb',disp:'Outfit,system-ui,sans-serif',body:'Outfit,sans-serif',hero:'linear-gradient(160deg,#ece7f9,#7d68c4)'},
+  {id:'marine',n:'Bleu marine',bg:'#f6f8fb',surf:'#fff',ink:'#0f1f3a',mute:'#55627a',line:'#dde3ec',acc:'#1f3a6e',accInk:'#fff',gold:'#c8a24a',disp:'Outfit,system-ui,sans-serif',body:'Outfit,sans-serif',hero:'linear-gradient(160deg,#e5ebf5,#1f3a6e)'},
+  {id:'emeraude',n:'Émeraude',bg:'#f3f8f6',surf:'#fff',ink:'#10291f',mute:'#4f6a5e',line:'#d8e7df',acc:'#0f7a57',accInk:'#fff',gold:'#c9a227',disp:'"DM Serif Display",Georgia,serif',body:'Outfit,sans-serif',hero:'linear-gradient(160deg,#e0f2ea,#0f7a57)'},
+  {id:'taupe',n:'Beige et taupe',bg:'#f6f3ef',surf:'#fff',ink:'#2b2724',mute:'#6e655d',line:'#e5ddd4',acc:'#8a7a6a',accInk:'#fff',gold:'#b59a7a',disp:'Oswald,Impact,sans-serif',body:'Outfit,sans-serif',hero:'linear-gradient(160deg,#ece5dd,#8a7a6a)'}
+];
+const days=['Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche'];
+const H=(a,b,c,d)=>({open:true,a,b,c,d});
+const S={statut:'micro',theme:'sauge',tab:'accueil',logo:null,photos:[],
+  hours:[H('11:00','12:30','13:30','19:00'),H('09:00','12:30','13:30','19:00'),H('09:00','12:00','14:30','19:00'),H('09:00','12:30','13:30','19:00'),H('11:00','12:30','13:30','19:00'),{open:false,a:'09:00',b:'12:00',c:'14:00',d:'18:00'},{open:false,a:'09:00',b:'12:00',c:'14:00',d:'18:00'}],
+  cats:[
+    {t:'Prothésie ongulaire',l:[{n:'Pose complète chablons',d:120,p:55},{n:'Capsules américaines',d:90,p:42},{n:'Remplissage',d:90,p:45},{n:'Vernis semi-permanent mains',d:75,p:35}]},
+    {t:'Déposes et réparations',l:[{n:'Dépose gel',d:60,p:25},{n:'Réparation d’ongle',d:30,p:7}]},
+    {t:'Pressothérapie',l:[{n:'Séance d’essai',d:30,p:20},{n:'Forfait 10 séances',d:30,p:150}]}
+  ]};
+const comptaTxt={
+  micro:['Livre des recettes rempli tout seul à chaque prestation payée','Chiffre d’affaires du mois ou du trimestre prêt à déclarer à l’Urssaf','Suivi du plafond de la micro-entreprise','Import du relevé bancaire (CSV) pour suivre vos dépenses'],
+  cesu:['Heures de chaque client comptées toutes seules depuis l’agenda','Récapitulatif du mois par client, à déclarer sur le site du CESU (ou à leur envoyer)','Suivi de ce que chaque client vous a versé','Pas de compta d’entreprise ni de TVA : vous êtes salarié(e)'],
+  bnc:['Recettes enregistrées automatiquement depuis l’agenda','Charges saisies à la main ou importées depuis le relevé bancaire (CSV)','Tableau recettes et dépenses de l’année','Montants préparés pour la déclaration annuelle']
+};
+/* métiers */
+const JOBS={
+ institut:{n:'Institut, ongles',theme:'sauge',nom:'Institut Lila',sous:'Soins et beauté · Nemours',slogan:'Ongles, soins du visage et bien-être, dans un institut calme et chaleureux.',cats:null},
+ coiffure:{n:'Coiffure, barbier',theme:'nuit',nom:'Salon Mèche Folle',sous:'Coiffure femme et homme · Nemours',slogan:'Coupes, couleurs et barbe, avec ou sans rendez-vous.',cats:[{t:'Coupes',l:[{n:'Coupe femme',d:45,p:35},{n:'Coupe homme',d:30,p:22},{n:'Brushing',d:30,p:25}]},{t:'Couleur',l:[{n:'Couleur racines',d:90,p:55},{n:'Mèches',d:120,p:75}]},{t:'Barbe',l:[{n:'Taille de barbe',d:20,p:15}]}]},
+ coach:{n:'Coach sportif',theme:'corail',nom:'Move with Sam',sous:'Coaching sportif · Nemours',slogan:'Séances individuelles, en duo ou en petit groupe, en salle ou en extérieur.',cats:[{t:'Coaching',l:[{n:'Séance individuelle',d:60,p:50},{n:'Séance en duo',d:60,p:70},{n:'Bilan forme',d:45,p:40}]}]},
+ bienetre:{n:'Sophro, bien-être',theme:'lavande',nom:'Respire',sous:'Sophrologie · Nemours',slogan:'Gestion du stress, sommeil et confiance en soi, au cabinet ou en visio.',cats:[{t:'Séances',l:[{n:'Première séance',d:75,p:60},{n:'Séance de suivi',d:60,p:55},{n:'Séance en visio',d:60,p:50}]}]},
+ sante:{n:'Kiné, infirmier, santé',theme:'marine',nom:'Cabinet du Loing',sous:'Kinésithérapie · Nemours',slogan:'Rééducation, suivi sportif et prise en charge au cabinet ou à domicile.',cats:[{t:'Séances',l:[{n:'Séance de kinésithérapie',d:30,p:0},{n:'Bilan',d:45,p:0}]},{t:'Hors nomenclature',l:[{n:'Ondes de choc',d:20,p:40},{n:'Pressothérapie',d:30,p:25}]}],sante:true},
+ osteo:{n:'Ostéopathe',theme:'marine',nom:'Ostéopathie du Loing',sous:'Ostéopathe · Nemours',slogan:'Adultes, sportifs, femmes enceintes et nourrissons, au cabinet.',cats:[{t:'Consultations',l:[{n:'Consultation adulte',d:45,p:60},{n:'Consultation sportif',d:45,p:60},{n:'Nourrisson',d:30,p:50}]}]},
+ hypnose:{n:'Hypnose, naturopathie',theme:'lavande',nom:'Esprit Libre',sous:'Hypnose et naturopathie · Nemours',slogan:'Stress, sommeil, arrêt du tabac, confiance en soi : un accompagnement doux, à votre rythme.',cats:[{t:'Séances',l:[{n:'Première séance d’hypnose',d:90,p:80},{n:'Séance de suivi',d:60,p:65},{n:'Bilan de naturopathie',d:75,p:60}]}]},
+ massage:{n:'Massage bien-être',theme:'terracotta',nom:'Mains de Lune',sous:'Massages bien-être · Nemours',slogan:'Massages relaxants et énergétiques, pour souffler vraiment.',cats:[{t:'Massages',l:[{n:'Massage relaxant',d:60,p:60},{n:'Massage du dos',d:30,p:35},{n:'Massage femme enceinte',d:60,p:65}]}]},
+ photo:{n:'Photographe',theme:'nuit',nom:'Lumière Studio',sous:'Photographe · Nemours',slogan:'Portraits, famille, naissance et photos pro, en studio ou en extérieur.',cats:[{t:'Séances photo',l:[{n:'Portrait',d:60,p:120},{n:'Séance famille',d:90,p:180},{n:'Photos pro (CV, LinkedIn)',d:30,p:70}]}]},
+ menage:{n:'Ménage, repassage',theme:'emeraude',nom:'Maison Nette',sous:'Ménage et repassage à domicile · Nemours',slogan:'Ménage régulier, grand ménage ou entre deux locations Airbnb : je viens chez vous avec mon matériel.',cats:[{t:'Ménage',l:[{n:'Ménage à domicile',d:120,p:50},{n:'Ménage entre deux locations Airbnb',d:150,p:62},{n:'Grand ménage',d:240,p:100}]},{t:'Repassage',l:[{n:'Repassage à domicile, 1 h',d:60,p:25}]}],home:true},
+ jardin:{n:'Espaces verts, jardinage',theme:'emeraude',nom:'Vert Loing Jardins',sous:'Entretien de jardins · Nemours',slogan:'Tonte, taille de haies, désherbage et petits travaux de jardin, chez vous.',cats:[{t:'Jardin',l:[{n:'Tonte de pelouse',d:60,p:35},{n:'Taille de haies',d:120,p:70},{n:'Désherbage et entretien',d:120,p:60}]}],home:true},
+ babysit:{n:'Babysitting (étudiant)',theme:'corail',nom:'Léa, babysitting',sous:'Garde d’enfants · Nemours',slogan:'Étudiante sérieuse, BAFA, je garde vos enfants le soir, le week-end et pendant les vacances.',cats:[{t:'Garde',l:[{n:'Soirée (forfait 4 h)',d:240,p:48},{n:'Sortie d’école et goûter',d:120,p:24},{n:'Journée vacances',d:480,p:90}]}],home:true,jeune:true},
+ cours:{n:'Cours, aide aux devoirs',theme:'lavande',nom:'Maths et Français avec Tom',sous:'Soutien scolaire · Nemours',slogan:'Étudiant en licence, j’aide vos enfants du CP à la 3e, à domicile ou en visio.',cats:[{t:'Cours',l:[{n:'Aide aux devoirs',d:60,p:18},{n:'Cours de maths collège',d:60,p:22},{n:'Stage de révisions (5 × 1 h)',d:60,p:95}]}],home:true,jeune:true},
+ tonte:{n:'Tonte, petits jobs (jeune)',theme:'sauge',nom:'Hugo, coups de main',sous:'Petits travaux · Nemours',slogan:'Lycéen motivé : tonte, ramassage de feuilles, lavage de voiture, aide au déménagement.',cats:[{t:'Coups de main',l:[{n:'Tonte de pelouse',d:60,p:15},{n:'Ramassage de feuilles',d:60,p:15},{n:'Lavage de voiture',d:45,p:15}]}],home:true,jeune:true},
+ animaux:{n:'Garde d’animaux',theme:'terracotta',nom:'Patounes & Co',sous:'Garde et promenade d’animaux · Nemours',slogan:'Promenades, visites à domicile et garde pendant vos vacances.',cats:[{t:'Animaux',l:[{n:'Promenade de chien (1 h)',d:60,p:15},{n:'Visite à domicile (chat)',d:30,p:12},{n:'Garde à la journée',d:480,p:30}]}],home:true,jeune:true},
+ info:{n:'Dépannage informatique',theme:'marine',nom:'PC Facile',sous:'Aide informatique à domicile · Nemours',slogan:'Ordinateur lent, imprimante, box, smartphone : je viens vous aider, avec patience.',cats:[{t:'Interventions',l:[{n:'Dépannage (1 h)',d:60,p:45},{n:'Installation d’un appareil',d:60,p:45},{n:'Cours d’informatique',d:60,p:30}]}],home:true}
+};
+S.job='institut';const CATS0=JSON.parse(JSON.stringify(S.cats));
+function jobsUI(){$('#jobs').innerHTML=Object.entries(JOBS).map(([k,j])=>`<button data-j="${k}" aria-pressed="${k===S.job}">${esc(j.n)}</button>`).join('');
+  const j=JOBS[S.job],h=$('#jobHint'),cesu=S.statut==='cesu'?'':' Pas de SIRET ? <a href="#statut" id="toCesu" style="color:var(--acc)">Choisissez « payé(e) en CESU »</a> à l’étape 2.';
+  h.hidden=!(S.job==='menage'||j.jeune||j.home);h.innerHTML=S.job==='menage'?`À domicile : vos clients donnent leur surface, Kroma estime la durée et le prix, et compte vos trajets entre deux clients.${cesu}`:j.jeune?`Étudiant(e) ou lycéen(ne) ? Chez les particuliers, ces petits jobs se paient souvent en CESU : vos clients vous déclarent et ont 50 % de crédit d’impôt.${cesu} Moins de 18 ans : cochez la case à l’étape 1.`:j.home?`Prestations à domicile : l’adresse du client est demandée avant le créneau et vos trajets sont comptés.`:'';}
+$('#jobs').addEventListener('click',e=>{const b=e.target.closest('[data-j]');if(!b)return;S.job=b.dataset.j;const j=JOBS[S.job];$('#nom').value=j.nom;$('#sous').value=j.sous;$('#slogan').value=j.slogan;S.cats=JSON.parse(JSON.stringify(j.cats||CATS0));S.theme=j.theme;S.tab='accueil';if(j.sante)$('#a-sante').checked=true;jobsUI();themesUI();catsUI();render()});
+document.addEventListener('click',e=>{if(e.target.id==='toCesu'){e.preventDefault();S.statut='cesu';seg();jobsUI();$('#statut').scrollIntoView({behavior:'smooth',block:'center'})}});
+/* spécialités */
+const specList=()=>$('#spec').value.split(/[,;\n]+/).map(x=>x.trim()).filter(x=>x.length>1).slice(0,8);
+$('#a-min').addEventListener('change',e=>{$('#minBox').hidden=!e.target.checked});
+$('#specGo').addEventListener('click',()=>{const L=specList();if(!L.length){$('#specMsg').textContent='Écrivez d’abord une ou plusieurs spécialités, séparées par des virgules.';return}
+  const all=S.cats.flatMap(c=>c.l),pm=all.length?Math.round(all.reduce((a,x)=>a+x.p,0)/all.length):40,dm=all.length?Math.round(all.reduce((a,x)=>a+x.d,0)/all.length/15)*15:60;
+  S.cats=S.cats.filter(c=>c.t!=='Spécialités');S.cats.unshift({t:'Spécialités',l:L.map(n=>({n:n[0].toUpperCase()+n.slice(1),d:dm||60,p:pm}))});
+  const base=$('#slogan').value.replace(/\s*Spécialités\s*:.*$/,'').trim();$('#slogan').value=(base?base.replace(/\.?$/,'.')+' ':'')+'Spécialités : '+L.join(', ')+'.';
+  catsUI();S.tab='tarifs';render();$('#specMsg').textContent=`${L.length} spécialité${L.length>1?'s':''} ajoutée${L.length>1?'s':''} : vérifiez les durées et les prix dans « Vos prestations ».`});
+$('#specAI').addEventListener('click',()=>{const L=specList(),j=JOBS[S.job];const t=`Je crée mon site sur Kroma. Métier : ${j.n}. Nom : ${$('#nom').value}. Ville : ${$('#ville').value}. Spécialités : ${L.join(', ')||'(à compléter)'}. Écris-moi une phrase d’accueil de 20 mots maximum, un court texte « À propos » de 60 mots, et une liste de prestations avec durée et prix conseillés pour ma région, au format : nom ; durée en minutes ; prix en euros.`;
+  navigator.clipboard?.writeText(t).then(()=>{$('#specMsg').textContent='Demande copiée : collez-la dans Claude ou ChatGPT, puis recopiez ici ce qui vous plaît. Une fois votre IA reliée dans votre espace, c’est automatique.'},()=>{$('#specMsg').textContent=t})});
+/* statut */
+function seg(){document.querySelectorAll('#statut .opt').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.statut));const c=S.statut==='cesu';$('#siretBox').hidden=c;$('#cesuBox').hidden=!c;$('#tvaBox').hidden=c;if(c&&$('#o-acompte').checked){$('#o-acompte').checked=false;}$('#o-acompte').disabled=c;$('#cesuAc').hidden=!c;if(typeof stripeUI==='function'){stripeUI();render()}$('#compta').innerHTML=comptaTxt[S.statut].map(t=>`<li>${esc(t)}</li>`).join('');if(typeof jobsUI==='function'&&$('#jobs'))jobsUI()}
+$('#statut').addEventListener('click',e=>{const b=e.target.closest('.opt');if(b){S.statut=b.dataset.v;seg()}});
+S.tva='non';$('#tva').addEventListener('click',e=>{const b=e.target.closest('.opt');if(!b)return;S.tva=b.dataset.v;document.querySelectorAll('#tva .opt').forEach(o=>o.setAttribute('aria-pressed',o.dataset.v===S.tva));$('#tvaHint').textContent=S.tva==='oui'?'Vous choisirez ensuite dans la compta : réel simplifié (une déclaration par an) ou réel normal (chaque mois ou trimestre).':'Pas sûr(e) ? En dessous de 37 500 € de prestations par an, vous êtes en principe en franchise. Modifiable à tout moment dans la compta.'});
+/* logo */
+const readImg=(f,cb)=>{const r=new FileReader();r.onload=()=>cb(r.result);r.readAsDataURL(f)};
+function logoUI(){$('#logoBox').innerHTML=S.logo?`<img src="${S.logo}" alt="Logo">`:'Votre logo';$('#logoDel').hidden=!S.logo}
+$('#logoFile').addEventListener('change',e=>{const f=e.target.files[0];if(f)readImg(f,d=>{S.logo=d;logoUI();render()});e.target.value=''});
+$('#logoDel').addEventListener('click',()=>{S.logo=null;logoUI();render()});
+/* horaires */
+function hrsUI(){$('#hrs').innerHTML=S.hours.map((h,i)=>`<div class="hr${h.open?'':' off'}"><b>${days[i].slice(0,3)}</b><label><input type="checkbox" data-i="${i}" data-k="open" ${h.open?'checked':''}>Ouvert</label><div class="slots"><div class="slot"><input type="time" id="h${i}a" data-i="${i}" data-k="a" value="${h.a}" aria-label="${days[i]} matin début">–<input type="time" id="h${i}b" data-i="${i}" data-k="b" value="${h.b}" aria-label="${days[i]} matin fin"></div><div class="slot"><input type="time" id="h${i}c" data-i="${i}" data-k="c" value="${h.c}" aria-label="${days[i]} après-midi début">–<input type="time" id="h${i}d" data-i="${i}" data-k="d" value="${h.d}" aria-label="${days[i]} après-midi fin"></div></div></div>`).join('')}
+$('#hrs').addEventListener('input',e=>{const t=e.target,i=t.dataset.i,k=t.dataset.k;if(i==null)return;S.hours[i][k]=k==='open'?t.checked:t.value;if(k==='open')hrsUI();render()});
+/* thèmes */
+function themesUI(){$('#themes').innerHTML=themes.map(t=>`<button class="opt" data-t="${t.id}" aria-pressed="${t.id===S.theme}"><div class="sw"><i style="background:${t.bg}"></i><i style="background:${t.acc}"></i><i style="background:${t.gold}"></i><i style="background:${t.ink}"></i></div><b style="font-family:${t.disp.replace(/"/g,"'")};font-weight:500">${t.n}</b></button>`).join('')}
+$('#themes').addEventListener('click',e=>{const b=e.target.closest('.opt');if(b){S.theme=b.dataset.t;themesUI();render()}});
+/* photos */
+function photosUI(){$('#photos').innerHTML=S.photos.map((p,i)=>`<div class="ph"><img src="${p}" alt=""><button data-i="${i}" aria-label="Retirer">×</button>${i===0?'<span class="cov">Accueil</span>':''}</div>`).join('')}
+$('#photos').addEventListener('click',e=>{const b=e.target.closest('button');if(b){S.photos.splice(+b.dataset.i,1);photosUI();render()}});
+const addFiles=fs=>[...fs].filter(f=>f.type.startsWith('image/')).forEach(f=>readImg(f,d=>{S.photos.push(d);photosUI();render()}));
+$('#file').addEventListener('change',e=>{addFiles(e.target.files);e.target.value=''});
+const drop=$('.drop');
+['dragover','dragenter'].forEach(ev=>drop.addEventListener(ev,e=>{e.preventDefault();drop.style.borderColor='var(--acc)'}));
+drop.addEventListener('dragleave',()=>drop.style.borderColor='');
+drop.addEventListener('drop',e=>{e.preventDefault();drop.style.borderColor='';addFiles(e.dataTransfer.files)});
+/* tarifs */
+function catsUI(){$('#cats').innerHTML=S.cats.map((c,ci)=>`<div class="cat"><div class="cat-h"><input type="text" id="ct${ci}" data-c="${ci}" data-k="t" value="${esc(c.t)}" aria-label="Catégorie"><button class="x" data-delcat="${ci}" aria-label="Supprimer la catégorie">×</button></div>
+<label class="f" style="margin:4px 0 8px">Présentation de la page « ${esc(c.t)} » (sans les prix)<textarea id="ctx${ci}" data-c="${ci}" data-k="txt" rows="3" placeholder="Ce que vous faites, votre méthode, les produits utilisés, pour qui c’est adapté…" style="font:15px Outfit,sans-serif;width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);margin-top:4px;resize:vertical">${esc(c.txt||'')}</textarea></label>
+<div class="cph">${(c.photos||[]).map((u,k)=>`<div class="ph"><img src="${u}" alt=""><button data-c="${ci}" data-delph="${k}" aria-label="Retirer la photo">×</button></div>`).join('')}${(c.photos||[]).length<3?`<label class="btn ghost" style="display:inline-flex;align-items:center;min-height:38px">+ Photo<input type="file" accept="image/*" data-catph="${ci}" hidden></label>`:''}</div>
+<div class="row rh" aria-hidden="true"><span>Prestation</span><span>Durée</span><span>Prix</span><span></span></div>${c.l.map((p,i)=>`<div class="row"><input type="text" id="c${ci}n${i}" data-c="${ci}" data-i="${i}" data-k="n" value="${esc(p.n)}" aria-label="Prestation"><span class="u"><input type="number" id="c${ci}d${i}" data-c="${ci}" data-i="${i}" data-k="d" value="${p.d}" min="5" step="5" aria-label="Durée en minutes"><i>min</i></span><span class="u"><input type="number" id="c${ci}p${i}" data-c="${ci}" data-i="${i}" data-k="p" value="${p.p}" min="0" step="0.5" aria-label="Prix en euros"><i>€</i></span><button class="x" data-c="${ci}" data-del="${i}" aria-label="Supprimer">×</button></div>`).join('')}<button class="btn ghost" data-add="${ci}">+ Prestation</button></div>`).join('')}
+$('#cats').addEventListener('input',e=>{const t=e.target,c=t.dataset.c,k=t.dataset.k;if(c==null||!k)return;if(k==='t')S.cats[c].t=t.value;else if(k==='txt')S.cats[c].txt=t.value;else S.cats[c].l[t.dataset.i][k]=k==='n'?t.value:t.value;render()});
+$('#cats').addEventListener('change',e=>{const t=e.target;if(t.dataset.catph==null)return;const ci=+t.dataset.catph,f=t.files[0];if(!f)return;readImg(f,d=>{(S.cats[ci].photos=S.cats[ci].photos||[]).push(d);catsUI();render()})});
+$('#cats').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  if(d.delph!=null){S.cats[d.c].photos.splice(+d.delph,1)}else if(d.delcat!=null)S.cats.splice(+d.delcat,1);else if(d.del!=null)S.cats[d.c].l.splice(+d.del,1);else if(d.add!=null)S.cats[d.add].l.push({n:'Nouvelle prestation',d:30,p:20});else return;catsUI();render()});
+$('#addCat').addEventListener('click',()=>{S.cats.push({t:'Nouvelle catégorie',l:[{n:'Nouvelle prestation',d:30,p:20}]});catsUI();render()});
+['#nom','#sous','#slogan','#adr','#ville','#tel','#ig','#o-resa','#o-acompte','#o-sms'].forEach(s=>$(s).addEventListener('input',render));
+/* Stripe de la cliente */
+S.stripe=false;
+function stripeUI(){const on=$('#o-acompte').checked&&$('#o-resa').checked,box=$('#stripeBox');box.hidden=!on;box.classList.toggle('ok',S.stripe);
+  $('#stripeTxt').textContent=S.stripe?'Compte Stripe relié. Les acomptes arrivent directement sur votre compte bancaire.':'Pour encaisser les acomptes, il vous faut un compte Stripe. Pas encore de compte ? Vous le créez ici en 10 minutes : SIRET, pièce d’identité et IBAN. Gratuit, sans abonnement.';
+  if(!S.stripe&&S.stripeLater)$('#stripeTxt').textContent='D’accord : vos clients réservent sans acompte pour l’instant. Vous relierez Stripe quand vous voudrez, dans votre espace (Plus › Tarifs et acomptes) : les acomptes s’activeront alors tout seuls.';
+  $('#stripeLater').hidden=S.stripe||S.stripeLater;
+  $('#stripeBtn').textContent=S.stripe?'Délier le compte':'Créer ou relier mon compte Stripe';$('#stripeBtn').className=S.stripe?'btn ghost':'btn'}
+$('#stripeLater').addEventListener('click',()=>{S.stripeLater=true;stripeUI()});
+$('#stripeBtn').addEventListener('click',()=>{S.stripe=!S.stripe;stripeUI()});
+['#o-acompte','#o-resa'].forEach(s=>$(s).addEventListener('input',stripeUI));
+/* formule (ton abonnement) */
+const plans=[{id:'essentiel',n:'Essentiel',p:19,f:['Votre site','Réservation en ligne','Acompte Stripe']},{id:'complet',n:'Complet',p:29,was:39,f:['Tout l’Essentiel','Compta intégrée','Import du relevé bancaire']}];
+S.plan=location.hash==='#essentiel'?'essentiel':'complet';
+const BETA=true;if(BETA){document.title='Créer mon compte Kroma'}
+function plansUI(){if(BETA){const n=document.getElementById('betaNote');if(n)n.hidden=false}$('#plans').innerHTML=plans.map(p=>`<button class="opt" data-p="${p.id}" aria-pressed="${p.id===S.plan}"><b>${p.n}</b><span class="price">${p.was?`<s style="opacity:.55;font-size:.7em;margin-right:4px">${p.was} €</s>`:''}${p.p} € <small>/ mois</small></span>${p.was?'<small style="display:block;color:var(--acc);font-weight:600">Prix de lancement : 50 premières inscrites, garanti 12 mois</small>':''}<ul>${p.f.map(x=>`<li>${x}</li>`).join('')}</ul></button>`).join('');totalUI()}
+function totalUI(){const p=plans.find(x=>x.id===S.plan),d=new Date();d.setDate(d.getDate()+7);const ds=d.toLocaleDateString('fr-FR',{day:'numeric',month:'long'});$('#total').innerHTML=`<span>Aujourd’hui</span><b>0 €</b></div><div class="total" style="border-top:0;padding-top:0;margin-top:0"><span>À partir du ${ds}, sans engagement</span><b>${p.p} € par mois</b>`}
+$('#plans').addEventListener('click',e=>{const b=e.target.closest('.opt');if(b){S.plan=b.dataset.p;plansUI()}});
+$('#go').addEventListener('click',()=>{const err=t=>{$('#err').textContent=t;$('#err').style.color='';return false};
+  if(window.KS&&!window.KS.set.signup&&!window.KS.owner&&!window.KS.codeOk())return err('Les inscriptions ne sont pas encore ouvertes : indiquez votre code d’invitation, tout en haut.');
+  if(!$('#a-fn').value.trim())return err('Indiquez votre prénom (étape 1).');
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test($('#a-mail').value.trim()))return err('Indiquez un e-mail valide (étape 1).');
+  if($('#a-pw').value.length<8)return err('Choisissez un mot de passe d’au moins 8 caractères (étape 1).');
+  if($('#a-min').checked){const ag=+$('#a-age').value;if(!ag)return err('Indiquez votre âge (étape 1).');if(ag<16)return err('Il faut avoir au moins 16 ans pour proposer vos services sur Kroma.');if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test($('#a-par').value.trim()))return err('Indiquez l’e-mail d’un parent : il doit donner son accord.');if($('#a-par').value.trim().toLowerCase()===$('#a-mail').value.trim().toLowerCase())return err('L’e-mail du parent doit être différent du vôtre.');if(!$('#a-decl').checked)return err('Cochez la case sur la déclaration de vos revenus avec ceux de vos parents (étape 1).');}
+  if(S.statut!=='cesu'&&!SIR.ok)return err('Indiquez un SIRET valide et en activité (étape 2) : Kroma est réservé aux professionnels.');
+  if(!$('#a-cgu').checked||!$('#a-cpt').checked||!$('#a-rgpd').checked)return err('Cochez les trois cases pour accepter les conditions.');
+  $('#err').textContent='';if(window.__K){realSignup();return}finUI();window.__JOB=(JOBS[S.job]||{}).n||'';window.KS&&window.KS.record();});
+function finUI(){const fn=$('#a-fn').value.trim(),nom=$('#nom').value.trim()||'Mon activité',mail=$('#a-mail').value.trim(),d=new Date();d.setDate(d.getDate()+7);const fe=d.toLocaleDateString('fr-FR',{day:'numeric',month:'long'});
+  const ce=S.statut==='cesu',ac=$('#o-acompte').checked&&$('#o-resa').checked,p=plans.find(x=>x.id===S.plan),dom=S.job==='menage';
+  const items=[$('#o-resa').checked?'Agenda et réservation en ligne, avec un compte pour chaque client':'Agenda (réservation en ligne désactivée)',
+    dom?'Prestations à domicile : adresse demandée avant l’heure, trajets comptés, durée et prix estimés selon la surface':'',
+    ac&&!S.stripe?'Acompte : à activer quand vous aurez relié Stripe (en attendant, réservation sans acompte)':ac?(dom?'Acompte par carte, protégé : versé après la confirmation du client':'Acompte par carte à la réservation (Stripe)'):(ce?'Pas d’acompte par carte : vos clients vous paient en CESU':''),
+    ce?'Récapitulatif des heures par client, chaque mois, à déclarer au CESU':S.statut==='micro'?'Compta micro-entreprise : livre des recettes et chiffre d’affaires à déclarer':'Compta au réel : recettes, charges et 2035',
+    $('#a-sante').checked?'Mode santé : rendez-vous et compta ; comptes rendus, commentaires des clients et notes désactivés (Kroma n’héberge pas de données de santé)':'',
+    $('#a-min').checked?`Compte ouvert dès que votre parent (${$('#a-par').value.trim()}) a donné son accord par e-mail, et rappel chaque printemps pour déclarer vos revenus avec vos parents`:'',
+    $('#o-sms').checked?'Rappels SMS (gratuits en manuel, option automatique dès 9 € par mois)':'',
+    'Avis vérifiés sur votre site et dans l’annuaire Kroma',
+    ce?'Badge « Identité vérifiée » après le contrôle de votre pièce d’identité':'Badge « Pro vérifié » : SIRET contrôlé'+(SIR.name?' ('+SIR.name+')':'')].filter(Boolean);
+  const b=`Bonjour ${fn},\n\nVotre site ${nom} est en ligne et votre agenda est ouvert aux réservations. Votre essai gratuit dure jusqu’au ${fe} : rien n’est prélevé avant.\n\nPour bien démarrer :\n• vérifiez vos horaires et vos prestations ;\n• ajoutez vos clientes habituelles, elles recevront une invitation ;\n• partagez votre lien de réservation sur Instagram et Google.\n\nUne question ? Écrivez-nous depuis la messagerie de votre espace.\n\nLoïc, pour Kroma`;
+  $('#fin').innerHTML=`<h2>Bienvenue ${esc(fn)} ✨</h2><p class="h">C’est une démo : rien n’est enregistré et aucune carte n’est demandée. Voici ce qui se passerait.</p>
+   ${BETA?`<div class="card"><b>1. Compte bêta offert</b><p class="h" style="margin:6px 0 0">Aucune carte demandée : votre compte est gratuit pendant toute la bêta. Un bouton « Mes retours » vous attend dans votre espace.</p></div>`:''}<div class="card"${BETA?' hidden':''}><b>1. Votre carte, sans prélèvement</b><p class="h" style="margin:6px 0 0">Page sécurisée Stripe. Formule ${esc(p.n)}, ${p.p} € par mois à partir du ${fe}, sans engagement.</p></div>
+   <div class="card"><b>2. Le mail que vous recevez</b><div class="mailp" style="margin-top:8px"><div><b>De :</b> Kroma &lt;compte@kroma.fr&gt; · <b>À :</b> ${esc(mail)}<br><b>Objet :</b> Bienvenue sur Kroma, ${esc(fn)} : votre site est en ligne</div><div class="c"><p>${esc(b)}</p><span class="cta">Ouvrir mon espace pro</span></div></div></div>
+   <div class="card"><b>3. Ce qui est prêt dans votre espace pro</b><ul>${items.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>
+   <div class="card"><b>4. Votre espace pro et votre site</b><p class="h" style="margin:6px 0 10px">Votre espace pro complet (agenda, encaissements, clients, compta) et votre site sont prêts, construits avec vos informations. Le bouton en haut de l’écran passe de l’un à l’autre.</p><div class="btns"><button class="btn" id="finPro">Ouvrir mon espace pro</button><button class="btn ghost" id="finSite">Voir mon site</button><button class="btn ghost" id="finBack">Modifier mes informations</button></div><p class="h" id="finMsg" style="margin:8px 0 0"></p></div>`;
+  document.body.classList.add('fin-on');scrollTo({top:0,behavior:'smooth'});S.tab=$('#o-resa').checked?'rdv':'accueil';render();
+  $('#finSite').onclick=()=>openApp('site');$('#finPro').onclick=()=>openApp('pro');
+  $('#finBack').onclick=()=>{document.body.classList.remove('fin-on');$('#go').scrollIntoView({block:'center'})};}
+stripeUI();plansUI();jobsUI();
+/* reprise : avis Google et ancien agenda */
+S.review='';S.imported=[];
+$('#a-rev').addEventListener('input',e=>{const u=e.target.value.trim();S.review=/^https:\/\/(g\.page|search\.google\.com|www\.google\.[a-z.]+|maps\.app\.goo\.gl|g\.co|goo\.gl)\//.test(u)?u:'';$('#revMsg').textContent=u&&!S.review?'Ce lien ne ressemble pas à un lien Google (il commence par https://g.page/ ou https://search.google.com/).':S.review?'✓ Lien enregistré.':''});
+$('#revSkip').addEventListener('click',()=>{$('#a-rev').value='';S.review='';$('#revMsg').textContent='Étape passée : vous pourrez l’ajouter dans Plus › Avis Google.'});
+$('#icsSkip').addEventListener('click',()=>{S.imported=[];$('#icsMsg').textContent='Étape passée : vous pourrez importer votre agenda plus tard.'});
+const pad=n=>String(n).padStart(2,'0');
+function parseIcs(t){t=t.replace(/\r?\n[ \t]/g,'');const out=[];for(const ev of t.split('BEGIN:VEVENT').slice(1)){const g=k=>{const m=ev.match(new RegExp('^'+k+'(;[^:\\n]*)?:(.*)$','m'));return m?m[2].trim():''};
+  const dt=s=>{const m=s.match(/^(\d{4})(\d{2})(\d{2})(?:T(\d{2})(\d{2}))?(\d{2})?(Z)?/);if(!m)return null;let d=new Date(+m[1],+m[2]-1,+m[3],+(m[4]||0),+(m[5]||0));if(m[7])d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3],+(m[4]||0),+(m[5]||0)));return d};
+  const a=dt(g('DTSTART')),b=dt(g('DTEND'));if(!a||!/T\d{4}/.test(g('DTSTART')))continue;const dur=b?Math.max(5,Math.round((b-a)/60000)):60;
+  out.push({date:`${a.getFullYear()}-${pad(a.getMonth()+1)}-${pad(a.getDate())}`,start:a.getHours()*60+a.getMinutes(),dur,title:g('SUMMARY').replace(/\\,/g,',').replace(/\\n/g,' '),note:g('DESCRIPTION').replace(/\\n/g,' ').replace(/\\,/g,',').slice(0,200)})}return out}
+function parseCsv(t){const L=t.replace(/^\ufeff/,'').split(/\r?\n/).filter(x=>x.trim());if(!L.length)return[];const sep=(L[0].match(/;/g)||[]).length>=(L[0].match(/,/g)||[]).length?';':',';
+  const cells=l=>l.split(sep).map(x=>x.trim().replace(/^"|"$/g,''));const out=[];for(const l of L){const c=cells(l);const di=c.findIndex(x=>/^\d{1,2}\/\d{1,2}\/\d{2,4}$|^\d{4}-\d{2}-\d{2}$/.test(x));const hi=c.findIndex(x=>/^\d{1,2}[:h]\d{2}$/.test(x));if(di<0||hi<0)continue;
+    let d=c[di];if(d.includes('/')){const[a,b2,y]=d.split('/');d=`${y.length===2?'20'+y:y}-${pad(b2)}-${pad(a)}`}const[hh,mm]=c[hi].split(/[:h]/).map(Number);
+    const rest=c.filter((_,i)=>i!==di&&i!==hi);const du=rest.find(x=>/^\d{1,3}$/.test(x));const ph=rest.find(x=>x.replace(/\D/g,'').length>=9&&/^[+\d .]+$/.test(x));const txt=rest.filter(x=>x&&x!==du&&x!==ph);
+    out.push({date:d,start:hh*60+mm,dur:du?+du:60,title:txt.slice(0,2).join(' · '),phone:ph||'',note:''})}return out}
+$('#a-ics').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const t=String(r.result);let L=/BEGIN:VCALENDAR/.test(t)?parseIcs(t):parseCsv(t);
+  const lim=new Date();lim.setFullYear(lim.getFullYear()-1);const ls=`${lim.getFullYear()}-${pad(lim.getMonth()+1)}-${pad(lim.getDate())}`;L=L.filter(x=>x.date>=ls).slice(0,3000);S.imported=L;
+  const fut=L.filter(x=>x.date>=new Date().toISOString().slice(0,10)).length;$('#icsMsg').textContent=L.length?`✓ ${L.length} rendez-vous trouvés (dont ${fut} à venir), sur les 12 derniers mois et l’avenir. Ils seront dans votre agenda.`:'Aucun rendez-vous trouvé dans ce fichier. Vérifiez qu’il s’agit bien d’un export .ics ou .csv.'}catch(x){$('#icsMsg').textContent='Fichier illisible : essayez un export .ics.'}};r.readAsText(f);e.target.value=''});
+/* essai complet */
+$('#testFill').addEventListener('click',()=>{const set=(id,v)=>{const x=$(id);if(x){x.value=v;x.dispatchEvent(new Event('input',{bubbles:true}))}};
+  set('#a-fn','Léa');set('#a-ln','Test');set('#a-mail','lea.test@exemple.fr');set('#a-pw','essai-kroma-1');
+  if(S.statut==='cesu'){S.statut='micro';seg()}set('#a-siret','');SIR.ok=true;SIR.name='Mode test';const so=document.getElementById('siretOk');if(so){so.textContent='Mode test : SIRET non vérifié.';so.style.color=''}
+  S.cats.forEach((c,i)=>{if(!c.txt)c.txt=`Présentation de « ${c.t} » : ma façon de travailler, les produits que j’utilise et les conseils que je donne. Texte à remplacer par le vôtre.`});catsUI();
+  ['#a-cgu','#a-cpt','#a-rgpd'].forEach(i=>{const x=$(i);if(x)x.checked=true});render();
+  $('#go').scrollIntoView({behavior:'smooth',block:'center'});$('#err').textContent='Exemple rempli : touchez le bouton ci-dessous pour créer le compte.';$('#err').style.color='var(--acc)'});
+/* Version en ligne : création réelle du compte, du site et de l'espace pro */
+async function realSignup(){const K=window.__K,m=$('#err'),v=id=>($(id)?.value||'').trim(),go=$('#go');m.style.color='var(--acc)';m.textContent='Création de votre compte…';go.disabled=true;
+  try{const KS=window.KS||{set:{signup:false},code:()=>''},open=!!KS.set.signup,code=open?'':KS.code();
+    if(!open){if(!code)throw{m:'Indiquez votre code d’invitation, tout en haut.'};const ex=await K.getDoc(K.doc(K.db,'invites',code));if(ex.exists()&&(!K.auth.currentUser||ex.data().uid!==K.auth.currentUser.uid))throw{m:'Ce code d’invitation a déjà été utilisé.'}}
+    const mail=v('#a-mail').toLowerCase(),pw=$('#a-pw').value;let u=K.auth.currentUser;if(!u||u.isAnonymous||u.email!==mail)u=(await K.createUserWithEmailAndPassword(K.auth,mail,pw)).user;
+    const had=await K.getDoc(K.doc(K.db,'pros',u.uid));if(had.exists()){location.href='/pro';return}
+    m.textContent='Mise en ligne de votre site…';
+    let base=K.slugify(v('#nom'));if(K.RESERVED.includes(base)||['pro','espace','inscription','tpl-app'].includes(base))base+='-site';let slug=base;for(let i=2;i<60;i++){const d=await K.getDoc(K.doc(K.db,'sites',slug));if(!d.exists())break;slug=base+'-'+i}
+    const up=async d=>d?await K.saveMedia(u.uid,slug,d):null,logo=await up(S.logo),photos=[];for(const p of S.photos)photos.push(await up(p));
+    const cats=[];for(const c of S.cats){const ph=[];for(const p of (c.photos||[]))ph.push(await up(p));cats.push({t:c.t,txt:c.txt||'',photos:ph,l:c.l.map(p=>({n:p.n,d:+p.d||30,p:p.p===''?'':+p.p}))})}
+    const cfg={fn:v('#a-fn'),ln:v('#a-ln'),mail,nom:v('#nom')||'Mon activité',sous:v('#sous'),slogan:v('#slogan'),adr:v('#adr'),ville:v('#ville'),tel:v('#tel'),ig:v('#ig'),theme:S.theme,hours:S.hours,cats,logo,photos,sante:$('#a-sante').checked,review:S.review||'',job:S.job,statut:S.statut};
+    const wb=K.writeBatch(K.db);if(!open)wb.set(K.doc(K.db,'invites',code),{uid:u.uid,at:Date.now()});wb.set(K.doc(K.db,'sites',slug),{owner:u.uid,cfg,invite:code||'',beta:true,free:true,blocked:false,createdAt:Date.now()});
+    try{await wb.commit()}catch(x){if(x.code==='permission-denied')throw{m:'Ce code d’invitation n’est pas valable.'};throw x}
+    await K.setDoc(K.doc(K.db,'pros',u.uid),{email:mail,fn:cfg.fn,ln:cfg.ln,slug,siret:v('#a-siret').replace(/\D/g,''),statut:S.statut,job:S.job,code:code||'',beta:true,free:true,createdAt:Date.now()});
+    if((S.imported||[]).length)await K.setDoc(K.doc(K.db,'state',u.uid),{json:JSON.stringify({imported:S.imported}),at:Date.now()});
+    K.sendEmailVerification(u).catch(()=>{});m.textContent='C’est prêt ! Ouverture de votre espace pro…';location.href='/pro';
+  }catch(e){console.error(e);m.style.color='';m.textContent=e&&e.m?e.m:K.errFr(e);go.disabled=false}}
+/* construit et ouvre l'application complète du pro (modèle app.html + vos réponses) */
+async function openApp(start){const m=$('#finMsg');m.textContent='Préparation de votre espace…';
+  try{const r=await fetch('app.html',{cache:'no-store'});if(!r.ok)throw new Error('modèle introuvable');const src=await r.text();
+    const v=id=>($(id)?.value||'').trim();
+    const T={start,fn:v('#a-fn'),ln:v('#a-ln'),mail:v('#a-mail'),nom:v('#nom'),sous:v('#sous'),slogan:v('#slogan'),adr:v('#adr'),ville:v('#ville'),tel:v('#tel'),ig:v('#ig'),theme:S.theme,hours:S.hours,cats:S.cats,logo:S.logo,photos:S.photos,sante:$('#a-sante').checked,review:S.review,imported:S.imported};
+    const out=window.KromaBuild.build(src,T);document.open();document.write(out);document.close();scrollTo(0,0);}
+  catch(e){m.textContent='Impossible d’ouvrir l’espace pour le moment ('+e.message+'). Réessayez.'}}
+/* fiche Google */
+S.google=false;
+function googleUI(){const box=$('#googleBox');box.hidden=!$('#o-google').checked;box.classList.toggle('ok',S.google);
+  $('#googleTxt').textContent=S.google?'Fiche Google reliée. Le lien de votre site et votre lien de réservation y sont ajoutés automatiquement.':'Connectez le compte Google qui gère votre fiche d’établissement. Pas encore de fiche ? Nous vous aidons à la créer.';
+  $('#googleBtn').textContent=S.google?'Délier ma fiche':'Se connecter avec Google';$('#googleBtn').className=S.google?'btn ghost':'btn'}
+$('#googleBtn').addEventListener('click',()=>{S.google=!S.google;googleUI()});
+$('#o-google').addEventListener('input',googleUI);
+googleUI();
+/* aperçu */
+const fmtT=t=>t?t.replace(':','h').replace(/h00$/,'h'):'';
+const dur=m=>{m=+m||0;return m>=60?`${Math.floor(m/60)} h ${m%60?String(m%60).padStart(2,'0'):''}`.trim():`${m} min`};
+const prix=p=>p===''||p==null?'Sur devis':`${Number(p).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})} €`;
+$('#scr').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b){S.tab=b.dataset.tab;render();$('#scr').scrollTop=0}});
+function render(){
+  const t=themes.find(x=>x.id===S.theme),sc=$('#scr'),v=id=>$(id).value;
+  Object.entries({bg:t.bg,surf:t.surf,ink:t.ink,mute:t.mute,line:t.line,acc:t.acc,accInk:t.accInk,gold:t.gold,disp:t.disp,body:t.body}).forEach(([k,x])=>sc.style.setProperty('--s-'+k,x));
+  sc.style.setProperty('--s-hero',S.photos[0]?`url("${S.photos[0]}")`:t.hero);
+  const resa=$('#o-resa').checked,ac=$('#o-acompte').checked,sms=$('#o-sms').checked,nom=v('#nom')||'Mon activité';
+  const today=(new Date().getDay()+6)%7;
+  const tabs=[['accueil','Accueil'],...S.cats.map((c,i)=>['cat'+i,c.t]),['tarifs','Tarifs'],['contact','Contact']].concat(resa?[['rdv','Rendez-vous']]:[]);
+  if(!tabs.some(x=>x[0]===S.tab))S.tab='accueil';
+  const gal=S.photos.slice(1,7);
+  const galHTML=(gal.length?gal.map(p=>`<div style="background-image:url('${p}')"></div>`):[0,1,2].map(i=>`<div style="background:${t.hero};opacity:${1-i*.2}"></div>`)).join('');
+  const hoursHTML=`<table class="s-hours">${S.hours.map((h,i)=>`<tr class="${h.open?'':'cl'} ${i===today?'td':''}"><td>${days[i]}</td><td>${h.open?`${fmtT(h.a)}–${fmtT(h.b)} · ${fmtT(h.c)}–${fmtT(h.d)}`:'Fermé'}</td></tr>`).join('')}</table>`;
+  let view='';
+  if(S.tab==='accueil')view=`<h2>${esc(nom)}</h2><span class="s-goldbar"></span><p class="s-lead">${esc(v('#slogan'))}</p>
+    <div class="s-arch"></div>
+    <div class="s-chips">${S.cats.slice(0,4).map(c=>`<span class="s-chip">${esc(c.t)}</span>`).join('')}</div>
+    ${resa?`<span class="s-btn" data-tab="rdv">Prendre rendez-vous</span>`:''}<span class="s-btn gh" data-tab="tarifs">Voir les tarifs</span>
+    <h3>Galerie</h3><div class="s-gal">${galHTML}</div>`;
+  if(S.tab==='tarifs')view=`<h2>Tarifs</h2><span class="s-goldbar"></span>${ac&&resa?'<p class="s-lead">Un acompte de 5 € est demandé à la réservation en ligne.</p>':''}
+    ${S.cats.map(c=>`<div class="s-box"><h3 style="margin-bottom:4px">${esc(c.t)}</h3>${c.l.map(p=>`<div class="s-tr"><span>${esc(p.n)}<small>${dur(p.d)}</small></span><b>${prix(p.p)}</b></div>`).join('')}</div>`).join('')}`;
+  if(/^cat\d+$/.test(S.tab)){const c=S.cats[+S.tab.slice(3)];if(c){const ph=c.photos||[];view=`<h2>${esc(c.t)}</h2><span class="s-goldbar"></span>${ph[0]?`<div class="s-arch" style="aspect-ratio:16/10;border-radius:14px;background-image:url('${ph[0]}')"></div>`:''}${(c.txt||'').trim()?(c.txt||'').split(/\n+/).filter(x=>x.trim()).map(x=>`<p class="s-lead" style="color:var(--s-ink)">${esc(x)}</p>`).join(''):'<p class="s-lead">Présentez ici cette partie de votre activité (texte et photos, à l’étape 7). Les prix sont dans la page Tarifs.</p>'}${ph.length>1?`<div class="s-gal">${ph.slice(1).map(u=>`<div style="background-image:url('${u}')"></div>`).join('')}</div>`:''}${resa?`<span class="s-btn" data-tab="rdv">Prendre rendez-vous</span>`:''}<span class="s-btn gh" data-tab="tarifs">Voir les tarifs</span>`;}}
+  if(S.tab==='contact')view=`<h2>Contact</h2><span class="s-goldbar"></span>
+    <div class="s-box" style="display:grid;gap:10px"><div><div class="s-dt">Adresse</div>${esc(v('#adr'))}<br>${esc(v('#ville'))}</div><div><div class="s-dt">Téléphone</div>${esc(v('#tel'))}</div></div>
+    <div class="s-box"><div class="s-dt" style="margin-bottom:4px">Horaires</div>${hoursHTML}</div>`;
+  if(S.tab==='rdv')view=`<h2>Rendez-vous</h2><span class="s-goldbar"></span><p class="s-lead">Choisissez votre prestation, puis votre créneau.</p>
+    <div class="s-box">${S.cats.flatMap(c=>c.l).slice(0,5).map(p=>`<div class="s-tr"><span>${esc(p.n)}<small>${dur(p.d)}</small></span><b>${prix(p.p)}</b></div>`).join('')}</div>
+    ${S.job==='menage'?`<div class="s-box"><h3 style="margin-bottom:4px">Votre logement</h3><div class="s-est"><label>Surface <span><input type="number" value="80" aria-label="Surface en m²"> m²</span></label><label>Draps à changer <span><input type="number" value="0" aria-label="Nombre de lits"> lits</span></label></div><div class="s-tr"><span>Durée estimée<small>selon la surface</small></span><b>3 h · ≈ 75 €</b></div></div>`:''}
+    <div class="s-chips">${S.job==='menage'?'<span class="s-chip">🏠 À domicile</span><span class="s-chip">🚗 Trajets comptés</span>':''}${ac?`<span class="s-chip">${S.job==='menage'?'🔒 Acompte protégé':'Acompte 5 € par carte'}</span>`:''}${sms?'<span class="s-chip">Rappel SMS la veille</span>':''}</div>
+    <span class="s-btn">Voir les créneaux</span>`;
+  const navX=sc.querySelector('.s-nav')?.scrollLeft||0;
+  sc.innerHTML=`<div class="sbar"><span>9:41</span><span>5G</span></div><div class="s-kb"><b>◆ Kroma</b> · réservé sur Kroma</div>
+  <div class="s-head"><div class="s-brand">${S.logo?`<img src="${S.logo}" alt="">`:''}<div><b>${esc(nom)}</b><small>${esc(v('#sous'))}</small></div></div>
+  <nav class="s-nav">${tabs.map(([k,l])=>`<button data-tab="${k}" aria-current="${k===S.tab}">${l}</button>`).join('')}</nav></div>
+  <div class="s-view">${view}</div>
+  <div class="s-foot"><b style="font-family:var(--s-disp);font-weight:400;font-size:16px;color:var(--s-ink)">${esc(nom)}</b><br>${esc(v('#adr'))}, ${esc(v('#ville'))} · ${esc(v('#tel'))}${v('#ig').trim()?`<br>◎ Instagram ${esc(v('#ig').trim().replace(/^(https:\/\/)?(www\.)?instagram\.com\//,'@'))}`:''}</div>`;
+  {const n=sc.querySelector('.s-nav');if(n){n.scrollLeft=navX;const a=n.querySelector('[aria-current=true]');if(a){const r=a.offsetLeft,w=a.offsetWidth;if(r<n.scrollLeft||r+w>n.scrollLeft+n.clientWidth)n.scrollLeft=Math.max(0,r-(n.clientWidth-w)/2)}}}
+}
+seg();logoUI();hrsUI();themesUI();photosUI();catsUI();render();
+}
+
+try{const rf=new URLSearchParams(location.search).get('parrain');if(rf&&/^[A-Z0-9-]{4,24}$/i.test(rf))document.getElementById('a-ref').value=rf.toUpperCase();}catch(e){}
+
+// ---------- SIRET : clé de contrôle (Luhn) puis vérification au répertoire Sirene (API Recherche d'entreprises, gratuite) ----------
+const SIR={ok:false,checked:'',name:''};
+function luhnSiret(s){if(!/^\d{14}$/.test(s))return false;if(s.startsWith('356000000'))return [...s].reduce((a,c)=>a+ +c,0)%5===0;let t=0;for(let i=0;i<14;i++){let d=+s[13-i];if(i%2){d*=2;if(d>9)d-=9;}t+=d;}return t%10===0;}
+async function checkSiret(){const el=document.getElementById('siretOk'),s=document.getElementById('a-siret').value.replace(/\D/g,'');SIR.ok=false;SIR.name='';
+  if(s.length<14){el.textContent=s.length?`${s.length} chiffres sur 14`:'';el.style.color='';return;}
+  if(!luhnSiret(s)){el.textContent='Ce numéro n’est pas un SIRET valide : vérifiez les 14 chiffres.';el.style.color='#b3261e';return;}
+  el.textContent='Vérification auprès de l’INSEE…';el.style.color='';SIR.checked=s;
+  try{const r=await fetch('https://recherche-entreprises.api.gouv.fr/search?q='+s+'&page=1&per_page=1');if(!r.ok)throw 0;const j=await r.json();if(SIR.checked!==s)return;
+    const e=(j.results||[])[0],et=e&&((e.matching_etablissements||[]).find(x=>x.siret===s)||(e.siege&&e.siege.siret===s?e.siege:null));
+    if(!e||!et){el.textContent='Ce SIRET n’existe pas dans le répertoire Sirene.';el.style.color='#b3261e';return;}
+    if(et.etat_administratif&&et.etat_administratif!=='A'){el.textContent=`Cet établissement est fermé (${e.nom_complet||''}). Indiquez le SIRET de votre établissement en activité.`;el.style.color='#b3261e';return;}
+    const naf=(et.activite_principale||e.activite_principale||'').toUpperCase();SIR.blocked=false;SIR.review=false;
+    if(/^86\.(10|21|22|23|90[ABCDE])/.test(naf)){SIR.review=true;const c=document.getElementById('a-sante');if(c)c.checked=true;}
+    SIR.ok=true;SIR.name=e.nom_complet||'';el.innerHTML='✓ <b></b>';el.querySelector('b').textContent=`${e.nom_complet||'Entreprise'}${et.libelle_commune?' · '+et.libelle_commune:''}, en activité`;el.style.color='#15803d';if(SIR.review){el.insertAdjacentText('beforeend',' · profession de santé : mode santé activé (rendez-vous et compta, sans comptes rendus ni notes).');}}
+  catch(x){SIR.ok=true;SIR.offline=true;el.textContent='Numéro valide. La vérification en ligne auprès de l’INSEE est faite à la création du compte.';el.style.color='';}}
+document.getElementById('a-siret').addEventListener('input',(e)=>{const v=e.target.value.replace(/\D/g,'').slice(0,14);e.target.value=v.replace(/^(\d{3})(\d{0,3})(\d{0,3})(\d{0,5}).*/,(m,a,b,c,d)=>[a,b,c,d].filter(Boolean).join(' '));checkSiret();});
+</script>
+
+<script>
+// Kroma : construit l'application complète (site + espace pro d'Isabelle) pour un nouveau pro,
+// à partir du modèle « app.html » et des réponses de l'inscription. Tout se fait dans le navigateur.
+(function () {
+  const PAL = ['#6e2a62', '#b0477f', '#9a7fc1', '#b48a4f', '#3f7d6e', '#3b6ea8', '#c0603a', '#8d7f86'];
+  const THEMES = {
+    bella: ['#f7f3f6', '#fff', '#2b1a29', '#6f5a6c', '#e6dbe3', '#6e2a62', '#f1e3ee', '#b48a4f', '#fff', '"Italiana",Georgia,serif', '"Jost",system-ui,sans-serif'],
+    rose: ['#fbf3f4', '#fff', '#3a2329', '#7a6066', '#efdde0', '#c0697a', '#f8e4e8', '#c9a07a', '#fff', '"DM Serif Display",serif', '"Jost",system-ui,sans-serif'],
+    sauge: ['#f2f4ee', '#fff', '#26302a', '#5f6b62', '#dde3d8', '#55705a', '#e3eadf', '#a8955d', '#fff', '"Fraunces",serif', '"Outfit",system-ui,sans-serif'],
+    nuit: ['#17141a', '#211c24', '#f2e8d8', '#b9ab98', '#382f3b', '#c9a45c', '#2c2530', '#c9a45c', '#17141a', '"Italiana",Georgia,serif', '"Jost",system-ui,sans-serif'],
+    corail: ['#ffffff', '#fff7f4', '#1e1a1a', '#6b5f5c', '#f2dcd5', '#f2503f', '#ffe7e2', '#f2a03f', '#fff', '"Syne",sans-serif', '"Outfit",system-ui,sans-serif'],
+    terracotta: ['#fbf5f0', '#fff', '#3a2418', '#7a6052', '#eedfd4', '#c0603a', '#f6e3d8', '#d49a5a', '#fff', '"DM Serif Display",Georgia,serif', '"Outfit",system-ui,sans-serif'],
+    lavande: ['#f7f5fc', '#fff', '#2a2540', '#6b6585', '#e4dff2', '#7d68c4', '#ece7f9', '#b39ddb', '#fff', '"Outfit",system-ui,sans-serif', '"Outfit",system-ui,sans-serif'],
+    marine: ['#f6f8fb', '#fff', '#0f1f3a', '#55627a', '#dde3ec', '#1f3a6e', '#e5ebf5', '#c8a24a', '#fff', '"Outfit",system-ui,sans-serif', '"Outfit",system-ui,sans-serif'],
+    emeraude: ['#f3f8f6', '#fff', '#10291f', '#4f6a5e', '#d8e7df', '#0f7a57', '#e0f2ea', '#c9a227', '#fff', '"DM Serif Display",Georgia,serif', '"Outfit",system-ui,sans-serif'],
+    taupe: ['#f6f3ef', '#fff', '#2b2724', '#6e655d', '#e5ddd4', '#8a7a6a', '#ece5dd', '#b59a7a', '#fff', '"Oswald",Impact,sans-serif', '"Outfit",system-ui,sans-serif'],
+  };
+  // Texte sûr dans une chaîne JS entre apostrophes ou backquotes, et dans du HTML
+  const js = (s) => String(s ?? '').replace(/[\\'`$<>\n\r]/g, (c) => ({ '\\': '\\\\', "'": '’', '`': '’', $: '＄', '<': '‹', '>': '›', '\n': ' ', '\r': ' ' }[c]));
+  const html = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const toMin = (t) => { const [h, m] = String(t || '0:0').split(':').map(Number); return h * 60 + (m || 0); };
+  const eur = (p) => (p === '' || p == null ? 'Sur devis' : (+p === 0 ? 'Selon convention' : String(Number(p).toFixed(2)).replace('.', ',').replace(',00', '') + ' €'));
+  const durTxt = (m) => (m >= 60 ? `${Math.floor(m / 60)}h${m % 60 ? String(m % 60).padStart(2, '0') : ''}` : `${m} min`);
+  const vowel = (s) => /^[aeiouyàâéèêëîïôöûüh]/i.test(String(s || ''));
+
+  function build(src, T) {
+    const fn = (T.fn || 'Votre prénom').trim(), nom = (T.nom || 'Mon activité').trim(), sous = (T.sous || '').trim();
+    const ville = (T.ville || '').trim(), cityOnly = ville.replace(/^\d{5}\s*/, '') || ville, adr = (T.adr || '').trim();
+    const tel = (T.tel || '').trim(), telIntl = '+33' + tel.replace(/\D/g, '').replace(/^0/, ''), mail = (T.mail || '').trim() || 'contact@exemple.fr';
+    const cats = (T.cats || []).filter((c) => c && (c.l || []).length);
+    let s = src;
+    const rep = (a, b) => { s = s.split(a).join(b); };
+    const reRep = (re, b) => { if (!re.test(s)) console.warn('Kroma build : motif absent', re); s = s.replace(re, b); };
+
+    // 1. Prestations, couleurs, horaires, tarifs, données de démonstration
+    const svcs = [];
+    cats.forEach((c, ci) => (c.l || []).forEach((p, i) => svcs.push({ id: `c${ci}-${i}`, cat: c.t, name: p.n, tarif: p.n, duration: Math.max(5, +p.d || 30), price: eur(p.p), info: durTxt(+p.d || 30), desc: p.desc || `${p.n}. Comptez environ ${durTxt(+p.d || 30)}.` })));
+    reRep(/const SERVICES = \[[\s\S]*?\n\];/, 'const SERVICES = ' + JSON.stringify(svcs).replace(/</g, '\\u003c') + ';');
+    reRep(/const COLORS = \{[\s\S]*?\n\};\nfunction colorKey\(serviceId\) \{[\s\S]*?\n\}/,
+      'const COLORS = ' + JSON.stringify(Object.fromEntries(cats.map((c, ci) => ['c' + ci, { bg: PAL[ci % PAL.length], fg: '#fff', label: c.t }]))) +
+      ';\nfunction colorKey(serviceId) { const m = /^c(\\d+)-/.exec(serviceId || \'\'); return m && COLORS[\'c\' + m[1]] ? \'c\' + m[1] : Object.keys(COLORS)[0]; }');
+    const H = {};
+    (T.hours || []).forEach((h, i) => { if (!h || !h.open) return; const w = (i + 1) % 7; const r = [[toMin(h.a), toMin(h.b)], [toMin(h.c), toMin(h.d)]].filter(([a, b]) => b > a); if (r.length) H[w] = r; });
+    reRep(/const HOURS = \{[\s\S]*?\n\};/, 'const HOURS = ' + JSON.stringify(H) + ';');
+    reRep(/const EXTRA_HOURS = \{[^\n]*\};/, 'const EXTRA_HOURS = {};');
+    reRep(/const PRESSO_HOURS = \{[\s\S]*?\]\] \};/, 'const PRESSO_HOURS = {};');
+    reRep(/const SEANCES = \[[^\n]*\];/, 'const SEANCES = [];');
+    reRep(/let SVC_RES = \{[^\n]*\};/, 'let SVC_RES = {};');
+    const tarifs = cats.map((c) => ({ titre: c.t, lignes: c.l.map((p) => ({ libelle: p.n, detail: durTxt(+p.d || 30), prix: eur(p.p) })) }));
+    reRep(/const tarifs = \{ sections: \[[\s\S]*?\]\.map\(\(s\) => \(\{ titre: s\.titre, lignes: s\.lignes\.map\(\(\[libelle, detail, prix\]\) => \(\{ libelle, detail, prix \}\)\) \}\)\) \};/,
+      'const tarifs = { sections: ' + JSON.stringify(tarifs).replace(/</g, '\\u003c') + ' };');
+    // agenda vide : un nouveau compte démarre sans rendez-vous
+    reRep(/openings: \[\{ id: id\(\), date: biz\[0\][^\n]*\],/, 'openings: [],');
+    reRep(/closures: \[\{ id: biz\[8\][^\n]*\],/, 'closures: [],');
+    const norm = (x) => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const imp = (T.imported || []).slice(0, 3000).map((x, i) => {
+      const parts = String(x.title || '').split(/\s+[-–·|]\s+|\s*·\s*/).map((y) => y.trim()).filter(Boolean);
+      const sv = svcs.find((v) => parts.some((pp) => norm(pp).includes(norm(v.name)) || norm(v.name).includes(norm(pp)) && pp.length > 3)) || null;
+      const who = parts.filter((pp) => !sv || !(norm(pp).includes(norm(sv.name)) || norm(sv.name).includes(norm(pp)))).join(' ') || 'Client';
+      const [first, ...last] = who.split(/\s+/);
+      const d = Math.max(5, +x.dur || (sv ? sv.duration : 60));
+      return { id: 'imp' + i, date: x.date, start: x.start, end: x.start + d, serviceId: sv ? sv.id : (svcs[0] ? svcs[0].id : ''), serviceName: sv ? sv.name : (x.title || 'Rendez-vous'), price: sv ? sv.price : '',
+        firstName: first || '', lastName: last.join(' '), name: who, phone: x.phone || '', note: x.note || '', status: 'confirmed', source: 'import', createdAt: Date.now(), accepted: { at: Date.now() } };
+    }).filter((b) => /^\d{4}-\d{2}-\d{2}$/.test(b.date) && b.start >= 0 && b.start < 1440);
+    reRep(/bookings: \[\n[\s\S]*?\n    \],\n  \};/, 'bookings: ' + JSON.stringify(imp).replace(/</g, '\\u003c') + ',\n  };');
+    reRep(/\/\/ Historique fictif sur 4 mois pour les statistiques\n  \(\(\) => \{/, '// Historique : aucun pour un nouveau compte\n  (() => { return;');
+
+    // 2. Textes et images du site (écran « Mon site » prérempli)
+    const P = T.photos || [], firstCat = cats[0] || { t: 'Mes prestations' };
+    const siteEdit = { heroEyebrow: sous || cityOnly, heroTitle: nom, heroLead: T.slogan || '', chips: cats.map((c) => c.t).join(', '),
+      aboutTitle: T.aboutTitle || `À propos`, aboutText: T.about || T.slogan || '', engage: T.engage || 'Un accueil attentif, des produits de qualité et le respect strict des règles d’hygiène.',
+      adresse: adr, ville, tel };
+    if (P[0]) siteEdit.heroImg = P[0];
+    if (P[1]) siteEdit.aboutImg = P[1];
+    if (P.length > 2) siteEdit.gallery = P.slice(2);
+    reRep(/const SITE_EDIT = \{\};/, 'const SITE_EDIT = ' + JSON.stringify(siteEdit).replace(/</g, '\\u003c') + ';');
+
+    // 3. Pages du site : accueil générique et une page de présentation par catégorie (sans prix : les prix sont dans Tarifs)
+    const pages = cats.map((c, ci) => ({ key: 'p' + ci, t: c.t, txt: c.txt || '', photos: c.photos || [] }));
+    const pagesJs = `
+const KT_PAGES = ${JSON.stringify(pages).replace(/</g, '\\u003c')};
+const KT_SANTE = ${T.sante ? 'true' : 'false'};
+(() => {
+  const e = (x) => String(x ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const paras = (t) => String(t || '').split(/\\n\\s*\\n|\\n/).map((x) => x.trim()).filter(Boolean).map((x) => '<p>' + e(x) + '</p>').join('');
+  delete SITE_VIEWS.ongles; delete SITE_VIEWS.pressotherapie;
+  SITE_VIEWS.accueil = () => \`<section class="view">\${profilCard()}
+  <div class="hero"><div class="txt"><span class="eyebrow">\${e(SITE_EDIT.heroEyebrow)}</span><h1>\${e(SITE_EDIT.heroTitle)}</h1><span class="bar" aria-hidden="true"></span>
+    <p class="lead">\${e(SITE_EDIT.heroLead)}</p><div class="chips">\${String(SITE_EDIT.chips || '').split(',').map((c) => c.trim()).filter(Boolean).map((c) => '<span class="chip">' + e(c) + '</span>').join('')}</div>
+    <div class="btns"><a class="btn" href="#reserver">Prendre rendez-vous</a><a class="btn ghost" href="#honoraires">Voir les tarifs</a></div></div>
+    \${SITE_EDIT.heroImg ? '<figure><img src="' + SITE_EDIT.heroImg + '" alt="Photo de ' + e(SITE_EDIT.heroTitle) + '"></figure>' : ''}</div>
+  \${SITE_EDIT.aboutText ? '<div class="block"><div class="two">' + (SITE_EDIT.aboutImg ? '<img src="' + SITE_EDIT.aboutImg + '" alt="Photo à propos">' : '') + '<div style="display:grid;gap:14px"><span class="eyebrow">À propos</span><h2>' + e(SITE_EDIT.aboutTitle) + '</h2><p class="lead">' + e(SITE_EDIT.aboutText) + '</p></div></div></div>' : ''}
+  <div class="block"><span class="eyebrow">Mes prestations</span><h2>Ce que je vous propose</h2><div class="cards">\${KT_PAGES.map((p) => '<a class="card" href="#' + p.key + '" style="text-decoration:none;color:inherit">' + (p.photos[0] ? '<img src="' + p.photos[0] + '" alt="' + e(p.t) + '">' : '') + '<div class="in"><h3>' + e(p.t) + '</h3><p>' + e(String(p.txt || '').slice(0, 140)) + (String(p.txt || '').length > 140 ? '…' : '') + '</p><span class="btn small ghost" style="justify-self:start">Découvrir</span></div></a>').join('')}</div></div>
+  \${(SITE_EDIT.gallery || []).length ? '<div class="block"><span class="eyebrow">Réalisations</span><div class="gallery">' + SITE_EDIT.gallery.map((u, i) => '<img src="' + u + '" alt="Réalisation ' + (i + 1) + '">').join('') + '</div></div>' : ''}
+  <div class="block engage"><span class="eyebrow">Mon engagement</span><p class="lead" style="color:var(--ink)">\${e(SITE_EDIT.engage)}</p></div>
+</section>\`;
+  KT_PAGES.forEach((p) => { SITE_VIEWS[p.key] = () => \`<section class="view"><div class="hero"><div class="txt"><span class="eyebrow">\${e(SITE_EDIT.heroTitle)}</span><h1>\${e(p.t)}</h1><span class="bar" aria-hidden="true"></span>\${paras(p.txt) || '<p class="lead">Présentation à compléter dans Plus › Mon site.</p>'}
+    <div class="btns"><a class="btn" href="#reserver">Prendre rendez-vous</a><a class="btn ghost" href="#honoraires">Voir les tarifs</a></div></div>\${p.photos[0] ? '<figure><img src="' + p.photos[0] + '" alt="' + e(p.t) + '"></figure>' : ''}</div>
+    \${p.photos.length > 1 ? '<div class="block"><div class="gallery">' + p.photos.slice(1).map((u, i) => '<img src="' + u + '" alt="' + e(p.t) + ' ' + (i + 2) + '">').join('') + '</div></div>' : ''}</section>\`; });
+})();
+`;
+    reRep(/\nfunction sitePage\(p\) \{/, '\n' + pagesJs + 'function sitePage(p) {');
+
+    // agenda ouvert en ligne sur tous les horaires dès le départ ; vocabulaire de l'agenda sans « ongles »
+    reRep(/settings: \{ autoOpen: false,/, 'settings: { autoOpen: true,');
+    rep("'ongles ouverts en ligne (tous vos horaires)'", "'ouvert en ligne (tous vos horaires)'");
+    rep("'ongles en ligne : '", "'en ligne : '");
+    rep("'ongles fermés en ligne'", "'fermé en ligne'");
+    rep('Ouvrir tous mes horaires ongles', 'Ouvrir tous mes horaires en ligne');
+    rep('Par défaut, les ongles sont fermés en ligne.', 'Si l’ouverture automatique est coupée, rien n’est réservable en ligne.');
+    rep("'Tous vos horaires ongles sont ouverts en ligne.'", "'Tous vos horaires sont ouverts en ligne.'");
+    rep("'Ongles fermés en ligne, sauf les créneaux que vous ouvrez.'", "'Fermé en ligne, sauf les créneaux que vous ouvrez.'");
+    reRep(/\['ongles', 'Ongles'\], \['pressotherapie', 'Presso'\], /, cats.map((c, ci) => `['p${ci}', '${js(c.t).slice(0, 18)}'], `).join(''));
+    rep('<meta name="description" content="Démo complète d\'un institut d\'ongles', '<meta name="description" content="' + html(nom));
+
+    // 4. En-tête, menu, pied de page du site
+    const logo = T.logo ? `<img src="${T.logo}" alt="" style="height:34px;width:auto;max-width:60px;object-fit:contain;vertical-align:middle;margin-right:8px;border-radius:6px">` : '';
+    reRep(/<a class="brand" href="#" data-page="accueil"><b>Bella Nails Concept<\/b><small>by Isabelle · Paucourt<\/small><\/a>/,
+      `<a class="brand" href="#" data-page="accueil"><b>${logo}${html(nom)}</b><small>${html(sous || cityOnly)}</small></a>`);
+    reRep(/<nav class="main" id="nav">[\s\S]*?<\/nav>/, `<nav class="main" id="nav"><a href="#accueil" data-page="accueil">Accueil</a>${cats.map((c, ci) => `<a href="#p${ci}" data-page="p${ci}">${html(c.t)}</a>`).join('')}<a href="#honoraires" data-page="honoraires">Tarifs</a><a href="#contact" data-page="contact">Contact</a><a href="#moi" data-page="moi">Mes RDV</a><a class="rdv" href="#reserver" data-page="rdv" aria-current="page">Réserver</a></nav>`);
+    rep('<span class="eyebrow">Honoraires</span><h1>Tarifs</h1><p class="muted">Page Honoraires du site : elle suit les tarifs modifiés dans l’agenda d’Isabelle (Plus → Tarifs).</p>', '<span class="eyebrow">Tarifs</span><h1>Tarifs</h1>');
+    const review = /^https:\/\//.test(T.review || '') ? T.review : '';
+    reRep(/<a class="gbtn" href="https:\/\/search\.google\.com\/local\/writereview\?placeid=[^"]*" target="_blank" rel="noopener">★ Laisser un avis Google<\/a>/, review ? `<a class="gbtn" href="${html(review)}" target="_blank" rel="noopener">★ Laisser un avis Google</a>` : '');
+    reRep(/const GOOGLE_PLACE_ID = '[^']*';/, "const GOOGLE_PLACE_ID = '';");
+    reRep(/let GOOGLE_REVIEW_URL = `[^`]*`;/, 'let GOOGLE_REVIEW_URL = ' + JSON.stringify(review) + ';');
+
+    // 5. Nom, prénom, adresse, téléphone, e-mail partout (site, agenda, SMS, e-mails, factures)
+    rep(' d’Isabelle', vowel(fn) ? ` d’${js(fn)}` : ` de ${js(fn)}`);
+    rep('data-install="l’Agenda Bella"', `data-install="l’agenda ${html(nom)}"`);
+    rep('data-install="Bella Nails"', `data-install="${html(nom)}"`);
+    rep('Agenda Bella', 'Agenda ' + js(nom));
+    rep('Bella Nails Concept (Isabelle)', js(nom));
+    rep('Bella Nails Concept', js(nom));
+    rep('Bella Nails', js(nom));
+    rep('bella-nails.concept@hotmail.com', js(mail));
+    rep("d'Isabelle", vowel(fn) ? `d'${js(fn)}` : `de ${js(fn)}`);
+    rep('Isabelle', js(fn));
+    rep('17 rue de la Chapelle Saint-Sépulcre, 45200 Paucourt', js([adr, ville].filter(Boolean).join(', ')));
+    rep('17 rue de la Chapelle St Sépulcre<br>45200 Paucourt', html(adr) + '<br>' + html(ville));
+    rep('17 rue de la Chapelle Saint-Sépulcre', js(adr));
+    rep('17 rue de la Chapelle St Sépulcre', js(adr));
+    rep('45200 Paucourt', js(ville));
+    rep('Paucourt', js(cityOnly));
+    rep('06 69 73 86 73', js(tel));
+    rep('06.69.73.86.73', js(tel));
+    rep('+33669738673', telIntl);
+    rep('33669738673', telIntl.slice(1));
+
+    // 6. Couleurs et polices du thème choisi
+    const th = THEMES[T.theme] || THEMES.bella;
+    const vars = `--bg:${th[0]};--surface:${th[1]};--ink:${th[2]};--muted:${th[3]};--line:${th[4]};--plum:${th[5]};--plum-soft:${th[6]};--gold:${th[7]};--on-plum:${th[8]};--f-display:${th[9]};--f-body:${th[10]}`;
+    rep('</head>', `<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&family=Fraunces:opsz,wght@9..144,500&family=DM+Serif+Display&family=Syne:wght@600;700&family=Oswald:wght@500;600&display=swap" rel="stylesheet"><style id="kroma-theme">:root{${vars}}@media (prefers-color-scheme:dark){:root{${vars};color-scheme:${T.theme === 'nuit' ? 'dark' : 'light'}}}</style>\n</head>`);
+
+    // 7. Annuaire Kroma (recherche des clients) : le nouveau pro y figure ; accès à son site depuis l'espace pro
+    const cp = (ville.match(/\d{5}/) || [''])[0];
+    reRep(/\{ id: 'bella', own: true, n: '[^']*', m: '[^']*', tags: '[^']*', v: '[^']*', cp: '[^']*', d: '[^']*', c: '#6e2a62' \}/,
+      `{ id: 'moi', own: true, n: '${js(nom)}', m: '${js(sous.split('·')[0].trim() || (cats[0] ? cats[0].t : ''))}', tags: '${js(cats.map((c) => c.t + ' ' + c.l.map((x) => x.n).join(' ')).join(' ').toLowerCase())}', v: '${js(cityOnly)}', cp: '${js(cp)}', d: '${js(T.slogan || '')}', c: '${th[5]}' }`);
+    rep('<button type="button" id="mC" class="on">Site · Réserver</button>', '<button type="button" id="mC" class="on">🌐 Mon site client</button>');
+
+    // 7. Ouvre directement l'espace pro après la création du compte
+    if (T.start === 'pro') rep('</body>', `<script>addEventListener('load',()=>setTimeout(()=>{const b=document.getElementById('mA');if(b)b.click();const p=document.getElementById('dl-p'),f=document.getElementById('dlogin');if(p&&f){p.value='kroma';f.requestSubmit()}},350))<\/script>\n</body>`);
+    return s;
+  }
+  window.KromaBuild = { build };
+})();
+
+</script>
+<script>
+/* Ouverture des inscriptions : réglée dans la console (settings.json), codes d'invitation pour tester avant l'ouverture */
+(async()=>{const $=s=>document.querySelector(s),P=new URLSearchParams(location.search);
+  const KS=window.KS={set:{signup:false,codes:[]},owner:false,used:new Set(),db:null,
+    code(){return ($('#a-inv')?.value||'').trim().toUpperCase()},
+    hcur:'',codeOk(){const c=this.code();return !!c&&(this.set.codes||[]).some(x=>x.on!==false&&((x.code&&String(x.code).toUpperCase()===c)||(x.h&&x.h===this.hcur)))&&!this.used.has(c)},
+    async record(){if(!this.db)return;const v=id=>($(id)?.value||'').trim();try{await this.db.collection('signups').add({at:Date.now(),date:new Date().toISOString().slice(0,10),nom:v('#nom'),fn:v('#a-fn'),ln:v('#a-ln'),mail:v('#a-mail'),ville:v('#ville'),job:(window.__JOB||''),code:this.set.signup?'':this.code(),test:this.owner})}catch(e){}}};
+  try{const r=await fetch('settings.json',{cache:'no-store'});if(r.ok)Object.assign(KS.set,await r.json())}catch{}
+  try{const u=await window.claude?.use?.('user');KS.owner=!!(u&&await u.isOwner())}catch{}
+  try{KS.db=await window.claude?.use?.('db');if(KS.db){const sn=await KS.db.collection('signups').get();sn.docs.forEach(d=>{const c=d.data().code;if(c)KS.used.add(String(c).toUpperCase())})}}catch{}
+  const box=$('#gateBox');if(KS.set.signup){box.style.display='none';return}
+  box.style.display='block';const ci=(P.get('code')||'').toUpperCase().replace(/[^A-Z0-9-]/g,'');if(ci)$('#a-inv').value=ci;
+  if(KS.owner)$('#gateTxt').textContent='Inscriptions fermées au public (réglage dans la console). Vous êtes le propriétaire : vous pouvez tester sans code.';
+  else $('#testBox').style.display='none';
+  const chk=()=>{const c=KS.code(),m=$('#invMsg');if(!c){m.textContent='';return}m.textContent=KS.codeOk()?'✓ Code valable : vous pouvez créer votre compte.':KS.used.has(c)?'Ce code a déjà été utilisé.':'Ce code n’est pas valable.';m.style.color=KS.codeOk()?'#15803d':'#b42318'};
+  const hs=async()=>{const c=KS.code();try{KS.hcur=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('kroma:'+c))),x=>x.toString(16).padStart(2,'0')).join('')}catch{KS.hcur=''}chk()};
+  $('#a-inv').addEventListener('input',hs);hs();})();
+</script>
+</body></html>

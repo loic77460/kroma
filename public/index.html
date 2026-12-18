@@ -1,0 +1,415 @@
+<title>Kroma, page de vente</title>
+<meta name="claude:search" content="Page de vente de Kroma, logiciel tout-en-un pour les indépendants qui travaillent sur rendez-vous (coachs sportifs, praticiens, instituts, salons) : site, réservation en ligne avec acompte, rappels SMS, encaissement et comptabilité, avec lecture des relevés par Claude ou ChatGPT. Fond clair bleuté, encre marine, logo diamant à facettes en dégradé de couleurs.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE page de vente directe et mixte, pour des indépendants sur rendez-vous, sans jargon
+   IDEA un prisme : une seule lumière (vos rendez-vous) qui se décompose en site, paiements, rappels et compta
+   COLOUR fond clair bleuté #f4f6fb, encre marine #12141f, indigo #4f46e5 en accent, dégradé nuancier cyan > indigo > violet > rose > orange réservé au logo et à quelques mots
+   TYPE Outfit 700-800 pour les titres et le texte
+   LAYOUT laptop : titre à gauche, téléphone à droite ; téléphone : titre, téléphone, bouton */
+:root{color-scheme:light dark;--bg:light-dark(#fbfbfd,#0c0e14);--rose:light-dark(#eef1f8,#151926);--ink:light-dark(#12141f,#eef0f7);--mute:light-dark(#555b6e,#a3a9bd);--line:light-dark(#e1e5ee,#262b3b);--acc:light-dark(#4f46e5,#8b85ff);--accInk:light-dark(#fff,#0c0e14);--sage:light-dark(#15803d,#4ade80);--card:light-dark(#fff,#131722);--plum:light-dark(#12141f,#eef0f7);--plumInk:light-dark(#fff,#12141f);--grad:linear-gradient(90deg,#06b6d4,#4f46e5 30%,#a855f7 55%,#ec4899 78%,#f97316)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Outfit,system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+.in{max-width:1180px;margin:0 auto;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.band{padding-block:clamp(48px,7vw,96px)}
+h1,h2,h3{line-height:1.05;letter-spacing:-.025em;margin:0;font-weight:800}
+h1{font-size:clamp(38px,5vw,62px)}
+h2{font-size:clamp(30px,4vw,46px);max-width:20ch}
+h3{font-size:21px;font-weight:700;letter-spacing:-.01em}
+p{margin:0}
+.lead{font-size:clamp(18px,1.6vw,21px);color:var(--mute);max-width:46ch}
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:52px;padding:0 26px;border-radius:999px;background:var(--acc);color:var(--accInk);font-weight:600;text-decoration:none;border:0;font-size:17px;cursor:pointer}
+.btn:hover{filter:brightness(1.06)}
+.btn.gh{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
+.btns{display:flex;flex-wrap:wrap;gap:12px}
+/* en-tête */
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:color-mix(in srgb,var(--rose) 92%,transparent);backdrop-filter:blur(8px)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--rose);z-index:6}
+.top .in{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:64px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:22px;text-decoration:none;letter-spacing:-.02em}
+.logo svg{width:34px;height:30px;display:block;flex:none}
+.grad{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+nav.mn{display:flex;gap:22px;font-size:15px;font-weight:500}
+nav.mn a{text-decoration:none;color:var(--mute)}nav.mn a:hover{color:var(--ink)}
+.top .btn{min-height:42px;padding:0 18px;font-size:15px}
+@media(max-width:820px){nav.mn{display:none}}
+/* hero */
+.hero{background:var(--rose);padding-block:clamp(32px,5vw,72px) clamp(48px,6vw,88px)}
+.hero .in{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:clamp(28px,5vw,64px);align-items:center}
+.hero .txt{display:grid;gap:22px}
+.kicker{display:inline-flex;gap:8px;align-items:center;font-weight:600;font-size:15px;background:var(--card);border-radius:999px;padding:6px 14px 6px 8px;width:max-content;max-width:100%}
+.kicker b{background:var(--sage);color:#fff;border-radius:999px;padding:1px 9px;font-size:13px}
+.ticks{display:flex;flex-wrap:wrap;gap:8px 20px;font-size:15px;color:var(--mute);list-style:none;padding:0;margin:0}
+.ticks li::before{content:"✓ ";color:var(--sage);font-weight:700}
+.scene{position:relative;min-height:560px;display:grid;place-items:center;margin-bottom:30px}
+.phone{width:290px;height:560px;border-radius:44px;background:#10131c;padding:10px;box-shadow:0 30px 60px rgba(16,19,28,.28);position:relative;z-index:1}
+.scr{width:100%;height:100%;border-radius:35px;overflow:hidden;background:#f3f5f9;color:#12141f;font-size:12px;display:flex;flex-direction:column;--c:#0f766e;--c2:#134e4a;--c3:#5eead4}
+.scr .sb{display:flex;justify-content:space-between;padding:10px 20px 4px;font:600 11px system-ui;background:#fff}
+.scr .hd{background:#fff;padding:4px 16px 10px;border-bottom:1px solid #e3e7ef}
+.scr .hd b{font:800 17px Outfit,sans-serif;display:block;letter-spacing:-.02em}.scr .hd small{font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--c)}
+.scr .bd{padding:14px;display:grid;gap:9px}
+.scr .arch{height:150px;border-radius:16px;background:radial-gradient(circle at 75% 20%,color-mix(in srgb,var(--c3) 70%,transparent),transparent 45%),linear-gradient(150deg,var(--c2),#0f172a);display:grid;place-items:center;transition:background .6s}.scr .arch svg{width:64px;height:64px;color:var(--c3)}
+.scr .hd,.scr .bd{transition:opacity .35s}.scr.out .hd,.scr.out .bd{opacity:0}
+.dots{position:absolute;z-index:5;left:50%;bottom:-24px;transform:translateX(-50%);display:flex;gap:7px}.dots button{width:9px;height:9px;border-radius:50%;border:0;padding:0;background:var(--line);cursor:pointer}.dots button[aria-current=true]{background:var(--ink);width:22px;border-radius:9px}
+.scr .ttl{font:800 19px Outfit,sans-serif;letter-spacing:-.02em;line-height:1.15}
+.scr .pr{display:flex;justify-content:space-between;background:#fff;border:1px solid #e3e7ef;border-radius:10px;padding:8px 10px}
+.scr .pr b{color:var(--c)}
+.scr .cta{background:var(--c);color:#fff;text-align:center;border-radius:999px;padding:9px;font-weight:600}
+.float{position:absolute;z-index:2;background:var(--card);color:var(--ink);border-radius:18px;box-shadow:0 16px 40px rgba(16,19,28,.16);padding:12px 14px;font-size:14px;line-height:1.35}
+.f1{top:44px;right:0;width:230px;display:flex;gap:10px;align-items:flex-start}
+.f1 .ic{flex:none;width:34px;height:34px;border-radius:10px;background:var(--acc);color:#fff;display:grid;place-items:center;font-weight:800}
+.f1 small{display:block;color:var(--mute)}
+.f2{bottom:14px;left:0;width:210px}
+.f2 .n{font-size:26px;font-weight:800;letter-spacing:-.02em}
+.f2 .bar{height:8px;border-radius:4px;background:var(--line);margin-top:8px;overflow:hidden;display:flex}
+.f2 .bar i{display:block;height:100%}
+.f3{bottom:-14px;right:24px;display:flex;gap:8px;align-items:center;font-weight:600}
+.f3 span{width:10px;height:10px;border-radius:50%;background:var(--sage)}
+@media(prefers-reduced-motion:no-preference){.f1{animation:pop 4s ease-in-out infinite}@keyframes pop{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}}
+@media(max-width:900px){.hero .in{grid-template-columns:minmax(0,1fr)}.scene{min-height:520px}}
+@media(max-width:480px){.phone{width:250px;height:500px}.f1{width:200px;right:-4px;top:20px}.f2{width:180px;left:-4px}.scene{min-height:500px}}
+/* métiers */
+.jobs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:12px;margin-top:32px}
+.job{border-radius:20px;padding:20px 18px;min-height:150px;display:flex;flex-direction:column;justify-content:space-between;color:#12141f}
+.job svg{width:40px;height:40px}
+.job b{font-size:18px;line-height:1.2}
+.job small{display:block;font-size:14px;opacity:.75;font-weight:400;margin-top:4px}
+.aussi{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:18px;font-size:15px}
+.aussi span{border:1px solid var(--line);border-radius:999px;padding:4px 12px;color:var(--mute)}
+/* fonctions */
+.feat{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:18px;margin-top:36px}
+.fc{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:24px;display:grid;gap:12px;align-content:start}
+.plus{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px;margin-top:32px}
+.plus>div{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 18px 16px;display:grid;gap:6px;align-content:start}
+.plus i{font-style:normal;font-size:22px;line-height:1}.plus b{font-size:17px}.plus p{color:var(--mute);font-size:15px;margin:0}
+.plus .new{justify-self:start;font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:#0a0a0f;color:#ec4899;border-radius:99px;padding:3px 9px}
+.fc .num{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-weight:800;color:#fff;font-size:18px}
+.fc p{color:var(--mute);font-size:16px}
+.fc ul{margin:0;padding-left:18px;color:var(--mute);font-size:15px}
+.cpt2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:22px;margin-top:32px}
+.cpt2>div{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:24px}
+.cpt2 h3{margin:0 0 12px}
+.ticks{list-style:none;margin:0;padding:0;display:grid;gap:10px}.ticks li{padding-left:28px;position:relative;color:var(--mute)}.ticks li b{color:var(--ink)}
+.ticks li::before{content:"✓";position:absolute;left:0;top:0;width:20px;height:20px;border-radius:50%;background:var(--acc);color:#fff;font-size:12px;display:grid;place-items:center;font-weight:700}
+.docs{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.docs span{border:1px solid var(--line);border-radius:99px;padding:6px 12px;font-size:14px;background:var(--bg)}
+.mute-s{color:var(--mute);font-size:15px;margin:0}
+.plan .was{color:var(--mute);font-size:.55em;font-weight:500;margin-right:6px}.plan .launch{display:inline-block;align-self:start;justify-self:start;background:var(--acc);color:#fff;border-radius:99px;padding:3px 10px;font-size:13px;font-weight:700}
+.soft{background:var(--rose)}
+/* étapes */
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:36px;counter-reset:s}
+.st{border-top:3px solid var(--ink);padding-top:16px;display:grid;gap:8px}
+.st em{font-style:normal;font-weight:800;font-size:56px;line-height:1;color:var(--acc)}
+.st p{color:var(--mute)}
+@media(max-width:760px){.steps{grid-template-columns:minmax(0,1fr)}}
+/* comparatif */
+.cmp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:32px}
+.cmp>div{border-radius:22px;padding:24px}
+.cmp .old{background:var(--card);border:1px dashed var(--line)}
+.cmp .new{background:var(--plum);color:var(--plumInk)}
+.cmp ul{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:10px}
+.cmp .old li::before{content:"✕  ";color:var(--acc);font-weight:700}
+.cmp .new li::before{content:"✓  ";color:#7fc7a0;font-weight:700}
+@media(max-width:700px){.cmp{grid-template-columns:minmax(0,1fr)}}
+/* tarifs */
+.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;margin-top:36px;align-items:stretch}
+.plan{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:28px;display:flex;flex-direction:column;gap:14px}
+.plan.hl{border:2px solid var(--acc);position:relative}
+.plan.hl::before{content:"Le plus choisi";position:absolute;top:-13px;left:24px;background:var(--acc);color:#fff;font-size:13px;font-weight:600;padding:3px 12px;border-radius:999px}
+.price{font-size:52px;font-weight:800;letter-spacing:-.03em;line-height:1}
+.price small{font-size:17px;font-weight:500;color:var(--mute);letter-spacing:0}
+.plan ul{list-style:none;margin:0;padding:0;display:grid;gap:8px;flex:1}
+.plan li{padding-left:24px;position:relative;font-size:16px}
+.plan li::before{content:"✓";position:absolute;left:0;color:var(--sage);font-weight:700}
+.plan .btn{justify-content:center}
+.opt{margin-top:18px;border-radius:20px;background:var(--rose);padding:18px 22px;display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center}
+.opt b{font-size:20px;white-space:nowrap}
+/* faq */
+.faq{display:grid;gap:10px;margin-top:28px;max-width:820px}
+.faq details{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:4px 20px}
+.faq summary{cursor:pointer;font-weight:600;padding:14px 0;list-style:none;display:flex;justify-content:space-between;gap:16px}
+.faq summary::after{content:"+";font-size:22px;line-height:1;color:var(--acc)}
+.faq details[open] summary::after{content:"–"}
+.faq p{color:var(--mute);padding-bottom:16px}
+/* fin */
+.end{background:var(--plum);color:var(--plumInk)}
+.end .in{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.8fr);gap:32px;align-items:center}
+.end .lead{color:color-mix(in srgb,var(--plumInk) 75%,transparent)}
+.contact{background:color-mix(in srgb,var(--plumInk) 8%,transparent);border-radius:22px;padding:24px;display:grid;gap:12px}
+.contact .fl{font-size:14px;font-weight:600;margin-bottom:-6px}
+.contact input,.contact select,.contact textarea{font:16px Outfit,sans-serif;width:100%;padding:12px 14px;border-radius:12px;border:1px solid color-mix(in srgb,var(--plumInk) 25%,transparent);background:var(--bg);color:var(--ink)}
+.contact .btn{justify-content:center}
+@media(max-width:800px){.end .in{grid-template-columns:minmax(0,1fr)}}
+footer{padding-block:24px;font-size:14px;color:var(--mute)}
+footer .in{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
+.sec-h{display:grid;gap:14px}
+.trial{margin-top:24px;display:flex;gap:16px;align-items:center;flex-wrap:wrap;background:#0a0a0f;color:#f4f4f7;border-radius:20px;padding:20px 24px;border:1px solid #2a2a35}
+.trial b{font-size:clamp(28px,3.4vw,40px);font-weight:800;letter-spacing:-.02em;white-space:nowrap;color:#ec4899}
+.trial span{flex:1 1 280px}
+.plan .aft{color:var(--mute);font-size:14px;margin-top:-6px}
+.kicker{background:#0a0a0f;color:#f4f4f7}.kicker b{background:#ec4899;color:#0a0a0f}
+#demo .vframe{border-color:#000}
+.ia3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:32px}.ia3>div{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:24px;display:grid;gap:10px;align-content:start}.ia3 p{color:var(--mute);font-size:16px}.ia3 em{font-style:normal;font-weight:800;font-size:15px;color:var(--acc)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}.chips span{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:6px 14px;font-weight:600;font-size:15px}
+.say{font-weight:600;color:var(--ink)}
+@media(max-width:820px){.ia3{grid-template-columns:minmax(0,1fr)}}
+.fqh{font-size:15px;color:var(--mute);font-weight:600;margin:26px 0 -14px}
+.askq{margin-top:28px;max-width:820px;border:1px dashed var(--line);border-radius:16px;padding:4px 20px}
+.askq summary{cursor:pointer;padding:14px 0;color:var(--mute);list-style:none}
+.askq summary b{color:var(--acc);margin-left:6px}
+.askq .contact{background:transparent;padding:0 0 18px;color:var(--ink)}
+.askq .contact input,.askq .contact select,.askq .contact textarea{border-color:var(--line)}
+.ask{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:clamp(24px,5vw,64px);align-items:start}
+#contact .contact{background:var(--rose);color:var(--ink)}
+#contact .contact input,#contact .contact select,#contact .contact textarea{border-color:var(--line)}
+@media(max-width:800px){.ask{grid-template-columns:minmax(0,1fr)}}
+.vid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,360px);gap:clamp(28px,5vw,64px);align-items:center}
+.vsteps{margin:4px 0 0;padding:0;list-style:none;counter-reset:v;display:grid;gap:10px}
+.vsteps li{counter-increment:v;display:flex;gap:12px;align-items:center;font-weight:500}
+.vsteps li::before{content:counter(v);flex:none;width:30px;height:30px;border-radius:50%;background:var(--rose);color:var(--acc);font-weight:800;display:grid;place-items:center}
+.vframe{width:min(100%,340px);justify-self:center;border:10px solid #10131c;border-radius:40px;overflow:hidden;background:#10131c;box-shadow:0 24px 50px rgba(16,19,28,.22)}
+.vframe video{display:block;width:100%;aspect-ratio:430/880;border-radius:30px;background:#f7f3f6}
+@media(max-width:820px){.vid{grid-template-columns:minmax(0,1fr)}}
+.miss{margin:18px 0 0;padding:16px;border:1px dashed var(--line,#ddd);border-radius:14px;background:var(--surf,#fff)}.miss p{margin:4px 0 10px}.mrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:4px 12px;margin-bottom:10px}.mrow input,.mrow select{width:100%;font:inherit;padding:9px 10px;border:1px solid var(--line,#ddd);border-radius:10px;background:var(--bg,#fff);color:inherit}#m-note{margin-left:10px;font-size:14px}
+</style>
+
+<div id="lb" hidden><span id="lb-t"></span><button type="button" id="lb-ed" hidden aria-label="Gérer les messages du bandeau">✏️</button></div>
+<div id="lb-f" hidden role="dialog" aria-label="Messages du bandeau"><b>Messages du bandeau</b><p class="lb-h">Plusieurs messages actifs : ils défilent l’un après l’autre. Décochez pour masquer sans supprimer.</p><div id="lb-l"></div><button type="button" id="lb-a" class="lb-add">+ Ajouter un message</button><div class="lb-b"><button type="button" id="lb-s">Enregistrer</button><button type="button" id="lb-x">Fermer</button></div><p id="lb-m" role="status"></p></div>
+<style>#lb{position:sticky;top:0;z-index:60;display:flex;align-items:center;justify-content:center;gap:10px;padding:9px 14px;background:linear-gradient(90deg,#4f46e5,#7c3aed 50%,#ec4899);color:#fff;font:600 15px/1.3 Outfit,system-ui,sans-serif;text-align:center}#lb-t{transition:opacity .4s}#lb button{background:rgba(255,255,255,.2);border:0;border-radius:999px;color:#fff;padding:4px 9px;cursor:pointer;flex:none}
+#lb-f{position:fixed;z-index:61;left:50%;top:60px;transform:translateX(-50%);width:min(94vw,460px);max-height:80vh;overflow:auto;background:#fff;color:#16213e;border-radius:16px;box-shadow:0 12px 40px #0003;padding:16px;font:15px Outfit,system-ui,sans-serif;box-sizing:border-box}.lb-h{margin:4px 0 10px;font-size:13px;color:#5b6478}.lb-r{display:flex;gap:8px;align-items:center;margin:0 0 8px}.lb-r input[type=text]{flex:1;min-width:0;font:inherit;padding:8px 10px;border:1px solid #d6dbe8;border-radius:10px}.lb-r input[type=checkbox]{width:20px;height:20px;flex:none}.lb-r button{flex:none;border:0;background:#f3f4f8;border-radius:999px;width:32px;height:32px;cursor:pointer}.lb-add{border:1px dashed #b9bfd3;background:none;border-radius:10px;padding:8px 12px;width:100%;cursor:pointer;font:inherit;color:#4f46e5}.lb-b{margin-top:12px}.lb-b button{font:600 14px Outfit,sans-serif;border:0;border-radius:999px;padding:8px 14px;margin-right:6px;cursor:pointer;background:#4f46e5;color:#fff}.lb-b button+button{background:#eef0ff;color:#4f46e5}#lb-m{margin:8px 0 0;font-size:13px;color:#555}</style>
+<script>(async()=>{const $=s=>document.getElementById(s);let M=[],tm=null,ix=0,owner=false;
+ const norm=j=>Array.isArray(j&&j.msgs)?j.msgs:(j&&j.text?[{text:j.text,on:!!j.on}]:[]);
+ try{const r=await fetch('banner.json',{cache:'no-store'});if(r.ok)M=norm(await r.json())}catch{}
+ const show=()=>{clearInterval(tm);const act=M.filter(m=>m.on&&m.text);$('lb').hidden=!act.length&&!owner;const t=$('lb-t');
+  if(!act.length){t.textContent=owner?'Bandeau masqué (visible par vous seul)':'';return}
+  ix=0;t.textContent=act[0].text;if(act.length>1)tm=setInterval(()=>{t.style.opacity=0;setTimeout(()=>{ix=(ix+1)%act.length;t.textContent=act[ix].text;t.style.opacity=1},400)},6000)};show();
+ let art=null;try{const u=await window.claude?.use?.('user');owner=!!(u&&await u.isOwner());if(owner)art=await window.claude.use('artifact')}catch{}
+ if(!art){owner=false;show();return}$('lb-ed').hidden=false;show();
+ let D=[];const row=(m,i)=>`<div class="lb-r"><input type="checkbox" data-on="${i}" ${m.on?'checked':''} aria-label="Afficher ce message"><input type="text" data-tx="${i}" maxlength="140" placeholder="Ex. Lancement prévu le 1er mars 2027"><button type="button" data-del="${i}" aria-label="Supprimer ce message">✕</button></div>`;
+ const draw=()=>{$('lb-l').innerHTML=D.map(row).join('')||'<p class="lb-h">Aucun message.</p>';D.forEach((m,i)=>{const x=$('lb-l').querySelector(`[data-tx="${i}"]`);x.value=m.text});
+  $('lb-l').querySelectorAll('[data-on]').forEach(x=>x.onchange=()=>{D[+x.dataset.on].on=x.checked});$('lb-l').querySelectorAll('[data-tx]').forEach(x=>x.oninput=()=>{D[+x.dataset.tx].text=x.value});
+  $('lb-l').querySelectorAll('[data-del]').forEach(x=>x.onclick=()=>{D.splice(+x.dataset.del,1);draw()})};
+ const open=()=>{D=M.map(m=>({...m}));draw();$('lb-m').textContent='';$('lb-f').hidden=false};
+ $('lb-ed').onclick=open;$('lb-x').onclick=()=>{$('lb-f').hidden=true};$('lb-a').onclick=()=>{D.push({text:'',on:true});draw();$('lb-l').querySelector(`[data-tx="${D.length-1}"]`).focus()};
+ $('lb-s').onclick=async()=>{const nm=D.map(m=>({text:m.text.trim().slice(0,140),on:!!m.on})).filter(m=>m.text);$('lb-m').textContent='Enregistrement…';
+  try{await art.publish({'banner.json':{content:JSON.stringify({msgs:nm}),contentType:'application/json'}});M=nm;show();$('lb-m').textContent='Enregistré : visible par tous les visiteurs.';setTimeout(()=>{$('lb-f').hidden=true},1200)}
+  catch(e){$('lb-m').textContent=e&&e.code==='capability_disabled'?'Modification impossible depuis une page partagée publiquement : demande-la dans la conversation.':e&&(e.code==='not_writer'||e.code==='not_granted')?'Seul le propriétaire peut modifier le bandeau.':'Enregistrement impossible pour le moment, réessaie plus tard.'}};
+ if(location.hash==='#bandeau')open();})();</script>
+<header class="top"><div class="in">
+  <a class="logo" href="#haut"><svg viewBox="0 0 64 56" aria-hidden="true"><g stroke="var(--bg)" stroke-width="1.2" stroke-linejoin="round"><path d="M2 20L14 4L17 20Z" fill="#06b6d4"/><path d="M14 4L26 4L17 20Z" fill="#3b82f6"/><path d="M17 20L26 4L32 20Z" fill="#4f46e5"/><path d="M26 4L38 4L32 20Z" fill="#7c3aed"/><path d="M32 20L38 4L47 20Z" fill="#a855f7"/><path d="M38 4L50 4L47 20Z" fill="#ec4899"/><path d="M47 20L50 4L62 20Z" fill="#f97316"/><path d="M2 20L17 20L32 54Z" fill="#0891b2"/><path d="M17 20L32 20L32 54Z" fill="#4338ca"/><path d="M32 20L47 20L32 54Z" fill="#9333ea"/><path d="M47 20L62 20L32 54Z" fill="#db2777"/></g></svg>Kroma</a>
+  <nav class="mn"><a href="#metiers">Pour qui</a><a href="#fonctions">Fonctions</a><a href="#plus">Tout inclus</a><a href="#ia">Votre IA</a><a href="#tarifs">Tarifs</a><a href="#questions">Questions</a></nav>
+  <a class="btn" href="inscription.html">Essai gratuit</a>
+</div></header>
+
+<section class="hero" id="haut"><div class="in">
+  <div class="txt">
+    <span class="kicker"><b>7 jours offerts</b>Essai gratuit, sans engagement</span>
+    <h1>Vos rendez&#8209;vous, vos paiements, votre compta. <span class="grad">Enfin réunis.</span></h1>
+    <p class="lead">Votre site, la réservation en ligne avec acompte, les rappels SMS, l’encaissement et une compta complète, dans une seule application. Pour les indépendants qui travaillent sur rendez-vous : coachs sportifs, praticiens, instituts, salons.</p>
+    <div class="btns"><a class="btn" href="inscription.html">Essayer gratuitement 7 jours</a><a class="btn gh" href="#fonctions">Voir ce qui est inclus</a></div>
+    <ul class="ticks"><li><b>7 jours d’essai gratuit</b></li><li>Sans engagement</li><li>Sans commission sur vos rendez-vous</li><li>En ligne en une soirée</li></ul>
+  </div>
+  <div class="scene" aria-hidden="true">
+    <div class="float f1"><span class="ic">+</span><span><b>Nouvelle réservation</b><small data-k="r">Thomas · Séance individuelle<br>Mardi 18h · acompte 10 € payé</small></span></div>
+    <div class="phone"><div class="scr">
+      <div class="sb"><span>9:41</span><span>5G</span></div>
+      <div class="hd"><b data-k="n">Studio Axel</b><small data-k="m">Coaching sportif · Nemours</small></div>
+      <div class="bd"><div class="ttl" data-k="t">Reprenez le sport, à votre rythme</div><div class="arch"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path data-k="i" d="M6 15v10M10 12v16M30 12v16M34 15v10M10 20h20"/></svg></div>
+        <div class="pr"><span data-k="p1">Séance individuelle · 1 h</span><b data-k="v1">50 €</b></div><div class="pr"><span data-k="p2">Pack 10 séances</span><b data-k="v2">450 €</b></div>
+        <div class="cta">Prendre rendez-vous</div></div>
+    </div></div>
+    <div class="float f2"><small style="color:var(--mute)">Chiffre d'affaires de novembre</small><div class="n">3 180 €</div><div class="bar"><i style="width:48%;background:#4f46e5"></i><i style="width:30%;background:#06b6d4"></i><i style="width:22%;background:#ec4899"></i></div></div>
+    <div class="dots" role="group" aria-label="Exemples de métiers"></div>
+    <div class="float f3"><span></span>Rappel SMS envoyé</div>
+  </div>
+</div></section>
+
+
+<section class="band" id="metiers"><div class="in">
+  <div class="sec-h"><h2>Pour tous ceux qui travaillent sur rendez-vous.</h2><p class="lead">Le site s'adapte à votre métier : vos prestations, vos durées, vos tarifs, vos packs, vos couleurs.</p></div>
+  <div class="jobs">
+    <div class="job" style="background:#cdeef3"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 15v10M10 12v16M30 12v16M34 15v10M10 20h20"/></svg><b>Coaching sportif<small>Séances, packs, petits groupes</small></b></div>
+    <div class="job" style="background:#e3defa"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2"><circle cx="20" cy="9" r="4"/><path d="M8 34c4-2 8-3 12-3s8 1 12 3M12 26l8-6 8 6M20 20v-5"/></svg><b>Thérapies douces<small>Sophrologie, naturopathie, réflexologie</small></b></div>
+    <div class="job" style="background:#d6ebd9"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 34c-8-5-12-11-12-17a7 7 0 0 1 12-5 7 7 0 0 1 12 5c0 6-4 12-12 17z"/></svg><b>Massage et bien-être<small>Modelages, relaxation, pressothérapie</small></b></div>
+    <div class="job" style="background:#fadbe6"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 5l3 9 9 3-9 3-3 9-3-9-9-3 9-3z"/></svg><b>Beauté et esthétique<small>Ongles, soins, regard</small></b></div>
+    <div class="job" style="background:#dfe4ee"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="29" r="5"/><circle cx="29" cy="29" r="5"/><path d="M14 25L30 5M26 25L10 5"/></svg><b>Barbier et coiffure<small>Salon, barber shop ou à domicile</small></b></div>
+    <div class="job" style="background:#fbe3c8"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9h11c2 0 3 1 3 3v22c0-2-1-3-3-3H6zM34 9H23c-2 0-3 1-3 3v22c0-2 1-3 3-3h11z"/></svg><b>Cours particuliers<small>Musique, langues, soutien scolaire</small></b></div>
+    <div class="job" style="background:#d6eef8"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 20L20 9l12 11M12 17v15h16V17"/><path d="M17 32v-8h6v8"/></svg><b>Ménage et repassage<small>À domicile, entre deux locations Airbnb</small></b></div>
+  </div>
+  <p class="aussi"><b>Et aussi :</b> <span>Yoga et pilates</span><span>Préparation physique</span><span>Diététique</span><span>Tatouage</span><span>Maquillage</span><span>Photographie</span><span>Toilettage</span><span>Conciergerie</span><span>Espaces verts</span><span>Hypnose, naturopathie</span><span>Kiné, infirmier (rendez-vous et compta)</span><span>Garde d’animaux</span><span>Dépannage informatique</span><span>Conseil</span></p>
+  <p class="aussi"><b>Jobs étudiants :</b> <span>Babysitting</span><span>Soutien scolaire</span><span>Tonte et jardin</span><span>Promenade de chiens</span><span>Lavage de voiture</span> <span style="background:none;border:0;padding:0">dès 16 ans, avec l’accord d’un parent</span></p>
+  <form class="miss" id="mform"><b>Votre métier n’est pas encore proposé ?</b><p>Kroma est fait pour le bien-être, la beauté et les services, y compris l’ostéopathie et les médecines douces (sophrologie, hypnose, naturopathie…). Professions de santé (kinés, infirmiers…) : la prise de rendez-vous et la compta, sans comptes rendus ni notes, car Kroma n’héberge pas de données de santé. Dites-le-nous : nous ajoutons de nouveaux métiers à chaque mise à jour, avec les prestations, la compta et les déclarations qui vont avec.</p>
+    <div class="mrow"><label class="fl" for="m-job">Votre métier</label><input id="m-job" name="job" required maxlength="80" placeholder="Ex. toiletteur, céramiste, guide de pêche">
+    <label class="fl" for="m-st">Votre statut</label><select id="m-st" name="st"><option>Micro-entreprise (auto-entrepreneur)</option><option>Entreprise individuelle au réel (EI)</option><option>Sans SIRET, payé(e) en CESU</option><option>Étudiant(e), lycéen(ne)</option><option>Société (SASU, EURL…)</option></select>
+    <label class="fl" for="m-mail">Votre e-mail</label><input id="m-mail" name="email" type="email" required placeholder="Pour vous prévenir quand c’est prêt"></div>
+    <button class="btn" type="submit">Envoyer</button><span id="m-note" role="status"></span></form>
+</div></section>
+
+<section class="band soft" id="fonctions"><div class="in">
+  <div class="sec-h"><h2>Tout ce qu'il faut, rien à installer.</h2><p class="lead">Vous remplissez vos informations, votre site est en ligne. Le reste se fait tout seul.</p></div>
+  <div class="feat">
+    <article class="fc"><span class="num" style="background:var(--acc)">1</span><h3>Votre site</h3><p>Une vraie vitrine à votre nom, belle sur téléphone.</p><ul><li>Vos prestations rangées par catégories, avec tarifs et photos</li><li>Horaires, adresse, bouton d'appel</li><li>Relié à votre fiche Google</li></ul></article>
+    <article class="fc"><span class="num" style="background:#0891b2">2</span><h3>Réservation en ligne</h3><p>Vos clients réservent à toute heure, sur les créneaux que vous ouvrez.</p><ul><li>Acompte par carte ou Apple Pay</li><li>Moins de rendez-vous manqués</li><li>L'argent arrive sur votre compte</li></ul></article>
+    <article class="fc"><span class="num" style="background:var(--sage)">3</span><h3>Agenda et clients</h3><p>Votre journée d'un coup d'œil, sur votre téléphone.</p><ul><li>Rappel SMS la veille, automatique</li><li>Fiche de chaque client et historique</li><li>Ajout d'un rendez-vous pris par téléphone</li></ul></article>
+    <article class="fc"><span class="num" style="background:#db2777">4</span><h3>Compta intégrée</h3><p>Chaque prestation encaissée remplit votre compta, jusqu’à la déclaration.</p><ul><li>Micro-entreprise : livre des recettes, URSSAF et 2042-C-PRO</li><li>Au réel : votre 2035 préparée case par case, en PDF</li><li>Tous les livres comptables fournis</li></ul><a href="#compta" style="color:var(--acc);font-weight:600">Voir la compta en détail ›</a></article>
+  </div>
+</div></section>
+
+<section class="band" id="plus"><div class="in">
+  <div class="sec-h"><h2>Et tout le reste, <span class="grad">déjà inclus.</span></h2><p class="lead">Pensé avec des coachs, des praticiens, des barbiers et des instituts : chacun y trouve ce qui lui manquait.</p></div>
+  <div class="plus"><div><span class="new">Nouveau</span><i aria-hidden="true">🎟️</i><b>Forfaits de séances</b><p>5, 10 ou 20 séances vendues d’un coup, sur votre site ou sur place. Vos clients réservent ensuite sans acompte, Kroma décompte.</p></div><div><span class="new">Nouveau</span><i aria-hidden="true">👯</i><b>Cours collectifs</b><p>Yoga, pilates, sport, ateliers : un nombre de places, des inscriptions en ligne, l’agenda bloqué sur l’horaire.</p></div><div><span class="new">Nouveau</span><i aria-hidden="true">🎥</i><b>Séances en visio</b><p>Votre lien Meet ou Zoom, ou un lien créé pour chaque rendez-vous, envoyé avec la confirmation et le rappel.</p></div><div><span class="new">Nouveau</span><i aria-hidden="true">👥</i><b>Équipes et cabinets partagés</b><p>Un site commun, un agenda chacun. Entre indépendants, chacun garde sa compta et son Stripe ; avec l’accord des deux, un collègue peut voir ou gérer votre agenda, et encaisser pour vous : l’argent arrive sur votre compte.</p></div><div><span class="new">Nouveau</span><i aria-hidden="true">⏳</i><b>Liste d’attente</b><p>Un client ne trouve pas de créneau ? Il s’inscrit, et vous savez qui prévenir dès qu’une place se libère.</p></div><div><span class="new">Nouveau</span><i aria-hidden="true">🎁</i><b>Fidélité et bons cadeaux</b><p>Carte de fidélité comptée toute seule, bons cadeaux avec un code unique. Activez seulement ce qui vous plaît.</p></div><div><span class="new">Nouveau</span><i aria-hidden="true">📈</i><b>Statistiques</b><p>Rendez-vous validés, annulations, part des réservations en ligne, clients fidèles, heure la plus demandée, et vos encaissements par moyen de paiement : carte, espèces, chèque, virement, Wero.</p></div><div><span class="new">Nouveau</span><i aria-hidden="true">✍️</i><b>Votre IA écrit pour vous</b><p>Posts Instagram, réponses aux avis Google, texte du site : demandez à Claude ou ChatGPT, le texte arrive dans Kroma.</p></div><div><span class="new">Nouveau</span><i aria-hidden="true">📥</i><b>Vos anciens rendez-vous</b><p>Importez vos clients et vos rendez-vous depuis votre ancien logiciel, votre agenda Google ou même des photos de votre carnet papier.</p></div><div><span class="new">Nouveau</span><i aria-hidden="true">🧾</i><b>Dossier pour votre comptable</b><p>Un bouton, un fichier .zip : tous les livres de l’année en PDF, le FEC, vos recettes et dépenses en tableaux, avec les justificatifs manquants signalés.</p></div><div><span class="new">Nouveau</span><i aria-hidden="true">💸</i><b>TVA par prestation</b><p>Franchise, 20 % ou exonéré selon la prestation : les factures et la déclaration suivent.</p></div><div><span class="new">Nouveau</span><i aria-hidden="true">📱</i><b>Compte client</b><p>Vos clients se créent un compte avec e-mail ou portable et mot de passe. Ils y retrouvent tous leurs rendez-vous Kroma, passés et à venir, chez vous comme chez leurs autres pros, les déplacent ou les annulent, et suivent les séances restantes de leur forfait.</p></div><div><span class="new">Nouveau</span><i aria-hidden="true">💬</i><b>Messagerie intégrée</b><p>Vos clients qui ont un rendez-vous vous écrivent depuis leur compte, sans votre numéro perso. Et un fil d’équipe pour vous parler entre collègues.</p></div><div><span class="new">Nouveau</span><i aria-hidden="true">🎨</i><b>Affiches et posts</b><p>Affiche A4 à imprimer, post carré ou story Instagram, à votre nom avec un code QR vers votre réservation. Votre IA écrit les textes, vous téléchargez.</p></div><div><span class="new">Nouveau</span><i aria-hidden="true">⭐</i><b>Avis vérifiés</b><p>Seuls vos clients qui ont eu un rendez-vous peuvent vous noter, une fois par rendez-vous. Les avis s’affichent sur votre site et dans l’annuaire Kroma, et vous pouvez y répondre. En plus de vos avis Google.</p></div><div><span class="new">Nouveau</span><i aria-hidden="true">🏠</i><b>À domicile, durée estimée</b><p>Ménage, repassage, coiffure ou soins chez le client : l’adresse est demandée avant l’heure, les temps de route sont comptés, et la durée et le prix sont estimés selon la surface ou la quantité.</p></div><div><span class="new">Nouveau</span><i aria-hidden="true">🔒</i><b>Acompte protégé</b><p>À domicile, l’acompte n’est versé au pro qu’après la confirmation du client, ou 48 h après le rendez-vous sans réclamation. Les clients réservent en confiance.</p></div><div><span class="new">Nouveau</span><i aria-hidden="true">📍</i><b>Plusieurs lieux</b><p>Vous travaillez à plusieurs endroits ? Chaque lieu a ses jours, son adresse et son téléphone : vos clients voient le bon selon la date du rendez-vous.</p></div><div><span class="new">Nouveau</span><i aria-hidden="true">🚪</i><b>Salles et appareils partagés</b><p>Cabines, salles, appareils et leur nombre : un rendez-vous réserve ce dont il a besoin, et personne d’autre ne peut prendre la même machine au même moment.</p></div><div><span class="new">Nouveau</span><i aria-hidden="true">📝</i><b>Compte rendu de séance</b><p>Quelques lignes après la séance, partagées ou non : votre client le retrouve dans son espace et le télécharge en PDF à vos couleurs.</p></div><div><span class="new">Nouveau</span><i aria-hidden="true">🗓️</i><b>Agenda fiscal</b><p>Vos déclarations et paiements à venir, avec une notice pour chacun. Cochez « fait » ou « pas concerné » : sinon, rappel un mois avant puis chaque semaine.</p></div><div><span class="new">Nouveau</span><i aria-hidden="true">📆</i><b>Votre agenda Google ou iPhone</b><p>Vos rendez-vous Kroma s’affichent dans l’agenda que vous utilisez déjà, mis à jour tout seuls.</p></div><div><span class="new">Nouveau</span><i aria-hidden="true">📲</i><b>Rappels gratuits depuis l’iPhone</b><p>Avec l’app Raccourcis, votre iPhone envoie lui-même les rappels chaque matin depuis votre numéro. Notice illustrée pas à pas.</p></div><div><span class="new">Nouveau</span><i aria-hidden="true">🙋</i><b>Votre présentation</b><p>Années d’installation, formation, diplômes, spécialités : une fiche « À propos » en haut de votre site. Les étudiants indiquent leur niveau.</p></div><div><span class="new">Nouveau</span><i aria-hidden="true">✅</i><b>Que des vrais pros</b><p>Chaque compte pro est vérifié avec un SIRET actif dans le répertoire officiel des entreprises. Ménage, repassage ou jardinage payés en CESU, sans SIRET : c’est la pièce d’identité qui est vérifiée. Vos clients savent à qui ils ont affaire.</p></div><div><i aria-hidden="true">🔒</i><b>RGPD inclus</b><p>Données hébergées dans l’Union européenne, export et effacement en un geste, mentions prêtes pour votre site.</p></div></div>
+</div></section>
+
+<section class="band soft" id="compta"><div class="in">
+  <div class="sec-h"><h2>Une vraie compta, prête pour la 2035.</h2><p class="lead">Fini le tableur et la boîte à chaussures. Vos rendez-vous encaissés, votre relevé bancaire et vos frais forment une compta complète, et vos déclarations sortent toutes prêtes.</p></div>
+  <div class="cpt2">
+    <div class="cpt2-l">
+      <h3>Tout est dedans</h3>
+      <ul class="ticks">
+        <li><b>Transactions en couleurs</b> : chaque dépense dans sa famille, avec la ligne et la case de la 2035 où elle ira</li>
+        <li><b>Import du relevé bancaire</b> en CSV ou PDF, classé automatiquement, ou lu par votre IA</li>
+        <li><b>Notes de frais, indemnités kilométriques, forfait blanchissage</b> à la semaine</li>
+        <li><b>Immobilisations et amortissements</b>, emprunts et intérêts</li>
+        <li><b>TVA</b> : suivi du seuil de franchise, CA12 ou CA3 préparée</li>
+        <li><b>Factures</b> numérotées avec les mentions obligatoires, en PDF à vos couleurs</li>
+        <li><b>Simulateur</b> d’impôt et de cotisations</li>
+        <li><b>Clôture de l’exercice</b> : l’année déclarée est figée, chaque correction est tracée</li>
+      </ul>
+    </div>
+    <div class="cpt2-r">
+      <h3>Vos documents, en un clic</h3>
+      <p class="mute-s">À télécharger en PDF pour votre comptable, votre organisme de gestion agréé ou l’administration.</p>
+      <div class="docs">
+        <span>Déclaration 2035</span><span>2042-C-PRO</span><span>Récapitulatif URSSAF</span><span>Déclaration de TVA</span><span>Registre des immobilisations</span><span>Livre-journal</span><span>Livre des recettes</span><span>Journal de banque</span><span>Journal de caisse</span><span>Opérations diverses</span><span>Grand livre</span><span>Balance générale</span><span>Soldes intermédiaires de gestion</span><span>Fiche d’identification</span><span>Contrôles de cohérence</span><span>Registre des factures</span><span>Fichier des écritures comptables (FEC)</span>
+      </div>
+      <p class="mute-s">Kroma prépare et vous guide ; vous restez maître de vos déclarations. Au réel, faites relire votre 2035 par votre comptable si vous en avez un.</p>
+    </div>
+  </div>
+</div></section>
+
+<section class="band" id="ia"><div class="in">
+  <div class="sec-h"><h2>Votre IA fait la saisie <span class="grad">à votre place.</span></h2><p class="lead">Branchez Claude ou ChatGPT, avec votre propre abonnement : il lit vos relevés bancaires et vos tableaux d’emprunt, et les range dans votre compta. Il vous fait aussi vos affiches et vos posts pour les réseaux. Vous n’avez plus qu’à pointer pour valider. Rien de plus à payer chez Kroma.</p></div>
+  <div class="ia3">
+    <div><em>1 · Une fois</em><h3>Vous branchez votre IA</h3><p>Kroma vous donne une adresse personnelle à coller dans Claude ou ChatGPT. Deux minutes, une seule fois.</p></div>
+    <div><em>2 · Chaque mois</em><h3>Vous lui envoyez le document</h3><p>Le relevé en PDF, la photo d’un tableau d’emprunt, et vous écrivez : <span class="say">« Importe ce relevé dans Kroma »</span>.</p></div>
+    <div><em>3 · En un geste</em><h3>Vous pointez</h3><p>Importez votre relevé dans Kroma et touchez « Faire classer » : votre IA ventile et classe chaque opération, sans doublon avec vos encaissements. Vous pointez chaque ligne pour valider, une IA pouvant se tromper.</p></div>
+  </div>
+  <div class="chips"><span class="say">« Fais-moi une affiche pour mes bons cadeaux de Noël »</span><span>Claude</span><span>ChatGPT</span><span>Toute autre IA, par simple copier-coller</span></div>
+  <p class="mute-s" style="margin-top:14px">Votre IA classe vos opérations et vous propose des textes et des affiches : elle ne voit ni votre agenda, ni vos clients, ne peut rien supprimer, et c’est vous qui validez.</p>
+</div></section>
+
+<section class="band"><div class="in">
+  <h2>En ligne en trois étapes.</h2>
+  <div class="steps">
+    <div class="st"><em>1</em><h3>Vous remplissez</h3><p>Nom, logo, photos, prestations, horaires. Votre site se construit sous vos yeux.</p></div>
+    <div class="st"><em>2</em><h3>Vous reliez</h3><p>Votre compte de paiement pour les acomptes et votre fiche Google, en quelques clics.</p></div>
+    <div class="st"><em>3</em><h3>Vous partagez</h3><p>Votre lien sur Instagram, Facebook et Google. Les réservations arrivent.</p></div>
+  </div>
+  <div class="cmp">
+    <div class="old"><h3>Avec l’agenda papier</h3><ul><li>Le téléphone sonne pendant les séances</li><li>Des clients qui ne viennent pas</li><li>Les rappels à envoyer un par un</li><li>Des heures de compta en fin d'année</li></ul></div>
+    <div class="new"><h3>Avec Kroma</h3><ul><li>Les réservations arrivent toutes seules</li><li>Un acompte qui engage le client</li><li>Les rappels partent automatiquement</li><li>La compta se remplit à chaque encaissement</li></ul></div>
+  </div>
+</div></section>
+
+<section class="band soft" id="tarifs"><div class="in">
+  <div class="sec-h"><h2>Un prix simple, sans commission.</h2><p class="lead">Vous payez un abonnement fixe. Vos rendez-vous et vos acomptes restent à vous. Seuls les frais de Stripe s’appliquent aux paiements par carte : 1,5 % + 0,25 € par paiement (carte européenne standard).</p></div>
+  <div class="trial"><b>7 jours gratuits</b><span>Testez tout, avec vos vrais clients. Aucun prélèvement avant la fin de l’essai, et vous arrêtez en un clic si ça ne vous convient pas.</span></div>
+  <div class="plans">
+    <div class="plan"><h3>Essentiel</h3><div class="price">19 € <small>/ mois</small></div><ul><li>Votre site à votre nom</li><li>Réservation en ligne</li><li>Acompte par carte</li><li>Rappels SMS manuels, gratuits</li><li>Lien avec votre fiche Google</li></ul><small class="aft">puis 19 € par mois après 7 jours gratuits</small><a class="btn gh" href="inscription.html#essentiel">Essayer Essentiel gratuitement</a></div>
+    <div class="plan hl"><span class="launch">Prix de lancement</span><h3>Complet</h3><div class="price"><s class="was">39 €</s> 29 € <small>/ mois</small></div><ul><li>Tout l'Essentiel</li><li>Agenda et fiches clients</li><li>Compta intégrée, 2035 ou micro</li><li>Votre IA branchée (Claude ou ChatGPT) : elle écrit et améliore votre site, lit vos relevés et tableaux d’emprunt, importe vos anciens rendez-vous, crée vos affiches et vos posts, rédige vos SMS et vos réponses aux avis Google</li><li>Compte client et messagerie avec vos clients et votre équipe</li><li>Forfaits, cours collectifs, visio, liste d’attente, fidélité et bons cadeaux</li><li>Vos salariés : 20 € par mois chacun</li><li>Déclarations et TVA préparées, en PDF</li><li>Tous les livres comptables et le FEC</li></ul><small class="aft">29 € par mois après 7 jours gratuits, réservé aux 50 premiers inscrits et garanti 12 mois, puis 39 €<br><b class="left" id="launchLeft" style="color:var(--acc)"></b></small><a class="btn" href="inscription.html#complet">Essayer Complet gratuitement</a></div>
+  </div>
+  <div class="trial" style="margin-top:18px"><b>Option rappels SMS automatiques</b><span>Avec les deux formules, les rappels manuels depuis votre téléphone sont gratuits. Pour qu’ils partent tout seuls : 9 € par mois pour 150 SMS, ou 24 € par mois pour 400 SMS. Factures et relances d’impayés partent par e-mail, gratuitement. Sans engagement.</span></div>
+</div></section>
+
+<section class="band" id="questions"><div class="in">
+  <h2>Questions fréquentes</h2>
+  <h3 class="fqh">Démarrer</h3>
+  <div class="faq">
+    <details open><summary>Comment marche l’essai gratuit ?</summary><p>Vous profitez de tout pendant 7 jours, gratuitement. Votre carte est demandée à l’inscription, mais rien n’est prélevé avant la fin de l’essai. Un rappel vous est envoyé la veille, et vous arrêtez en un clic depuis votre espace si vous ne continuez pas.</p></details>
+    <details><summary>Je ne suis pas à l’aise avec l’informatique. Est-ce pour moi ?</summary><p>Oui. Si vous savez envoyer un message sur votre téléphone, vous saurez remplir votre site : on vous guide étape par étape, et le site se construit sous vos yeux. Si vous bloquez, écrivez-nous, on vous aide.</p></details>
+    <details><summary>Combien de temps pour mettre mon site en ligne ?</summary><p>Une soirée suffit : comptez 30 minutes à 1 heure pour remplir vos prestations, vos horaires et ajouter vos photos. Le site est en ligne dès la fin de l’inscription.</p></details>
+    <details><summary>Ai-je besoin d’un nom de domaine ou d’un hébergement ?</summary><p>Non. Votre site est hébergé pour vous et reçoit sa propre adresse. Rien à installer, rien à payer en plus.</p></details>
+    <details><summary>Ça marche sur téléphone ?</summary><p>Oui. Votre site s’affiche parfaitement sur téléphone, et votre espace pro s’installe sur l’écran d’accueil de votre iPhone ou Android comme une application.</p></details>
+  </div>
+  <h3 class="fqh">Rendez-vous et clients</h3>
+  <div class="faq">
+    <details><summary>Est-ce que je dois afficher tout mon agenda ?</summary><p>Non. Vous choisissez les créneaux ouverts en ligne. Les autres restent pour les clients qui appellent, ou pour vous.</p></details>
+    <details><summary>Comment fonctionne l’acompte ?</summary><p>Votre client paie un acompte en réservant. Pour chaque prestation, vous choisissez un montant en euros ou un pourcentage du prix, et le délai d’annulation. L’argent arrive directement sur votre compte bancaire, via Stripe. L’ouverture du compte Stripe se fait pendant l’inscription, en une dizaine de minutes, et elle est gratuite. Stripe prélève ses frais sur chaque paiement : 1,5 % + 0,25 € avec une carte européenne standard, soit 0,33 € sur un acompte de 5 €.</p></details>
+    <details><summary>Et si un client ne vient pas ?</summary><p>S’il n’annule pas dans le délai que vous avez choisi, l’acompte vous reste acquis. C’est ce qui fait baisser fortement les rendez-vous non honorés.</p></details>
+    <details><summary>Comment marchent les rappels SMS ?</summary><p>En mode manuel, vous envoyez le rappel depuis votre téléphone en un geste, gratuitement. Sur iPhone, l’app Raccourcis peut aussi les envoyer toute seule chaque matin depuis votre numéro, gratuitement (notice illustrée dans Kroma). En mode automatique par Kroma, ils partent tout seuls la veille : c’est une option mensuelle, 9 € pour 150 SMS ou 24 € pour 400 SMS par mois. Si le quota est atteint, les rappels repassent en manuel jusqu’au 1er du mois, sans frais en plus. Les factures et les relances d’impayés partent par e-mail, gratuitement et sans limite : le forfait sert aux rappels de rendez-vous.</p></details>
+    <details><summary>Puis-je récupérer mes clients et mes rendez-vous actuels ?</summary><p>Oui : vous pouvez ajouter vos clients au répertoire et noter les rendez-vous déjà pris. Écrivez-nous si vous voulez importer une liste depuis un autre logiciel.</p></details>
+  </div>
+  <h3 class="fqh">Compta et argent</h3>
+  <div class="faq">
+    <details><summary>La compta remplace-t-elle mon comptable ?</summary><p>Kroma est un outil, pas un cabinet comptable : il prépare vos chiffres, vos déclarations et tous les livres (journal, grand livre, balance, FEC), et vous guide case par case. En micro-entreprise, beaucoup s’en servent seuls. Au réel, vous pouvez transmettre les documents à votre comptable ou à votre organisme de gestion agréé, qui gagne un temps précieux.</p></details>
+    <details><summary>Prenez-vous une commission sur mes rendez-vous ?</summary><p>Non. Vous payez un abonnement fixe. Les acomptes et les paiements par carte de vos clients vous reviennent ; seuls les frais de Stripe s’appliquent (1,5 % + 0,25 € par paiement avec une carte européenne standard, un peu plus pour les cartes premium ou étrangères), prélevés directement par Stripe.</p></details>
+    <details><summary>Puis-je encaisser par carte sur place ?</summary><p>Oui, de deux façons. Par carte : Kroma affiche un QR code avec le montant, votre client le scanne et paie avec sa carte, Apple Pay ou Google Pay ; Stripe prélève 1,5 % + 0,25 € (carte européenne standard), et Kroma vous montre avant chaque paiement ce que vous recevrez. Par Wero : vous enregistrez une fois votre QR code Wero, votre client paie depuis l’appli de sa banque, sans aucun frais. Dans les deux cas, le paiement s’inscrit tout seul dans votre compta, sans doublon avec votre relevé.</p></details>
+    <details><summary>Faut-il un abonnement à une IA ?</summary><p>Non, c’est un plus. Sans IA, vous importez le fichier CSV ou PDF de votre banque et vous pointez chaque ligne, ou vous saisissez à la main. Si vous avez déjà Claude ou ChatGPT, branchez-le : il lit, ventile et classe vos relevés et vos tableaux d’emprunt pour vous, et vous n’avez plus qu’à pointer, sans rien payer de plus chez Kroma. Votre document est lu par votre IA, selon ses propres conditions ; Kroma ne reçoit que les lignes lues.</p></details>
+    <details><summary>Nous sommes plusieurs dans l’établissement : comment ça marche ?</summary><p>Un seul site pour l’établissement : vos clients choisissent avec qui ils réservent, ou « sans préférence ». Les horaires sont ceux de l’établissement, et chacun ouvre ses propres créneaux et se connecte avec son identifiant. Un salarié a accès à son agenda et à ses fiches de paie, sans la compta : 20 € par mois. Un praticien indépendant a son propre abonnement à 39 €, avec sa compta à son SIRET ; Kroma calcule sa part des frais communs (rétrocession) et prépare la facture.</p></details>
+    <details><summary>Je viens d’un autre logiciel : comment récupérer mes rendez-vous ?</summary><p>Dans Plus › Mes données : importez vos clients et vos rendez-vous à venir en fichier CSV ou en agenda .ics (Google Agenda, Outlook, iPhone). Pas d’export possible ? Faites des captures d’écran de votre ancien agenda, ou des photos de votre carnet papier : votre IA les recopie, et vous collez le résultat.</p></details>
+    <details><summary>Je donne des cours collectifs ou des séances en visio : ça marche ?</summary><p>Oui. Programmez un cours avec un nombre de places (une fois ou chaque semaine) : vos clients s’inscrivent sur votre site et vous voyez qui vient. Pour la visio, collez votre lien Meet ou Zoom dans la prestation, ou laissez Kroma créer un lien pour chaque rendez-vous : il part dans la confirmation et le rappel.</p></details>
+    <details><summary>Puis-je vendre des forfaits de séances ?</summary><p>Oui : 5, 10 ou 20 séances, au prix et à la durée de validité que vous choisissez, vendus sur votre site ou sur place. Le client réserve ensuite ses séances sans acompte, et Kroma décompte les séances restantes. Idéal pour le coaching, la sophrologie, le massage ou la pressothérapie.</p></details>
+    <details><summary>Je n’ai pas encore de compte Stripe : puis-je commencer ?</summary><p>Oui. À l’inscription, touchez « Plus tard » : vos clients réservent sans acompte. Vous reliez Stripe quand vous voulez, et les acomptes s’activent tout seuls.</p></details>
+    <details><summary>Je suis kiné, infirmier ou autre profession de santé : puis-je utiliser Kroma ?</summary><p>Oui, en « mode santé » : prise de rendez-vous, encaissements et compta. Les comptes rendus, notes et commentaires sont désactivés, car Kroma n’héberge pas de données de santé.</p></details>
+    <details><summary>Je suis étudiant ou lycéen : c’est possible ?</summary><p>Oui, dès 16 ans avec l’accord d’un parent : babysitting, soutien scolaire, tonte, promenade de chiens… Vos revenus se déclarent avec ceux de vos parents, et Kroma vous le rappelle.</p></details>
+    <details><summary>Je n’ai pas de SIRET (ménage, repassage, jardinage) ?</summary><p>Si vos clients particuliers vous paient en CESU, choisissez « Sans SIRET, payé(e) en CESU » : votre identité est vérifiée à la place du SIRET et Kroma prépare chaque mois le récapitulatif de vos heures.</p></details>
+    <details><summary>Puis-je voir mes rendez-vous dans Google Agenda ou l’agenda de l’iPhone ?</summary><p>Oui : un lien à coller une fois, et vos rendez-vous Kroma s’y affichent et s’y mettent à jour tout seuls. Vous pouvez n’afficher que le prénom de vos clients.</p></details>
+    <details><summary>Y a-t-il un parrainage ?</summary><p>Oui : chaque abonné a son code dans Plus › Parrainer. Quand votre filleul paie son premier mois, vous gagnez un mois offert, et lui aussi.</p></details>
+    <details><summary>Puis-je modifier mon site moi-même ?</summary><p>Oui, à tout moment depuis votre téléphone : textes, photos, galerie de réalisations, coordonnées, tarifs et horaires. Les changements sont visibles tout de suite.</p></details>
+    <details><summary>Je peux arrêter quand je veux ?</summary><p>Oui, l’abonnement est sans engagement et se résilie en un clic depuis votre espace. Votre site reste actif jusqu’à la fin du mois payé ; un mois commencé n’est pas remboursé.</p></details>
+    <details><summary>Mes données sont-elles protégées ?</summary><p>Vos données et celles de vos clients ne servent qu’à faire fonctionner votre site et votre agenda. Elles ne sont jamais revendues, et vous pouvez demander leur export ou leur suppression à tout moment.</p></details>
+  </div>
+  <details class="askq" id="contact"><summary>Vous ne trouvez pas votre réponse ? <b>J’ai une question</b></summary>
+    <form class="contact" id="cform" name="contact" method="POST" data-netlify="true" netlify-honeypot="piege">
+      <input type="hidden" name="form-name" value="contact"><p hidden><label>Ne pas remplir <input name="piege"></label></p>
+      <label class="fl" for="f-mail">Votre e-mail</label><input id="f-mail" name="email" type="email" required autocomplete="email" placeholder="prenom@exemple.fr">
+      <label class="fl" for="f-metier">Votre métier</label><select id="f-metier" name="metier"><option>Coaching sportif</option><option>Thérapies douces</option><option>Massage et bien-être</option><option>Beauté et esthétique</option><option>Barbier et coiffure</option><option>Cours particuliers</option><option>Autre</option></select>
+      <label class="fl" for="f-msg">Votre question</label><textarea id="f-msg" name="message" rows="4" required placeholder="Votre question…"></textarea>
+      <button class="btn" type="submit">Envoyer ma question</button><small id="f-note">Réponse par e-mail, en général dans la journée.</small>
+    </form>
+  </details>
+</div></section>
+
+<section class="band end" id="demo"><div class="in vid">
+  <div class="sec-h"><h2>Le tour complet de Kroma, en 4 minutes.</h2><p class="lead">De la création du site à la déclaration : la réservation et l’acompte, le compte client, l’agenda, l’encaissement, les rappels gratuits depuis l’iPhone, la compta, l’agenda fiscal, les statistiques et le travail en équipe. Exemple tourné avec un institut fictif.</p>
+    <ol class="vsteps"><li>Le client réserve sur votre site</li><li>Il paie un acompte</li><li>Le rendez-vous arrive dans votre agenda</li><li>La compta se remplit toute seule</li><li>Vos déclarations sont prêtes</li></ol>
+    <div class="btns" style="margin-top:8px"><a class="btn" href="inscription.html">Commencer mes 7 jours gratuits</a></div></div>
+  <div class="vframe"><video src="demo-carnet.mp4" poster="demo-poster.jpg" controls playsinline preload="metadata" aria-label="Vidéo de démonstration de Kroma"></video></div>
+</div></section>
+
+
+<script>{const f=document.getElementById('mform'),note=t=>document.getElementById('m-note').textContent=t;
+f.addEventListener('submit',async e=>{e.preventDefault();let db=null;try{db=await window.claude?.use?.('db')}catch{}
+  if(!db){note('Aperçu : l’envoi fonctionnera une fois la page en ligne.');return}
+  const d=new Date(),day=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  try{await db.collection('messages').add({mail:f.email.value.trim(),job:'Métier à ajouter',text:`Métier : ${f.job.value.trim().slice(0,80)}\nStatut : ${f.st.value}`,date:day,at:Date.now(),done:false});f.reset();note('Merci ! Nous vous écrivons dès que votre métier est disponible.')}catch(er){note('Envoi impossible pour le moment, réessayez plus tard.')}});}</script>
+<script>{const f=document.getElementById('cform'),note=t=>document.getElementById('f-note').textContent=t;
+f.addEventListener('submit',async e=>{const live=location.protocol==='https:'&&!/claude|anthropic|usercontent|localhost/.test(location.hostname);if(live)return;e.preventDefault();
+  let db=null;try{db=await window.claude?.use?.('db')}catch{}
+  if(!db){note('Aperçu : l’envoi fonctionnera une fois la page en ligne.');return}
+  const d=new Date(),day=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  try{await db.collection('messages').add({mail:f.email.value.trim(),job:f.metier.value,text:f.message.value.trim().slice(0,2000),date:day,at:Date.now(),done:false});f.reset();note('Merci, votre question est envoyée. Réponse par e-mail.')}catch(er){note('Envoi impossible pour le moment, réessayez plus tard.')}});}</script>
+<footer><div class="in"><span><b>Kroma</b> · site, réservation, paiements et compta pour les indépendants sur rendez-vous</span><span>Démo : « Studio Axel » et « Institut Lila » sont fictifs · <a href="conditions.html" style="color:inherit">Conditions et confidentialité</a> · <a href="/pro" style="color:inherit">Espace pro (connexion)</a></span></div></footer>
+
+<script>/* Places au prix de lancement : en ligne, le nombre pris vient de la base (abonnées au tarif de lancement). */
+(()=>{const MAX=50,TAKEN=0,left=Math.max(0,MAX-TAKEN),el=document.getElementById('launchLeft');if(el)el.textContent=left?`Encore ${left} place${left>1?'s':''} au prix de lancement`:'Prix de lancement complet'})();</script>
+<script>
+(()=>{const P=[
+ {n:'Studio Axel',m:'Coaching sportif · Nemours',t:'Reprenez le sport, à votre rythme',i:'M6 15v10M10 12v16M30 12v16M34 15v10M10 20h20',p1:'Séance individuelle · 1 h',v1:'50 €',p2:'Pack 10 séances',v2:'450 €',r:'Thomas · Séance individuelle<br>Mardi 18h · acompte 10 € payé',c:['#0f766e','#134e4a','#5eead4']},
+ {n:'Le Comptoir',m:'Barbier · Nemours',t:'Coupe et barbe, sans attendre',i:'M14 30a4 4 0 1 1-1-6M26 30a4 4 0 1 0 1-6M13 24L30 6M27 24L10 6',p1:'Coupe homme',v1:'25 €',p2:'Coupe et barbe',v2:'38 €',r:'Karim · Coupe et barbe<br>Jeudi 12h30 · acompte 5 € payé',c:['#b45309','#422006','#fbbf24']},
+ {n:'Atelier Zen',m:'Massage et bien-être · Nemours',t:'Une heure rien que pour vous',i:'M20 33c-8-5-12-11-12-16a6 6 0 0 1 12-4 6 6 0 0 1 12 4c0 5-4 11-12 16z',p1:'Massage relaxant · 1 h',v1:'60 €',p2:'Réflexologie plantaire',v2:'45 €',r:'Sophie · Massage relaxant<br>Samedi 10h · acompte 15 € payé',c:['#6d28d9','#2e1065','#c4b5fd']},
+ {n:'Institut Lila',m:'Beauté et esthétique · Nemours',t:'Prenez soin de vos mains',i:'M20 5l3 9 9 3-9 3-3 9-3-9-9-3 9-3z',p1:'Remplissage gel',v1:'45 €',p2:'Semi-permanent mains',v2:'36 €',r:'Camille · Remplissage gel<br>Mardi 10h · acompte 5 € payé',c:['#be185d','#500724','#f9a8d4']},
+ {n:'Studio Do Ré',m:'Cours de piano · Nemours',t:'Le piano, à tout âge',i:'M16 30V9l16-3v21M16 30a4 4 0 1 1-4-4h4M32 27a4 4 0 1 1-4-4h4',p1:'Cours individuel · 45 min',v1:'35 €',p2:'Forfait 10 cours',v2:'320 €',r:'Léa · Cours de piano<br>Mercredi 14h · acompte 10 € payé',c:['#1d4ed8','#172554','#93c5fd']}];
+ const scr=document.querySelector('.scene .scr'),dots=document.querySelector('.dots');if(!scr||!dots)return;
+ const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;let k=0,tm=null;
+ P.forEach((p,j)=>{const b=document.createElement('button');b.type='button';b.setAttribute('aria-label',p.m.split(' · ')[0]);b.onclick=()=>{show(j);start()};dots.append(b)});
+ function paint(j){const p=P[j];scr.querySelectorAll('[data-k]').forEach(e=>{const v=p[e.dataset.k];if(e.dataset.k==='i')e.setAttribute('d',v);else if(e.dataset.k==='r')e.innerHTML=v;else e.textContent=v});
+  document.querySelector('.f1 [data-k=r]').innerHTML=p.r;scr.style.setProperty('--c',p.c[0]);scr.style.setProperty('--c2',p.c[1]);scr.style.setProperty('--c3',p.c[2]);
+  [...dots.children].forEach((b,i)=>b.setAttribute('aria-current',i===j))}
+ function show(j){k=j;if(calm){paint(j);return}scr.classList.add('out');setTimeout(()=>{paint(j);scr.classList.remove('out')},350)}
+ function start(){clearInterval(tm);if(!calm)tm=setInterval(()=>show((k+1)%P.length),3800)}
+ paint(0);start();document.addEventListener('visibilitychange',()=>document.hidden?clearInterval(tm):start());})();
+</script>

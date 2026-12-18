@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Kroma</title>
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#4f46e5"><link rel="apple-touch-icon" href="/icon-180.png"><link rel="icon" href="/icon-192.png">
+<script>if(/^\/(pro|espace)?\/?$/.test(location.pathname)){const l=document.createElement('link');l.rel='manifest';l.href='/manifest-pro.webmanifest';document.head.appendChild(l)}addEventListener('beforeinstallprompt',(e)=>{e.preventDefault();window.__bip=e});if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+[hidden]{display:none!important}
+*{box-sizing:border-box}body{margin:0;background:#f6f7fb;color:#16213e;font:16px/1.5 Outfit,system-ui,sans-serif}
+#L{min-height:100vh;display:grid;place-items:center;color:#5b6478;padding:20px;text-align:center}
+.box{max-width:420px;margin:10vh auto 0;padding:16px}
+.logo{font:700 26px Outfit,sans-serif;background:linear-gradient(90deg,#4f46e5,#a855f7,#ec4899);-webkit-background-clip:text;background-clip:text;color:transparent}
+.card{background:#fff;border:1px solid #e3e6ef;border-radius:18px;padding:18px;margin-top:14px}
+h1{font-size:22px;margin:0 0 6px}
+label{display:block;font-size:14px;color:#5b6478;margin:0 0 10px}
+input{display:block;width:100%;margin-top:4px;font:16px Outfit,sans-serif;padding:10px 11px;border:1px solid #e3e6ef;border-radius:10px;background:#f6f7fb;color:#16213e}
+.btn{width:100%;font:600 16px Outfit,sans-serif;border:0;border-radius:12px;padding:12px;cursor:pointer;background:#4f46e5;color:#fff;min-height:46px}
+.btn[disabled]{opacity:.6}
+.msg{font-size:14px;color:#b42318;margin:6px 0 10px;min-height:0}.msg.ok{color:#15803d}
+a{color:#4f46e5}
+p.h{color:#5b6478;font-size:14px}
+</style></head><body>
+<div id="L">Chargement…</div>
+<div class="box" id="login" hidden>
+  <div class="logo">◆ Kroma</div><p class="h" style="margin:4px 0 0">Espace pro</p>
+  <div class="card"><h1 id="lt">Me connecter</h1>
+    <form id="lf"><label>E-mail<input id="le" type="email" autocomplete="email" required></label>
+    <label id="lpw">Mot de passe<input id="lp" type="password" autocomplete="current-password"></label>
+    <p class="msg" id="lm"></p><button class="btn" id="lb">Me connecter</button></form>
+    <p style="margin:12px 0 0;font-size:14px"><a href="#" id="lfg">Mot de passe oublié ?</a></p></div>
+  <p class="h" style="text-align:center">Pas encore de compte ? <a href="/inscription.html">Créer mon compte</a></p>
+</div>
+<script src="/tenant-build.js"></script>
+<script type="module">
+import '/kb.js';
+const K = window.__K, $ = (s) => document.querySelector(s);
+const path = decodeURIComponent(location.pathname.replace(/^\/+|\/+$/g, '').split('/')[0] || '');
+const tpl = fetch('/tpl-app.html').then((r) => r.text()), layer = fetch('/kr-layer.js').then((r) => r.text());
+let opened = false;
+const fail = (t) => { $('#L').hidden = false; $('#L').innerHTML = `<div><p style="font-size:18px">${t}</p><p><a href="/">Accueil Kroma</a></p></div>`; };
+async function tOf(site) {
+  const c = site.cfg || {}, ids = [c.logo, ...(c.photos || []), ...(c.cats || []).flatMap((x) => x.photos || [])];
+  const m = await K.loadMedia(ids);
+  return { ...c, logo: m[c.logo] || null, photos: (c.photos || []).map((i) => m[i]).filter(Boolean), cats: (c.cats || []).map((x) => ({ ...x, photos: (x.photos || []).map((i) => m[i]).filter(Boolean) })) };
+}
+async function openApp(T, mode, extra) {
+  if (opened) return; opened = true;
+  window.__KR_LAYER = await layer; Object.assign(window, extra); window.__KRM = mode;
+  const out = window.KromaBuild.build(await tpl, { ...T, start: mode, real: true });
+  document.open(); document.write(out); document.close();
+}
+async function siteFlow(slug) {
+  let d; try { d = await K.getDoc(K.doc(K.db, 'sites', slug)); } catch (e) { return fail('Impossible de charger ce site. Vérifiez votre connexion.'); }
+  if (!d.exists()) return fail('Ce site n’existe pas (ou plus).');
+  const site = d.data(); if (site.blocked) return fail('Ce site est momentanément indisponible.');
+  let P = null; try { const a = await K.getDoc(K.doc(K.db, 'avail', slug)); if (a.exists()) P = JSON.parse(a.data().json); } catch (e) { P = null; }
+  document.title = site.cfg?.nom || 'Kroma';
+  await openApp(await tOf(site), 'site', { __KRU: { slug, owner: site.owner }, __KRP: P || {} });
+}
+function login() {
+  $('#L').hidden = true; $('#login').hidden = false; let mode = 'in';
+  const m = (t, ok) => { $('#lm').textContent = t; $('#lm').className = 'msg' + (ok ? ' ok' : ''); };
+  $('#lfg').onclick = (e) => { e.preventDefault(); mode = mode === 'in' ? 'fg' : 'in'; $('#lt').textContent = mode === 'in' ? 'Me connecter' : 'Mot de passe oublié'; $('#lpw').hidden = mode !== 'in'; $('#lb').textContent = mode === 'in' ? 'Me connecter' : 'Recevoir le lien'; $('#lfg').textContent = mode === 'in' ? 'Mot de passe oublié ?' : '‹ Retour'; m(''); };
+  $('#lf').onsubmit = async (e) => { e.preventDefault(); $('#lb').disabled = true;
+    try { if (mode === 'in') await K.signInWithEmailAndPassword(K.auth, $('#le').value.trim(), $('#lp').value); else { await K.sendPasswordResetEmail(K.auth, $('#le').value.trim()); m('E-mail envoyé : suivez le lien pour choisir un nouveau mot de passe.', true); } }
+    catch (x) { m(K.errFr(x)); } $('#lb').disabled = false; };
+}
+async function proFlow() {
+  K.onAuthStateChanged(K.auth, async (u) => {
+    if (opened) return;
+    if (!u || u.isAnonymous) return login();
+    $('#login').hidden = true; $('#L').hidden = false; $('#L').textContent = 'Ouverture de votre espace…';
+    try {
+      const p = await K.getDoc(K.doc(K.db, 'pros', u.uid));
+      if (!p.exists()) { $('#L').innerHTML = `<div><p>Ce compte (${u.email}) n’a pas encore d’espace pro.</p><p><a href="/inscription.html">Créer mon site</a> · <a href="#" id="out">Me déconnecter</a></p></div>`; $('#out').onclick = (e) => { e.preventDefault(); K.signOut(K.auth); }; return; }
+      const slug = p.data().slug, sd = await K.getDoc(K.doc(K.db, 'sites', slug));
+      if (!sd.exists()) return fail('Votre site est introuvable. Écrivez-nous.');
+      let S = null; const st = await K.getDoc(K.doc(K.db, 'state', u.uid)); if (st.exists()) { try { S = JSON.parse(st.data().json); } catch (e) { S = null; } }
+      const T = await tOf(sd.data());
+      if (S && !S.db && S.imported) { T.imported = S.imported; S = null; }
+      await openApp(T, 'pro', { __KRU: { uid: u.uid, slug, owner: u.uid, email: u.email }, __KRS: S });
+    } catch (e) { console.error(e); fail('Impossible d’ouvrir votre espace pour le moment. Réessayez dans un instant.'); }
+  });
+}
+if (!path || path === 'pro' || path === 'espace') proFlow(); else siteFlow(path);
+</script>
+</body></html>
