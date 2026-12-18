@@ -21,11 +21,23 @@ async function readDoc(path, token) {
   const j = await r.json(); return obj(j.fields);
 }
 
-const layout = (title, body, site) => `<!doctype html><html lang="fr"><body style="margin:0;background:#f4f4f7;font-family:Arial,Helvetica,sans-serif;color:#1f2330">
-<div style="max-width:560px;margin:0 auto;padding:24px 16px"><div style="background:#fff;border-radius:14px;padding:24px">
-<h1 style="font-size:20px;margin:0 0 12px">${esc(title)}</h1>${body}</div>
-<p style="font-size:12px;color:#6b7080;text-align:center;margin:14px 0 0">${esc(site || '')} · réservations avec Kroma</p></div></body></html>`;
-const recap = (b, cfg) => `<p style="background:#f4f4f7;border-radius:10px;padding:12px 14px;margin:12px 0;line-height:1.6"><b>${esc(b.serviceName)}</b><br>${esc(day(b.date))} à ${hm(b.start)}<br>${esc([cfg.adr, cfg.ville].filter(Boolean).join(', '))}</p>`;
+// Mise en page Kroma (textes repris de la console « Mails automatiques »)
+const DIAMOND = `<table role="presentation" cellpadding="0" cellspacing="0" style="display:inline-table;vertical-align:middle"><tr><td style="width:26px;height:26px;border-radius:7px;background:#ffffff;background:linear-gradient(135deg,#06b6d4,#4f46e5 40%,#a855f7 70%,#ec4899);transform:rotate(45deg) scale(.72)"></td></tr></table>`;
+const para = (t) => esc(t).split('\n\n').map((x) => `<p style="margin:0 0 14px;line-height:1.6">${x.replace(/\n/g, '<br>')}</p>`).join('');
+const layout = ({ pro, title, text, btn, url, foot }) => `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"></head>
+<body style="margin:0;background:#eef0f7;font-family:Helvetica,Arial,sans-serif;color:#16213e">
+<div style="max-width:580px;margin:0 auto;padding:22px 14px">
+<div style="border-radius:18px 18px 0 0;background:#4f46e5;background:linear-gradient(90deg,#06b6d4,#4f46e5 35%,#a855f7 65%,#ec4899);padding:18px 22px;color:#fff">
+ <div style="font-size:13px;letter-spacing:.06em;text-transform:uppercase;opacity:.9">${DIAMOND}<span style="vertical-align:middle;margin-left:6px;font-weight:700">Kroma</span></div>
+ <div style="font-size:22px;font-weight:700;margin-top:10px;line-height:1.25">${esc(pro)}</div></div>
+<div style="background:#ffffff;border-radius:0 0 18px 18px;padding:24px 22px 20px;box-shadow:0 8px 24px rgba(79,70,229,.10)">
+ ${title ? `<h1 style="font-size:19px;margin:0 0 14px;color:#4f46e5">${esc(title)}</h1>` : ''}${text}
+ ${btn && url ? `<p style="margin:18px 0 6px"><a href="${esc(url)}" style="display:inline-block;background:#4f46e5;background:linear-gradient(90deg,#4f46e5,#a855f7);color:#ffffff;text-decoration:none;font-weight:700;border-radius:12px;padding:13px 22px">${esc(btn)}</a></p>` : ''}
+ <p style="font-size:12px;color:#6b7080;border-top:1px solid #eceef4;margin:20px 0 0;padding-top:12px;line-height:1.5">${esc(foot)}</p></div>
+<p style="text-align:center;font-size:12px;color:#8a90a3;margin:14px 0 0">Réservations en ligne avec <b style="color:#4f46e5">Kroma</b></p></div></body></html>`;
+const recapBox = (b, cfg) => `<div style="background:#f4f3ff;border-left:4px solid #a855f7;border-radius:10px;padding:12px 14px;margin:0 0 14px;line-height:1.6"><b>${esc(b.serviceName)}</b><br>${esc(day(b.date))} à ${hm(b.start)}${b.end > b.start ? ` · ${dur(b.end - b.start)}` : ''}${[cfg.adr, cfg.ville].filter(Boolean).length ? '<br>' + esc([cfg.adr, cfg.ville].filter(Boolean).join(', ')) : ''}</div>`;
+const dur = (m) => m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ' ' + String(m % 60).padStart(2, '0') : ''}` : `${m} min`;
+const eur = (v) => (v == null || v === '' ? '' : `${Number(v).toLocaleString('fr-FR', { minimumFractionDigits: Number(v) % 1 ? 2 : 0, maximumFractionDigits: 2 })} €`);
 
 async function send(to, toName, subject, html, replyTo) {
   const key = process.env.BREVO_API_KEY, from = process.env.MAIL_FROM;
@@ -51,14 +63,28 @@ export default async (req) => {
   if (!isClient && !isPro) return json(403, { error: 'Accès refusé' });
   const nom = cfg.nom || b.siteName || 'Votre professionnel', proMail = cfg.mail, client = [b.firstName, b.lastName].filter(Boolean).join(' ');
   const url = `${new URL(req.url).origin}/${b.site}`, sent = [];
+  const pf = cfg.fn || nom, pc = b.firstName || '', acompte = +b.deposit || 0, prix = eur(b.price);
+  const footCli = `Envoyé par Kroma pour ${nom}.${cfg.tel ? ` Une question ? Appelez ${pf} au ${cfg.tel}.` : ''} Les réponses à cet e-mail ne sont pas lues.`;
+  const footPro = 'Kroma · Pour nous écrire, passez par la messagerie de votre espace pro.';
+  const proUrl = `${new URL(req.url).origin}/pro`;
   try {
     if (type === 'booking' && b.status === 'confirmed') {
-      if (b.email) { await send(b.email, client, `Rendez-vous confirmé chez ${nom}`, layout(`C’est noté, ${b.firstName || ''} !`, `<p>Votre rendez-vous chez <b>${esc(nom)}</b> est confirmé.</p>${recap(b, cfg)}<p>Pour le déplacer ou l’annuler, rendez-vous dans « Mes RDV » sur <a href="${esc(url)}">${esc(url.replace(/^https?:\/\//, ''))}</a>${cfg.tel ? ` ou appelez le ${esc(cfg.tel)}` : ''}.</p>`, nom), proMail); sent.push('client'); }
-      if (proMail) { await send(proMail, nom, `Nouveau rendez-vous : ${client}, ${day(b.date)} à ${hm(b.start)}`, layout('Nouveau rendez-vous en ligne', `<p><b>${esc(client)}</b> a réservé sur votre site.</p>${recap(b, cfg)}<p>${esc(b.phone || '')}${b.email ? ' · ' + esc(b.email) : ''}</p>${b.note ? `<p>💬 ${esc(b.note)}</p>` : ''}<p>Il apparaît dans votre agenda Kroma.</p>`, nom), b.email || undefined); sent.push('pro'); }
+      if (b.email) await send(b.email, client, `Rendez-vous confirmé le ${day(b.date)} à ${hm(b.start)}`, layout({ pro: nom, title: 'Votre rendez-vous est confirmé',
+        text: para(`Bonjour ${pc},`) + recapBox(b, cfg) + para((acompte ? `Acompte réglé : ${eur(acompte)}.${prix ? ` Reste à payer sur place : ${eur((+b.price || 0) - acompte)}.` : ''}` : prix ? `Règlement sur place : ${prix}.` : '') + `\n\nUn empêchement ? Vous pouvez déplacer ou annuler depuis votre espace, dans « Mes RDV », jusqu’à 24 heures avant.`),
+        btn: 'Voir mon rendez-vous', url, foot: footCli }), proMail), sent.push('client');
+      if (proMail) await send(proMail, nom, `Nouveau rendez-vous : ${client}, ${day(b.date)} à ${hm(b.start)}`, layout({ pro: nom, title: 'Nouveau rendez-vous en ligne',
+        text: para(`Bonjour ${pf},\n\n${client} a réservé ${b.serviceName} le ${day(b.date)} à ${hm(b.start)}${b.end > b.start ? ` (${dur(b.end - b.start)})` : ''}.${acompte ? `\nAcompte réglé : ${eur(acompte)}.` : ''}`) + `<p style="margin:0 0 14px;color:#4a5068">${esc([b.phone, b.email].filter(Boolean).join(' · '))}</p>${b.note ? `<p style="margin:0 0 14px">💬 ${esc(b.note)}</p>` : ''}`,
+        btn: 'Voir dans l’agenda', url: proUrl, foot: footPro }), b.email || undefined), sent.push('pro');
     }
     if (type === 'cancel' && b.status === 'cancelled') {
-      if (isClient && proMail) { await send(proMail, nom, `Annulation : ${client}, ${day(b.date)} à ${hm(b.start)}`, layout('Rendez-vous annulé par le client', `<p><b>${esc(client)}</b> a annulé son rendez-vous.</p>${recap(b, cfg)}<p>Le créneau est de nouveau libre en ligne.</p>`, nom)); sent.push('pro'); }
-      if (b.email) { await send(b.email, client, `Rendez-vous annulé chez ${nom}`, layout('Votre rendez-vous est annulé', `<p>${isPro ? `<b>${esc(nom)}</b> a dû annuler votre rendez-vous.` : 'Votre annulation est bien prise en compte.'}</p>${recap(b, cfg)}<p>Pour reprendre un rendez-vous : <a href="${esc(url)}">${esc(url.replace(/^https?:\/\//, ''))}</a></p>`, nom), proMail); sent.push('client'); }
+      if (isClient && proMail) await send(proMail, nom, `${client} a annulé son rendez-vous du ${day(b.date)}`, layout({ pro: nom, title: 'Rendez-vous annulé par une cliente',
+        text: para(`Bonjour ${pf},\n\n${client} a annulé ${b.serviceName} du ${day(b.date)} à ${hm(b.start)}. Le créneau est de nouveau libre en ligne.`),
+        btn: 'Voir l’agenda', url: proUrl, foot: footPro })), sent.push('pro');
+      if (b.email) await send(b.email, client, isPro ? `${pf} a dû annuler votre rendez-vous du ${day(b.date)}` : `Votre rendez-vous du ${day(b.date)} est annulé`, layout({ pro: nom,
+        title: isPro ? 'Votre rendez-vous est annulé' : 'Annulation bien prise en compte',
+        text: isPro ? para(`Bonjour ${pc},\n\n${pf} a dû annuler votre rendez-vous ${b.serviceName} du ${day(b.date)} à ${hm(b.start)}.${b.cancelReason ? `\nMotif : ${b.cancelReason}` : ''}\n\n${acompte ? `Votre acompte de ${eur(acompte)} vous est remboursé en totalité sous 5 à 10 jours. ` : ''}Toutes nos excuses pour ce contretemps : vous pouvez choisir un autre créneau dès maintenant.`)
+          : para(`Bonjour ${pc},\n\nVotre rendez-vous ${b.serviceName} du ${day(b.date)} à ${hm(b.start)} chez ${nom} est bien annulé.${acompte ? `\n\nAnnulé plus de 24 heures avant : votre acompte de ${eur(acompte)} vous est remboursé sous 5 à 10 jours. Annulé moins de 24 heures avant, il reste acquis à ${pf}, comme indiqué lors de la réservation.` : ''}`),
+        btn: isPro ? 'Choisir un autre créneau' : 'Reprendre un rendez-vous', url, foot: footCli }), proMail), sent.push('client');
     }
   } catch (e) { return json(502, { error: 'Envoi impossible', detail: String(e.message || e).slice(0, 200), sent }); }
   return json(200, { ok: true, sent });

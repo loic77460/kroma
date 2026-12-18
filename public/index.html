@@ -1,3 +1,5 @@
+<!doctype html>
+<meta charset="utf-8">
 <title>Kroma, page de vente</title>
 <meta name="claude:search" content="Page de vente de Kroma, logiciel tout-en-un pour les indépendants qui travaillent sur rendez-vous (coachs sportifs, praticiens, instituts, salons) : site, réservation en ligne avec acompte, rappels SMS, encaissement et comptabilité, avec lecture des relevés par Claude ou ChatGPT. Fond clair bleuté, encre marine, logo diamant à facettes en dégradé de couleurs.">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -174,6 +176,12 @@ footer .in{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
 .vframe video{display:block;width:100%;aspect-ratio:430/880;border-radius:30px;background:#f7f3f6}
 @media(max-width:820px){.vid{grid-template-columns:minmax(0,1fr)}}
 .miss{margin:18px 0 0;padding:16px;border:1px dashed var(--line,#ddd);border-radius:14px;background:var(--surf,#fff)}.miss p{margin:4px 0 10px}.mrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:4px 12px;margin-bottom:10px}.mrow input,.mrow select{width:100%;font:inherit;padding:9px 10px;border:1px solid var(--line,#ddd);border-radius:10px;background:var(--bg,#fff);color:inherit}#m-note{margin-left:10px;font-size:14px}
+.tacts{display:flex;gap:8px;align-items:center}.lg{position:relative}.lgm{position:absolute;right:0;top:calc(100% + 8px);width:270px;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 14px 40px #0003;padding:6px;z-index:20}.lgm a{display:block;padding:11px 12px;border-radius:11px;color:var(--ink);text-decoration:none}.lgm a:hover,.lgm a:focus-visible{background:var(--rose)}.lgm b{display:block}.lgm span{font-size:14px;color:var(--mute)}
+.find{background:var(--rose);border-bottom:1px solid var(--line)}.find .fin{display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:12px 32px;align-items:center;padding-top:22px;padding-bottom:22px;min-height:0}.find h2{margin:0 0 4px;font-size:22px}.find p{margin:0;color:var(--mute)}
+#fForm{display:flex;gap:8px}#fQ{flex:1;min-width:0;font:inherit;font-size:16px;padding:0 16px;min-height:46px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink)}#fForm .btn{min-height:46px}
+.fres{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}.fres:empty{display:none}.fres a{display:block;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;color:var(--ink);text-decoration:none}.fres a:hover{border-color:var(--acc)}.fres b{display:block}.fres small{color:var(--mute)}.fres .none{grid-column:1/-1;color:var(--mute);margin:0}
+@media(max-width:760px){.find .fin{grid-template-columns:minmax(0,1fr)}.top .tacts .btn{padding:0 12px;font-size:14px}}
+@media(max-width:420px){.top .tacts>.btn{display:none}}
 </style>
 
 <div id="lb" hidden><span id="lb-t"></span><button type="button" id="lb-ed" hidden aria-label="Gérer les messages du bandeau">✏️</button></div>
@@ -200,9 +208,16 @@ footer .in{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
  if(location.hash==='#bandeau')open();})();</script>
 <header class="top"><div class="in">
   <a class="logo" href="#haut"><svg viewBox="0 0 64 56" aria-hidden="true"><g stroke="var(--bg)" stroke-width="1.2" stroke-linejoin="round"><path d="M2 20L14 4L17 20Z" fill="#06b6d4"/><path d="M14 4L26 4L17 20Z" fill="#3b82f6"/><path d="M17 20L26 4L32 20Z" fill="#4f46e5"/><path d="M26 4L38 4L32 20Z" fill="#7c3aed"/><path d="M32 20L38 4L47 20Z" fill="#a855f7"/><path d="M38 4L50 4L47 20Z" fill="#ec4899"/><path d="M47 20L50 4L62 20Z" fill="#f97316"/><path d="M2 20L17 20L32 54Z" fill="#0891b2"/><path d="M17 20L32 20L32 54Z" fill="#4338ca"/><path d="M32 20L47 20L32 54Z" fill="#9333ea"/><path d="M47 20L62 20L32 54Z" fill="#db2777"/></g></svg>Kroma</a>
-  <nav class="mn"><a href="#metiers">Pour qui</a><a href="#fonctions">Fonctions</a><a href="#plus">Tout inclus</a><a href="#ia">Votre IA</a><a href="#tarifs">Tarifs</a><a href="#questions">Questions</a></nav>
-  <a class="btn" href="inscription.html">Essai gratuit</a>
+  <nav class="mn"><a href="#trouver">Trouver un pro</a><a href="#metiers">Pour qui</a><a href="#fonctions">Fonctions</a><a href="#plus">Tout inclus</a><a href="#ia">Votre IA</a><a href="#tarifs">Tarifs</a><a href="#questions">Questions</a></nav>
+  <div class="tacts"><div class="lg"><button class="btn gh" type="button" id="lgBtn" aria-expanded="false" aria-controls="lgMenu">Se connecter</button>
+    <div class="lgm" id="lgMenu" hidden><a href="/pro" data-k="pro"><b>Espace pro</b><span>Agenda, encaissements, compta</span></a><a href="/compte" data-k="client"><b>Espace client</b><span>Mes rendez-vous chez tous mes pros</span></a></div></div>
+  <a class="btn" href="inscription.html">Essai gratuit</a></div>
 </div></header>
+<section class="find" id="trouver"><div class="in fin">
+  <div><h2>Vous cherchez un pro ?</h2><p>Coiffeuse, coach, esthéticienne, praticien… Trouvez un pro près de chez vous et réservez en ligne.</p></div>
+  <form id="fForm" role="search" onsubmit="return false"><input id="fQ" type="search" placeholder="Nom, métier ou ville (ex. coiffure Nemours)" aria-label="Rechercher un pro" autocomplete="off"><button class="btn" type="submit">Rechercher</button></form>
+  <div id="fRes" class="fres" aria-live="polite"></div>
+</div></section>
 
 <section class="hero" id="haut"><div class="in">
   <div class="txt">
@@ -392,7 +407,7 @@ f.addEventListener('submit',async e=>{const live=location.protocol==='https:'&&!
   if(!db){note('Aperçu : l’envoi fonctionnera une fois la page en ligne.');return}
   const d=new Date(),day=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
   try{await db.collection('messages').add({mail:f.email.value.trim(),job:f.metier.value,text:f.message.value.trim().slice(0,2000),date:day,at:Date.now(),done:false});f.reset();note('Merci, votre question est envoyée. Réponse par e-mail.')}catch(er){note('Envoi impossible pour le moment, réessayez plus tard.')}});}</script>
-<footer><div class="in"><span><b>Kroma</b> · site, réservation, paiements et compta pour les indépendants sur rendez-vous</span><span>Démo : « Studio Axel » et « Institut Lila » sont fictifs · <a href="conditions.html" style="color:inherit">Conditions et confidentialité</a> · <a href="/pro" style="color:inherit">Espace pro (connexion)</a></span></div></footer>
+<footer><div class="in"><span><b>Kroma</b> · site, réservation, paiements et compta pour les indépendants sur rendez-vous</span><span>Démo : « Studio Axel » et « Institut Lila » sont fictifs · <a href="conditions.html" style="color:inherit">Conditions et confidentialité</a> · <a href="console.html" style="color:inherit">Espace éditeur</a></span></div></footer>
 
 <script>/* Places au prix de lancement : en ligne, le nombre pris vient de la base (abonnées au tarif de lancement). */
 (()=>{const MAX=50,TAKEN=0,left=Math.max(0,MAX-TAKEN),el=document.getElementById('launchLeft');if(el)el.textContent=left?`Encore ${left} place${left>1?'s':''} au prix de lancement`:'Prix de lancement complet'})();</script>
@@ -413,3 +428,17 @@ f.addEventListener('submit',async e=>{const live=location.protocol==='https:'&&!
  function start(){clearInterval(tm);if(!calm)tm=setInterval(()=>show((k+1)%P.length),3800)}
  paint(0);start();document.addEventListener('visibilitychange',()=>document.hidden?clearInterval(tm):start());})();
 </script>
+<script>(()=>{const $=id=>document.getElementById(id),esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const live=/netlify\.app$|kroma\./.test(location.hostname);
+ if(!live)document.querySelectorAll('#lgMenu a').forEach(a=>a.href='app.html');
+ const b=$('lgBtn'),m=$('lgMenu');b.onclick=e=>{e.stopPropagation();const o=m.hidden;m.hidden=!o;b.setAttribute('aria-expanded',o)};document.addEventListener('click',e=>{if(!m.hidden&&!m.contains(e.target)){m.hidden=true;b.setAttribute('aria-expanded','false')}});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!m.hidden){m.hidden=true;b.focus()}});
+ const JN={institut:'Institut, ongles',coiffure:'Coiffure, barbier',coach:'Coach sportif',bienetre:'Sophro, bien-être',sante:'Santé',osteo:'Ostéopathe',hypnose:'Hypnose, naturopathie',massage:'Massage bien-être',photo:'Photographe',menage:'Ménage, repassage',jardin:'Espaces verts',babysit:'Babysitting',cours:'Cours particuliers',tonte:'Petits jobs',animaux:'Garde d’animaux',info:'Dépannage informatique'};
+ const norm=x=>String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+ let ALL=null;async function load(){if(ALL)return ALL;ALL=[];let tok='';try{for(let i=0;i<10;i++){const r=await fetch('https://firestore.googleapis.com/v1/projects/kroma-beta/databases/(default)/documents/sites?pageSize=300&mask.fieldPaths=cfg.nom&mask.fieldPaths=cfg.ville&mask.fieldPaths=cfg.job&mask.fieldPaths=cfg.sous&mask.fieldPaths=blocked&key=AIzaSyAKwlvXrTbHCbSx6_r_XIacGAgN2T0BKVI'+(tok?'&pageToken='+tok:''));if(!r.ok)throw 0;const j=await r.json();
+   (j.documents||[]).forEach(d=>{const f=d.fields||{},c=(f.cfg&&f.cfg.mapValue&&f.cfg.mapValue.fields)||{},g=k=>c[k]&&c[k].stringValue||'';if(f.blocked&&f.blocked.booleanValue)return;const id=d.name.split('/').pop();ALL.push({id,nom:g('nom')||id,ville:g('ville'),job:JN[g('job')]||'',sous:g('sous')})});tok=j.nextPageToken;if(!tok)break}}catch(e){ALL.err=true}return ALL}
+ async function go(){const q=norm($('fQ').value).split(/\s+/).filter(Boolean),R=$('fRes');if(!q.length){R.innerHTML='';return}R.innerHTML='<p class="none">Recherche…</p>';const L=await load();
+  if(L.err&&!L.length){R.innerHTML='<p class="none">La recherche n’est pas disponible pour le moment. Réessayez dans un instant.</p>';return}
+  const hit=L.filter(p=>{const t=norm([p.nom,p.ville,p.job,p.sous].join(' '));return q.every(w=>t.includes(w))}).slice(0,30);
+  R.innerHTML=hit.length?hit.map(p=>`<a href="/${encodeURIComponent(p.id)}"><b>${esc(p.nom)}</b><small>${esc([p.job,p.ville].filter(Boolean).join(' · ')||p.sous)}</small></a>`).join(''):'<p class="none">Aucun pro trouvé pour cette recherche. Essayez avec une ville voisine ou un autre métier.</p>'}
+ $('fForm').addEventListener('submit',go);let t;$('fQ').addEventListener('input',()=>{clearTimeout(t);t=setTimeout(go,300)});
+})();</script>

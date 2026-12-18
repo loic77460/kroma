@@ -56,7 +56,7 @@ async function siteFlow(slug) {
   const site = d.data(); if (site.blocked) return fail('Ce site est momentanément indisponible.');
   let P = null; try { const a = await K.getDoc(K.doc(K.db, 'avail', slug)); if (a.exists()) P = JSON.parse(a.data().json); } catch (e) { P = null; }
   document.title = site.cfg?.nom || 'Kroma';
-  await openApp(await tOf(site), 'site', { __KRU: { slug, owner: site.owner }, __KRP: P || {} });
+  await openApp(await tOf(site), 'site', { __KRU: { slug, owner: site.owner, nom: (site.cfg && site.cfg.nom) || '' }, __KRP: P || {} });
 }
 function login() {
   $('#L').hidden = true; $('#login').hidden = false; let mode = 'in';

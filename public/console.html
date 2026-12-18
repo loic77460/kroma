@@ -1,152 +1,885 @@
 <!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Console Kroma</title><meta name="robots" content="noindex">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Console Kroma</title>
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Kroma Éditeur"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#0f7c86"><link rel="apple-touch-icon" id="ati" href="">
+<meta name="claude:search" content="Console d'administration pour gérer les abonnements d'un logiciel vendu aux instituts : liste des abonnés avec formule, prix, statut et option SMS, fiche de chaque institut pour changer la formule, faire une remise, offrir un mois ou des SMS, suspendre ou résilier, messages reçus et codes promo. Ressemble au tableau de bord Stripe Billing ou à un back-office SaaS.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--ink:#16213e;--mut:#5b6478;--acc:#4f46e5;--bg:#f5f6fa;--card:#fff;--line:#e3e6ef;--ok:#15803d;--bad:#b42318}
-*{box-sizing:border-box}[hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Outfit,system-ui,sans-serif}
-header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;padding:12px 18px;background:#fff;border-bottom:1px solid var(--line)}
-header b{font-size:19px}header .sp{flex:1}header small{color:var(--mut);overflow-wrap:anywhere}
-main{max-width:980px;margin:0 auto;padding:18px 14px 60px;display:grid;gap:16px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
-h2{margin:0 0 4px;font-size:19px}.h{color:var(--mut);font-size:14px;margin:0 0 12px}
-button,.btn{font:inherit;border:0;border-radius:10px;padding:9px 14px;background:var(--acc);color:#fff;font-weight:600;cursor:pointer;text-decoration:none;display:inline-block}
-button.ghost{background:#eef0f7;color:var(--ink)}button.danger{background:#fde8e8;color:var(--bad)}button:disabled{opacity:.5;cursor:default}
-input[type=text],input[type=email],input[type=password]{font:inherit;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
-label.sw{display:flex;align-items:center;gap:12px;font-weight:600;cursor:pointer}label.sw input{width:22px;height:22px;accent-color:var(--acc)}
-.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>input[type=text]{flex:1;min-width:180px}
-table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;padding:9px 6px;border-top:1px solid var(--line);vertical-align:middle}th{color:var(--mut);font-weight:500;font-size:13px;border-top:0}
-td code{font-size:14px;background:#f1f2f8;padding:2px 6px;border-radius:6px}
-.tag{display:inline-block;padding:2px 9px;border-radius:99px;font-size:13px;font-weight:600}.t-free{background:#e7f6ec;color:var(--ok)}.t-used{background:#eef0f7;color:var(--mut)}.t-off{background:#fde8e8;color:var(--bad)}
-.msg{font-size:14px;margin-top:8px;min-height:1.2em}.msg.ok{color:var(--ok)}.msg.bad{color:var(--bad)}
-.ban{display:flex;gap:8px;align-items:center;margin-bottom:8px}.ban input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc)}
-.login{max-width:420px;margin:40px auto;display:grid;gap:10px}
+/* VOICE work : back-office sobre, dense et précis
+   IDEA le registre des abonnés : une ligne par institut, une fiche qui s'ouvre pour agir
+   PICTURE la barre du revenu mensuel découpée par formule, en tête de page
+   COLOUR blanc, encre aubergine #2a1430, corail #e5533d pour les actions, vert sauge pour l'actif, ambre pour l'attention
+   TYPE Outfit partout, chiffres tabulaires
+   LAYOUT laptop : chiffres clés + barre, puis tableau ; téléphone : cartes empilées, fiche en plein écran */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c0e14);--soft:light-dark(#f4f6fb,#151926);--ink:light-dark(#12141f,#eef0f7);--mute:light-dark(#555b6e,#a3a9bd);--line:light-dark(#e1e5ee,#262b3b);--acc:light-dark(#4f46e5,#6c63ff);--ok:light-dark(#3f7d5c,#7fc7a0);--warn:light-dark(#b7791f,#f0c36b);--bad:light-dark(#b42318,#ff8a80);--card:light-dark(#fff,#131722)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Outfit,system-ui,sans-serif;overflow-x:clip}
+.in{max-width:1240px;margin:0 auto;padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+header{border-bottom:1px solid var(--line);position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);z-index:5}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:6}
+header .in{display:flex;align-items:center;gap:20px;min-height:60px;flex-wrap:wrap}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;letter-spacing:-.02em}
+.logo i{width:24px;height:28px;border-radius:4px 8px 8px 4px;background:var(--acc);display:block}
+.logo small{font-weight:500;color:var(--mute);font-size:14px;letter-spacing:0}
+nav{display:flex;gap:2px;overflow-x:auto}
+nav button{flex:none;border:0;background:none;color:var(--mute);font:500 15px Outfit,sans-serif;padding:18px 12px;border-bottom:3px solid transparent;cursor:pointer;white-space:nowrap}
+nav button[aria-current=true]{color:var(--ink);border-bottom-color:var(--acc)}
+nav b{background:var(--acc);color:#fff;border-radius:999px;font-size:11px;padding:1px 6px;margin-left:4px}
+main{padding-block:24px 64px}
+h1{font-size:clamp(26px,3vw,34px);letter-spacing:-.02em;margin:0 0 4px;line-height:1.1}
+.sub{color:var(--mute);margin:0 0 18px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:10px}
+.kpi{border:1px solid var(--line);border-radius:14px;padding:14px 16px;background:var(--card)}
+.kpi span{color:var(--mute);font-size:13px;display:block}
+.kpi b{font-size:28px;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kpi small{color:var(--mute);font-size:12px;display:block}
+.mrr{margin:16px 0 22px;border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.mrr .bar{display:flex;height:16px;border-radius:8px;overflow:hidden;margin:10px 0 8px;background:var(--soft)}
+.mrr .bar i{display:block}
+.lg{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--mute)}
+.lg em{font-style:normal;display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:0}
+.tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.tools input{flex:1 1 220px;font:16px Outfit,sans-serif;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.mlist{display:flex;flex-direction:column;gap:2px;max-height:640px;overflow:auto}.mlist h4{margin:12px 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute)}.mlist button{text-align:left;border:0;background:none;color:var(--ink);font:15px Outfit,sans-serif;padding:7px 10px;border-radius:9px;cursor:pointer}.mlist button[aria-current=true]{background:var(--acc);color:#fff}.mlist button i{font-style:normal;font-size:11px;color:#b45309;margin-left:6px}
+.mvars{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 10px}.mvars button{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:3px 9px;font:12px Outfit,sans-serif;cursor:pointer}
+.mprev{border:1px solid var(--line);border-radius:14px;background:#f4f4f7;color:#1f2330;padding:14px}.mprev .hd{font-size:13px;color:#555;margin-bottom:10px;line-height:1.5}.mprev .card{background:#fff;border-radius:12px;padding:20px;font:15px/1.55 Outfit,sans-serif}.mprev .lg{display:flex;align-items:center;gap:8px;font-weight:600;margin-bottom:14px}.mprev .lg i{width:22px;height:22px;border-radius:6px;background:linear-gradient(135deg,#4f46e5,#a855f7);transform:rotate(45deg) scale(.75)}.mprev p{margin:0 0 10px;white-space:pre-line}.mprev .cta{display:inline-block;background:linear-gradient(90deg,#4f46e5,#a855f7);color:#fff;border-radius:10px;padding:10px 16px;font-weight:600;margin:4px 0 12px}.mprev .ft{font-size:12px;color:#777;border-top:1px solid #eee;margin-top:14px;padding-top:10px}.mprev mark{background:#fee2e2;color:#b91c1c;border-radius:4px;padding:0 3px}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:7px 12px;font:500 14px Outfit,sans-serif;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .scroll{overflow-x:auto}
-@media(max-width:640px){th.m,td.m{display:none}}
-</style></head><body>
-<header><b>Console Kroma</b><span class="sp"></span><small id="who"></small><button class="ghost" id="out" hidden>Déconnexion</button></header>
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;color:var(--mute);font-weight:500;font-size:12.5px;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+tbody tr{cursor:pointer}tbody tr:hover{background:var(--soft)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td small{display:block;color:var(--mute);font-size:12.5px}
+.st{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.st.actif{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok)}
+.st.essai{background:color-mix(in srgb,#2b7bbf 14%,transparent);color:light-dark(#2b7bbf,#8cc4f0)}
+.st.arret{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.st.impaye{background:color-mix(in srgb,var(--bad) 14%,transparent);color:var(--bad)}
+.st.pause,.st.resilie{background:var(--soft);color:var(--mute)}
+.rem{color:var(--acc);font-size:12px;font-weight:600}
+.btn{font:600 15px Outfit,sans-serif;border:0;border-radius:10px;padding:10px 16px;cursor:pointer;background:var(--acc);color:#fff;min-height:42px}
+.btn.gh{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 1px var(--line)}
+.btn.bad{background:transparent;color:var(--bad);box-shadow:inset 0 0 0 1px var(--bad)}
+.btn.sm{padding:6px 12px;min-height:34px;font-size:14px}
+/* fiche */
+.ov{position:fixed;inset:0;background:rgba(20,10,20,.45);z-index:20;display:flex;justify-content:flex-end}
+.panel{background:var(--bg);width:min(560px,100%);height:100%;overflow-y:auto;padding:20px max(20px,env(safe-area-inset-right,0px)) calc(28px + env(safe-area-inset-bottom,0px)) 20px;box-shadow:-10px 0 30px rgba(0,0,0,.15)}
+.panel h2{font-size:24px;margin:0;letter-spacing:-.02em}
+.ph{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;margin-bottom:6px}
+.x{border:0;background:var(--soft);color:var(--ink);width:38px;height:38px;border-radius:50%;font-size:18px;cursor:pointer;flex:none}
+.sec{border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:12px}
+.sec h3{font-size:15px;margin:0 0 10px}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:0;font-size:14px}
+dt{color:var(--mute)}dd{margin:0;overflow-wrap:anywhere}
+label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
+select,input[type=number],input[type=text],input[type=email],textarea{width:100%;font:16px Outfit,sans-serif;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
+.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.log{list-style:none;margin:0;padding:0;font-size:13.5px}
+.log li{padding:7px 0;border-top:1px solid var(--line);display:flex;gap:10px}
+.log li span{color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums}
+.msg{border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px;display:grid;gap:6px}
+.msg.new{border-left:4px solid var(--acc)}
+.msg .h{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.msg p{margin:0}
+.gate{min-height:70vh;display:grid;place-items:center}.gate form{width:min(380px,100%);border:1px solid var(--line);border-radius:18px;padding:24px;display:grid;gap:4px;background:var(--card)}.gate h1{font-size:26px;margin:0 0 4px}.gate .err{color:var(--bad);font-size:14px;min-height:20px}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:500;z-index:30;max-width:90vw}
+.note{font-size:13px;color:var(--mute);margin-top:18px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:14px}
+@media(max-width:700px){
+  .hidem{display:none}
+  table.stack thead{display:none}table.stack,table.stack tbody,table.stack tr{display:block}
+  table.stack tr{border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:8px}
+  table.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:4px 0;text-align:right}
+  table.stack td::before{content:attr(data-l);color:var(--mute);font-size:13px;text-align:left}
+  table.stack td:first-child{display:block;text-align:left}table.stack td:first-child::before{display:none}
+}
+/* Couleur et thèmes */
+:root{--c1:#06b6d4;--c2:#4f46e5;--c3:#a855f7;--c4:#ec4899}
+body{background:radial-gradient(1200px 420px at 100% -10%,color-mix(in srgb,var(--c3) 12%,transparent),transparent 70%),radial-gradient(900px 380px at -10% 0%,color-mix(in srgb,var(--c1) 10%,transparent),transparent 70%),var(--bg);background-attachment:fixed}
+header{background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px)}
+header::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:3px;background:linear-gradient(90deg,var(--c1),var(--c2),var(--c3),var(--c4))}
+nav button[aria-current=true]{color:var(--acc);border-bottom-color:var(--acc)}
+nav b{background:linear-gradient(135deg,var(--c2),var(--c4))}nav b.w{background:var(--warn)}
+h1{background:linear-gradient(90deg,var(--ink) 30%,var(--acc) 75%,var(--c4));-webkit-background-clip:text;background-clip:text;color:transparent;width:fit-content;max-width:100%}
+.h2{font-size:22px;margin:28px 0 4px;letter-spacing:-.01em;color:var(--acc)}
+.btn{background:linear-gradient(135deg,var(--acc),color-mix(in srgb,var(--acc) 55%,var(--c4)))}
+.btn.gh,.btn.bad{background:transparent}
+.kpi{--kc:var(--c2);border-top:4px solid var(--kc);background:linear-gradient(180deg,color-mix(in srgb,var(--kc) 10%,var(--card)),var(--card) 70%)}
+.kpi:nth-child(4n+1){--kc:var(--c1)}.kpi:nth-child(4n+2){--kc:var(--c2)}.kpi:nth-child(4n+3){--kc:var(--c3)}.kpi:nth-child(4n+4){--kc:var(--c4)}
+.kpi b{color:color-mix(in srgb,var(--kc) 65%,var(--ink))}
+.sec{background:var(--card)}.sec h3::before{content:"";display:inline-block;width:9px;height:9px;border-radius:3px;background:var(--hc,var(--acc));margin-right:8px;vertical-align:1px}
+.grid2>.sec:nth-child(2),.grid2>form.sec:nth-child(2){--hc:var(--c3)}.grid2>.sec:nth-child(3){--hc:var(--c4)}
+.mrr{background:var(--card)}
+.msg.new{border-left-color:var(--c4)}
+tbody tr:hover{background:color-mix(in srgb,var(--acc) 6%,transparent)}
+.chip[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.banner{border-radius:14px;padding:12px 16px;font-weight:600;margin-bottom:12px}.banner.ok{background:color-mix(in srgb,var(--ok) 14%,var(--card));color:var(--ok)}.banner.warn{background:color-mix(in srgb,var(--warn) 16%,var(--card));color:var(--warn)}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:10px}
+.hc{border:1px solid var(--line);border-left:5px solid var(--c);border-radius:14px;padding:12px 14px;background:var(--card);display:grid;grid-template-columns:auto 1fr;gap:2px 10px;align-items:center}.hc .dot{width:10px;height:10px;border-radius:50%;background:var(--c);box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 22%,transparent)}.log li .st{align-self:center}.hc small{grid-column:2;color:var(--mute);font-size:12.5px}
+.ann{border:1px solid var(--line);border-left:5px solid var(--c);border-radius:12px;padding:10px 12px;margin-bottom:8px;display:grid;gap:4px}.ann .h{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.ann p{margin:0;font-size:14px}.ann small{color:var(--mute)}.ann .btn{justify-self:start}
+.tag{background:var(--c);color:#fff;border-radius:999px;font-size:12px;font-weight:600;padding:1px 9px}
+.funnel{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px}.fs{border-radius:14px;padding:14px 16px;background:linear-gradient(135deg,color-mix(in srgb,var(--c) 18%,var(--card)),var(--card));border:1px solid color-mix(in srgb,var(--c) 35%,var(--line))}.fs b{display:block;font-size:30px;color:color-mix(in srgb,var(--c) 70%,var(--ink));letter-spacing:-.02em}.fs span{font-weight:600}.fs small{display:block;color:var(--mute)}
+.bars{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;height:150px;align-items:end;margin-bottom:8px}.bc{display:flex;flex-direction:column;height:100%;align-items:stretch}.bc span{font-size:11px;color:var(--mute);text-align:center}.bw{flex:1;display:flex;gap:2px;align-items:end}.bw i{flex:1;border-radius:4px 4px 0 0;min-height:2px}
+.themes{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:8px}.themes button{border:2px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);padding:10px;text-align:left;cursor:pointer;font:500 14px Outfit,sans-serif;display:grid;gap:6px}.themes button[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 25%,transparent)}.sw{display:flex;height:16px;border-radius:6px;overflow:hidden}.sw i{flex:1}
+.ml{font-size:10px;line-height:1.15;text-align:center;color:var(--mute)}
+.log li>span:first-child{flex:none}.log li>*:not(:first-child){white-space:normal;min-width:0;overflow-wrap:anywhere}
+input,select,textarea{min-width:0;max-width:100%;box-sizing:border-box}
+.mgrid{display:grid;grid-template-columns:minmax(200px,280px) minmax(0,1fr);gap:14px;margin-top:14px}
+@media(max-width:820px){.mgrid{grid-template-columns:minmax(0,1fr)}.mgrid .mlist{max-height:260px}}
+td small,td span{overflow-wrap:anywhere}
+.btn{max-width:100%;overflow-wrap:anywhere;white-space:normal}td .btn,td .acts .btn{flex:none;white-space:nowrap}
+</style>
+</head><body>
 
-<section id="vLogin" class="card login" hidden>
-  <h2>Connexion administrateur</h2>
-  <p class="h">Réservé au propriétaire de Kroma (lboschi.masseurkinesitherapeute@gmail.com).</p>
-  <input type="email" id="lm" placeholder="Adresse e-mail" autocomplete="username" value="lboschi.masseurkinesitherapeute@gmail.com">
-  <input type="password" id="lp" placeholder="Mot de passe" autocomplete="current-password">
-  <button id="lgo">Se connecter</button>
-  <div class="row"><button class="ghost" id="lnew">Créer le compte administrateur</button><button class="ghost" id="lreset">Mot de passe oublié</button></div>
-  <div class="msg" id="lmsg"></div>
-</section>
+<header><div class="in">
+  <div class="logo"><svg viewBox="0 0 64 56" aria-hidden="true" style="width:28px;height:25px;display:block;flex:none"><g stroke="var(--bg)" stroke-width="1.2" stroke-linejoin="round"><path d="M2 20L14 4L17 20Z" fill="#06b6d4"/><path d="M14 4L26 4L17 20Z" fill="#3b82f6"/><path d="M17 20L26 4L32 20Z" fill="#4f46e5"/><path d="M26 4L38 4L32 20Z" fill="#7c3aed"/><path d="M32 20L38 4L47 20Z" fill="#a855f7"/><path d="M38 4L50 4L47 20Z" fill="#ec4899"/><path d="M47 20L50 4L62 20Z" fill="#f97316"/><path d="M2 20L17 20L32 54Z" fill="#0891b2"/><path d="M17 20L32 20L32 54Z" fill="#4338ca"/><path d="M32 20L47 20L32 54Z" fill="#9333ea"/><path d="M47 20L62 20L32 54Z" fill="#db2777"/></g></svg>Kroma <small>Console</small></div>
+  <nav id="nav"></nav>
+</div></header>
+<main class="in" id="main"></main>
 
-<section id="vNo" class="card login" hidden>
-  <h2>Accès refusé</h2><p class="h" id="noTxt"></p>
-  <div class="row"><button id="reVerif" hidden>Renvoyer l’e-mail de vérification</button><button class="ghost" id="reCheck" hidden>J’ai vérifié mon adresse</button><button class="ghost" id="noOut">Changer de compte</button></div>
-  <div class="msg" id="nmsg"></div>
-</section>
-
-<main id="vMain" hidden>
-  <section class="card">
-    <h2>Ouverture des inscriptions</h2>
-    <p class="h">Fermées : seules les personnes avec un code d’invitation peuvent créer un compte pro. Ouvertes : tout le monde peut s’inscrire sans code.</p>
-    <label class="sw"><input type="checkbox" id="sOpen"> <span id="sTxt">Inscriptions ouvertes à tout le monde</span></label>
-    <div class="msg" id="smsg"></div>
-  </section>
-
-  <section class="card">
-    <h2>Bandeau du site</h2>
-    <p class="h">Affiché en haut de la page de vente et de la page d’inscription. Plusieurs messages cochés défilent l’un après l’autre.</p>
-    <div id="bList"></div>
-    <div class="row"><button class="ghost" id="bAdd">+ Ajouter un message</button><button id="bSave">Enregistrer le bandeau</button></div>
-    <div class="msg" id="bmsg"></div>
-  </section>
-
-  <section class="card">
-    <h2>Codes d’invitation</h2>
-    <p class="h">Chaque code ne sert qu’une seule fois. Envoie le lien à la personne : le code est déjà rempli.</p>
-    <div class="row"><input type="text" id="cLabel" placeholder="Pour qui ? (ex. Sophie, coiffeuse)" maxlength="60"><button id="cNew">Créer un code</button></div>
-    <div class="msg" id="cmsg"></div>
-    <div class="scroll"><table><thead><tr><th>Code</th><th>Pour</th><th>État</th><th></th></tr></thead><tbody id="cList"></tbody></table></div>
-  </section>
-
-  <section class="card">
-    <h2>Comptes pro créés</h2>
-    <p class="h">Bloquer un compte met son site hors ligne pour les clients (il ne peut plus recevoir de réservation).</p>
-    <div class="scroll"><table><thead><tr><th>Activité</th><th class="m">Pro</th><th class="m">Créé le</th><th class="m">Code</th><th></th></tr></thead><tbody id="aList"></tbody></table></div>
-  </section>
-</main>
-
-<script type="module" src="/kb.js"></script>
 <script>
-const $=id=>document.getElementById(id);
-const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const LEGACY={'KROMA-3NGPVU':'Amie 1','KROMA-LMRJY9':'Amie 2','KROMA-VW2SNV':'Loïc (test)','KROMA-QA7T2X':'Test technique'};
-const BASE=location.origin;
-let K,ADMIN,CFG={signup:false,banner:[]},CODES={},INV={},SITES=[],PROS={};
-const show=v=>['vLogin','vNo','vMain'].forEach(x=>$(x).hidden=x!==v);
-const say=(id,t,ok)=>{const m=$(id);m.textContent=t;m.className='msg'+(ok===true?' ok':ok===false?' bad':'')};
-const fd=t=>t?new Date(t).toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit',year:'numeric'}):'';
-
-(function wait(){if(!window.__K)return setTimeout(wait,50);K=window.__K;ADMIN=K.ADMIN_EMAIL;start()})();
-
-function start(){
-  K.onAuthStateChanged(K.auth,async u=>{
-    $('out').hidden=!u||u.isAnonymous;$('who').textContent=u&&!u.isAnonymous?u.email:'';
-    if(!u||u.isAnonymous)return show('vLogin');
-    if((u.email||'').toLowerCase()!==ADMIN){$('noTxt').textContent='Ce compte ('+u.email+') n’est pas le compte administrateur.';$('reVerif').hidden=$('reCheck').hidden=true;return show('vNo')}
-    if(!u.emailVerified){$('noTxt').textContent='Ton adresse n’est pas encore vérifiée. Ouvre l’e-mail de Firebase reçu sur '+u.email+', clique sur le lien, puis reviens ici.';$('reVerif').hidden=$('reCheck').hidden=false;return show('vNo')}
-    await u.getIdToken(true);show('vMain');load();
-  });
-  $('lgo').onclick=async()=>{say('lmsg','Connexion…');try{await K.signInWithEmailAndPassword(K.auth,$('lm').value.trim(),$('lp').value);say('lmsg','')}catch(e){say('lmsg',K.errFr(e),false)}};
-  $('lp').onkeydown=e=>{if(e.key==='Enter')$('lgo').click()};
-  $('lnew').onclick=async()=>{const m=$('lm').value.trim().toLowerCase();if(m!==ADMIN)return say('lmsg','Le compte administrateur doit utiliser '+ADMIN+'.',false);if(($('lp').value||'').length<8)return say('lmsg','Choisis d’abord un mot de passe d’au moins 8 caractères.',false);
-    try{const c=await K.createUserWithEmailAndPassword(K.auth,m,$('lp').value);await K.sendEmailVerification(c.user);say('lmsg','Compte créé. Un e-mail de vérification vient de partir.',true)}catch(e){say('lmsg',K.errFr(e),false)}};
-  $('lreset').onclick=async()=>{try{await K.sendPasswordResetEmail(K.auth,$('lm').value.trim());say('lmsg','E-mail de réinitialisation envoyé.',true)}catch(e){say('lmsg',K.errFr(e),false)}};
-  $('out').onclick=$('noOut').onclick=()=>K.signOut(K.auth);
-  $('reVerif').onclick=async()=>{try{await K.sendEmailVerification(K.auth.currentUser);say('nmsg','E-mail renvoyé.',true)}catch(e){say('nmsg',K.errFr(e),false)}};
-  $('reCheck').onclick=async()=>{await K.auth.currentUser.reload();if(K.auth.currentUser.emailVerified){await K.auth.currentUser.getIdToken(true);show('vMain');load()}else say('nmsg','Toujours pas vérifiée : clique bien sur le lien de l’e-mail.',false)};
-  $('sOpen').onchange=saveOpen;$('bAdd').onclick=()=>{CFG.banner.push({text:'',on:true});drawBanner();const l=$('bList').querySelectorAll('input[type=text]');l[l.length-1].focus()};
-  $('bSave').onclick=saveBanner;$('cNew').onclick=newCode;$('cLabel').onkeydown=e=>{if(e.key==='Enter')newCode()};
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const eur=n=>Number(n).toLocaleString('fr-FR',{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2})+' €';
+const pad=n=>String(n).padStart(2,'0');
+const today=new Date();today.setHours(0,0,0,0);
+const key=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const add=(n)=>{const d=new Date(today);d.setDate(d.getDate()+n);return key(d)};
+const fd=k=>{const [y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'})};
+const nextFirst=()=>{const d=new Date(today.getFullYear(),today.getMonth()+1,1);return key(d)};
+const PLANS={essentiel:{n:'Essentiel',p:19,c:'#e5a03c'},complet:{n:'Complet',p:39,launch:29,launchMax:50,c:'#e5533d'}};
+const STATUS={actif:'Actif',essai:'Essai gratuit',arret:'Arrêt programmé',impaye:'Paiement échoué',pause:'En pause',resilie:'Résilié'};
+// Exemples (à remplacer par les vrais abonnés une fois Stripe branché)
+const S={view:'abonnes',filter:'tous',q:'',open:null,toast:'',
+ subs:[
+  {id:1,n:'Bella Nails Concept',who:'Isabelle',job:'Prothésie ongulaire',ville:'Paucourt',plan:'complet',status:'actif',free:true,beta:true,since:add(-95),sms:150,smsUsed:96,mail:'bella-nails.concept@hotmail.com',disc:null,note:'Bêta testeuse · compte offert. Bascule de son site actuel (même adresse, même lien SMS).',log:[[add(-95),'Inscription, formule Complet'],[add(-60),'Option rappels SMS automatiques : 150 SMS par mois']]},
+  {id:101,n:'Amie bêta 1 (à renommer)',who:'—',job:'À compléter',ville:'—',plan:'complet',status:'actif',free:true,beta:true,since:add(0),sms:null,smsUsed:0,mail:'',disc:null,note:'Bêta testeuse · compte offert. Retours attendus.',log:[[add(0),'Invitée à la bêta privée, compte offert']]},
+  {id:102,n:'Amie bêta 2 (à renommer)',who:'—',job:'À compléter',ville:'—',plan:'complet',status:'actif',free:true,beta:true,since:add(0),sms:null,smsUsed:0,mail:'',disc:null,note:'Bêta testeuse · compte offert. Retours attendus.',log:[[add(0),'Invitée à la bêta privée, compte offert']]},
+  {id:2,n:'L’Atelier de Marie',who:'Marie',job:'Coiffure',ville:'Montargis',plan:'essentiel',status:'actif',since:add(-40),sms:null,smsUsed:0,mail:'atelier.marie@exemple.fr',disc:{type:'pct',v:50,until:add(50),why:'Tarif de lancement'},note:'',log:[[add(-40),'Inscription, formule Essentiel'],[add(-40),'Remise de lancement −50 % pendant 3 mois']]},
+  {id:3,n:'Zen & Sens',who:'Claire',job:'Sophrologie',ville:'Nemours',plan:'complet',status:'essai',since:add(-3),sms:null,smsUsed:0,mail:'claire.zen@exemple.fr',disc:null,note:'',trialEnd:add(4),log:[[add(-3),'Début de l’essai gratuit de 7 jours']]},
+  {id:4,n:'Barber Club 45',who:'Karim',job:'Barbier',ville:'Amilly',plan:'complet',status:'actif',since:add(-150),sms:400,smsUsed:288,mail:'contact@barberclub45.fr',disc:null,note:'Veut une deuxième chaise dans l’agenda.',log:[[add(-150),'Inscription'],[add(-20),'Option rappels SMS automatiques : 400 SMS par mois']]},
+  {id:5,n:'Instant Beauté',who:'Sophie',job:'Esthétique',ville:'Fontainebleau',plan:'complet',status:'impaye',since:add(-210),sms:150,smsUsed:141,mail:'instant.beaute@exemple.fr',disc:null,note:'',log:[[add(-210),'Inscription'],[add(-2),'Prélèvement refusé (carte expirée)']]},
+  {id:6,n:'Main de Fée',who:'Julie',job:'Massage et bien-être',ville:'Château-Landon',plan:'essentiel',status:'arret',since:add(-120),sms:null,smsUsed:0,mail:'maindefee@exemple.fr',disc:null,note:'',log:[[add(-120),'Inscription'],[add(-5),'Arrêt programmé : « Je change d’activité »']]},
+  {id:7,n:'Ongles & Co',who:'Laura',job:'Prothésie ongulaire',ville:'Souppes-sur-Loing',plan:'essentiel',status:'actif',since:add(-30),sms:150,smsUsed:41,mail:'onglesco@exemple.fr',disc:{type:'free',v:1,until:nextFirst(),why:'Parrainage de Bella Nails'},note:'',log:[[add(-30),'Inscription via parrainage'],[add(-30),'1 mois offert (parrainage)']]},
+  {id:8,n:'Studio Pilates Loing',who:'Nadia',job:'Pilates',ville:'Nemours',plan:'complet',status:'pause',since:add(-180),sms:null,smsUsed:0,mail:'pilates.loing@exemple.fr',disc:null,note:'Pause pendant son congé maternité.',log:[[add(-180),'Inscription'],[add(-15),'Abonnement mis en pause jusqu’en mars']]},
+ ],
+ msgs:[
+  {id:1,from:'Céline · institut Douceur',mail:'celine.douceur@exemple.fr',job:'Esthétique',date:add(0),text:'Bonjour, est-ce que je peux importer mes clientes depuis Planity ?',done:false},
+  {id:2,from:'Karim · Barber Club 45',mail:'contact@barberclub45.fr',job:'Barbier',date:add(-1),text:'Je voudrais un agenda pour deux coiffeurs, c’est possible ?',done:false},
+  {id:3,from:'Anaïs',mail:'anais.reflexo@exemple.fr',job:'Réflexologie',date:add(-4),text:'Combien de temps pour mettre le site en ligne ?',done:true},
+ ],
+ codes:[{c:'LANCEMENT',d:'−50 % pendant 3 mois',used:4,active:true},{c:'PARRAIN',d:'1 mois offert',used:2,active:true}]};
+const priceOf=s=>{if(s.free)return 0;const p=(s.launch!==false&&PLANS[s.plan].launch)||PLANS[s.plan].p;if(['resilie','pause','essai'].includes(s.status))return 0;if(!s.disc||s.disc.until<key(today))return p;if(s.disc.type==='free')return 0;if(s.disc.type==='pct')return +(p*(1-s.disc.v/100)).toFixed(2);if(s.disc.type==='eur')return Math.max(0,p-s.disc.v);return p};
+const discTxt=d=>!d?'':d.type==='pct'?`−${d.v} %`:d.type==='eur'?`−${eur(d.v)}`:`${d.v} mois offert${d.v>1?'s':''}`;
+S.ouv={loaded:false,hub:false,signup:false,codes:[],msgs:[],signups:[],art:null,msg:''};
+const toast=t=>{S.toast=t;render();clearTimeout(toast.t);toast.t=setTimeout(()=>{S.toast='';render()},2600)};
+const log=(s,t)=>s.log.unshift([key(today),t]);
+// Messagerie avec les abonnées (fil par institut). En ligne : collection support/{compte}, notification push sur l'iPhone à chaque nouveau message.
+S.threads=[{id:1,inst:'Institut Lila',who:'Lila M.',unread:true,msgs:[{from:'pro',at:'2026-12-12T18:04',txt:'[Compta et déclarations] Bonjour, je lave mes serviettes à la maison : je mets quel prix pour le blanchissage ?'}]},
+ {id:2,inst:'Salon Coiffure Marie',who:'Marie D.',unread:true,msgs:[{from:'pro',at:'2026-12-13T09:41',txt:'[Problème technique] Une cliente me dit qu’elle ne reçoit pas le SMS de rappel.'}]},
+ {id:3,inst:'Barber Shop 77',who:'Yanis B.',unread:false,msgs:[{from:'pro',at:'2026-12-08T14:20',txt:'[Question] Je peux ajouter une deuxième personne sur l’agenda ?'},{from:'me',at:'2026-12-08T16:02',txt:'Bonjour Yanis, pas encore : c’est prévu pour le début d’année. Je vous préviens dès que c’est disponible.'}]}];
+S.threads.push({id:4,inst:'Instant Beauté',who:'Sophie',unread:false,files:['export-planity.csv'],msgs:[{from:'pro',at:'2026-12-14T08:12',txt:'[Question] Bonjour, je quitte Planity. Vous pouvez mettre mes clientes et mes rendez-vous dans Kroma ? Je joins mon export.'},{from:'claude',at:'2026-12-14T08:19',txt:'Bonjour Sophie, c’est fait : 124 clientes, 9 prestations et 38 rendez-vous à venir sont dans votre Kroma (3 doublons écartés). Vérifiez vos prestations dans Tarifs pour ajuster les durées si besoin. L’équipe Kroma'}]},
+ {id:5,inst:'Main de Fée',who:'Julie',unread:true,pourLoic:'Elle conteste le refus de remboursement',msgs:[{from:'pro',at:'2026-12-14T11:30',txt:'[Abonnement] J’arrête mon activité, est-ce que vous pouvez me rembourser décembre ?'},{from:'claude',at:'2026-12-14T11:31',txt:'Bonjour Julie, un mois commencé n’est pas remboursé, mais votre site et votre espace restent ouverts jusqu’au 31 décembre. Votre arrêt est bien programmé, il n’y aura plus de prélèvement. L’équipe Kroma'},{from:'pro',at:'2026-12-14T12:05',txt:'Je n’ai presque pas utilisé décembre, c’est dommage…'},{from:'claude',at:'2026-12-14T12:06',txt:'Je comprends, je transmets votre message à Loïc. L’équipe Kroma'}]});
+S.supportAI={on:true,regles:`Ton : vouvoiement, phrases courtes, chaleureux. Signer « L’équipe Kroma ».
+Je réponds seul : questions d’utilisation, problèmes simples (SMS, réservation, compta), migrations depuis un autre logiciel quand l’abonnée le demande.
+Remboursement : aucun mois commencé n’est remboursé (abonnement ni option SMS) ; l’accès reste ouvert jusqu’à la fin du mois payé. Je l’explique poliment.
+Transmettre à Loïc : contestation après ce refus, litige, résiliation contestée, question juridique ou fiscale engageante, client mécontent, bug grave, tout doute.
+Ne jamais promettre une fonction qui n’existe pas ni une date.`};
+S.thr=null;
+const unreadThr=()=>S.threads.filter(t=>t.unread||t.pourLoic).length,forMe=()=>S.threads.filter(t=>t.pourLoic).length;
+const fdt=s=>new Date(s+':00').toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+function notifState(){if(!('Notification' in window))return 'Ce navigateur ne gère pas les notifications. Sur iPhone, installez d’abord la console sur l’écran d’accueil (iOS 16.4 ou plus récent).';const p=Notification.permission;return p==='granted'?'Notifications activées sur cet appareil.':p==='denied'?'Notifications refusées : réactivez-les dans Réglages › Notifications › Kroma Éditeur.':'Notifications pas encore activées.'}
+function support(){const t=S.threads.find(x=>x.id===S.thr);
+  const inst=`<div class="sec"><h3>Recevoir les messages sur votre iPhone</h3><ol style="margin:0 0 10px;padding-left:20px;color:var(--mute)"><li>Ouvrez la console dans <b>Safari</b> sur votre iPhone.</li><li>Touchez <b>Partager</b>, puis <b>Sur l’écran d’accueil</b> : l’icône « Kroma Éditeur » apparaît, comme une appli.</li><li>Ouvrez-la depuis l’écran d’accueil, puis touchez ci-dessous <b>Activer les notifications</b>.</li></ol>
+   <div class="acts"><button class="btn sm" data-notif>Activer les notifications</button><span class="note" id="nstate" style="margin:0">${esc(notifState())}</span></div>
+   <p class="note">À chaque nouveau message d’une abonnée, une notification s’affiche sur votre iPhone, même console fermée, et l’ouvre directement sur la conversation.</p></div>`;
+  if(t){t.unread=false;if(S.reading===t.id)delete t.pourLoic;S.reading=t.id;return `<h1>${esc(t.inst)}</h1><p class="sub"><button class="btn sm gh" data-thr="0">‹ Toutes les conversations</button> ${esc(t.who)}</p>
+   <div class="sec" style="display:flex;flex-direction:column;gap:8px">${t.pourLoic?`<div class="sec" style="border-color:#e5533d"><b>Pour vous</b> · Claude n’a pas traité ce message seul : ${esc(t.pourLoic)}.</div>`:''}${t.files?`<p class="note">Pièce${t.files.length>1?'s':''} jointe${t.files.length>1?'s':''} : ${t.files.map(esc).join(', ')}</p>`:''}${t.msgs.map(m=>{const me=m.from!=='pro';return `<div style="align-self:${me?'flex-end':'flex-start'};max-width:85%;background:${m.from==='me'?'var(--acc)':m.from==='claude'?'transparent':'var(--panel,#f4f6f8)'};border:${m.from==='claude'?'1.5px solid var(--acc)':'0'};color:${m.from==='me'?'#fff':'inherit'};border-radius:14px;padding:8px 12px"><div style="white-space:pre-wrap;overflow-wrap:anywhere">${esc(m.txt)}</div><small style="opacity:.75">${m.from==='me'?'Vous':m.from==='claude'?'Claude, pour vous':esc(t.who)} · ${fdt(m.at)}</small></div>`}).join('')}</div>
+   <form class="sec" id="reply"><label for="r-t">Votre réponse</label><textarea id="r-t" rows="4" style="width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:10px;background:transparent;color:inherit"></textarea><div class="acts"><button class="btn sm">Envoyer</button></div><p class="note">L’abonnée la voit dans « Écrire à l’équipe Kroma » de son espace pro.</p></form>`}
+  const ai=`<div class="sec"><h3>Réponses par Claude</h3><label style="display:flex;gap:10px;align-items:center;font-weight:600"><input type="checkbox" id="sa-on" ${S.supportAI.on?'checked':''}> Claude répond aux messages à ma place</label>
+   <p class="note">Toutes les heures, de 8 h à 20 h, Claude lit les nouveaux messages, répond à ce qu’il sait traiter et fait les migrations demandées (clientes, prestations et rendez-vous lus dans l’export joint par l’abonnée). Le reste vous est transmis avec une notification. Ses réponses sont marquées « Claude » ici.</p>
+   <label for="sa-r">Vos consignes pour Claude</label><textarea id="sa-r" rows="6" style="width:100%;font:inherit;padding:10px;border:1px solid var(--line);border-radius:10px;background:transparent;color:inherit">${esc(S.supportAI.regles)}</textarea>
+   ${forMe()?`<p style="margin:10px 0 0"><span class="st impaye">${forMe()} pour vous</span> à traiter vous-même</p>`:''}</div>`;
+  return `<h1>Messagerie</h1><p class="sub">Les messages envoyés par vos abonnées depuis leur espace pro.</p>${ai}${inst}
+   <div class="sec">${S.threads.slice().sort((a,b)=>b.msgs.at(-1).at.localeCompare(a.msgs.at(-1).at)).map(t=>{const l=t.msgs.at(-1);return `<div class="msg ${t.unread?'new':''}" data-thr="${t.id}" style="cursor:pointer"><div class="h"><b>${esc(t.inst)}${t.pourLoic?' <span class="st impaye">pour vous</span>':t.unread?' <span class="st essai">nouveau</span>':''}</b><span class="note" style="margin:0">${fdt(l.at)}</span></div><p style="margin:4px 0 0">${l.from==='me'?'Vous : ':l.from==='claude'?'Claude : ':''}${esc(l.txt.slice(0,140))}</p></div>`}).join('')}</div>`}
+const allMsgs=()=>[...(S.live||[]),...S.msgs].sort((a,b)=>(b.at||0)-(a.at||0)||b.date.localeCompare(a.date));
+function nav(){const nm=allMsgs().filter(m=>!m.done).length;$('#nav').innerHTML=[['abonnes','Abonnés'],['support',`Messagerie${unreadThr()?` <b>${unreadThr()}</b>`:''}`],['messages',`Contact site${nm?` <b>${nm}</b>`:''}`],['sante',`État du service${S.health.checks.some(c=>c[1]!=='ok')?' <b class="w">!</b>':''}`],['suivi','Inscriptions'],['annonces','Annonces'],['bandeau','Ouverture et bandeau'],['mails','Mails automatiques'],['veille','Veille fiscale'],['revenus','Revenus'],['macompta','Ma compta'],['factures','Factures'],['codes','Remises et codes'],['tarifs','Tarifs'],['baremes','Barèmes'],['connexions','Connexions'],['rgpd','RGPD'],['profil','Mes infos et thème']].map(([k,l])=>`<button data-v="${k}" aria-current="${S.view===k}">${l}</button>`).join('')}
+function abonnes(){
+  const live=S.subs.filter(s=>!['resilie'].includes(s.status));
+  const mrr=S.subs.reduce((t,s)=>t+priceOf(s),0);
+  const byPlan=Object.keys(PLANS).map(k=>[k,S.subs.filter(s=>s.plan===k).reduce((t,s)=>t+priceOf(s),0)]);
+  const counts=k=>S.subs.filter(s=>s.status===k).length;
+  const q=S.q.toLowerCase();
+  const list=S.subs.filter(s=>(S.filter==='tous'||s.status===S.filter)&&(!q||(s.n+' '+s.who+' '+s.ville+' '+s.job+' '+s.mail).toLowerCase().includes(q)));
+  return `<h1>Abonnés</h1><p class="sub">Toutes les instituts inscrites, leur formule et ce qu'elles paient. Touchez une ligne pour agir.</p>
+  <div class="kpis">
+    <div class="kpi"><span>Revenu mensuel</span><b>${eur(mrr)}</b><small>prélevé le ${fd(nextFirst())}</small></div>
+    <div class="kpi"><span>Abonnés actifs</span><b>${counts('actif')}</b><small>${counts('essai')} en essai gratuit de 7 jours</small></div>
+    <div class="kpi"><span>À surveiller</span><b>${counts('impaye')+counts('arret')}</b><small>${counts('impaye')} impayé · ${counts('arret')} arrêt programmé</small></div>
+    <div class="kpi"><span>Options rappels SMS</span><b>${S.subs.filter(smsLive).length}</b><small>${eur(S.subs.filter(smsLive).reduce((t,s)=>t+smsOpt(s)[1],0))} par mois · ${S.subs.filter(smsLive).reduce((t,s)=>t+s.smsUsed,0)} SMS envoyés ce mois</small></div>
+  </div>
+  <div class="mrr"><b>Revenu mensuel par formule</b><div class="bar">${byPlan.map(([k,v])=>`<i style="width:${mrr?v/mrr*100:0}%;background:${PLANS[k].c}"></i>`).join('')}</div>
+    <div class="lg">${byPlan.map(([k,v])=>`<span><em style="background:${PLANS[k].c}"></em>${PLANS[k].n} · ${eur(v)} · ${S.subs.filter(s=>s.plan===k&&priceOf(s)>0).length} payants</span>`).join('')}<span>Remises en cours : ${S.subs.filter(s=>s.disc&&s.disc.until>=key(today)).length}</span></div></div>
+  <div class="tools"><input id="q" type="search" placeholder="Rechercher un institut, une ville, un e-mail" value="${esc(S.q)}" aria-label="Rechercher">
+    <div class="chips">${[['tous','Tous'],...Object.entries(STATUS)].map(([k,l])=>`<button class="chip" data-f="${k}" aria-pressed="${S.filter===k}">${l}${k!=='tous'?` ${counts(k)}`:''}</button>`).join('')}</div></div>
+  <div class="scroll"><table class="stack"><thead><tr><th>Institut</th><th>Formule</th><th class="n">Paie par mois</th><th>Statut</th><th class="hidem">Prochain prélèvement</th><th class="n">Option SMS</th></tr></thead><tbody>
+  ${list.map(s=>`<tr data-id="${s.id}"><td><b>${esc(s.n)}</b><small>${esc(s.who)} · ${esc(s.job)} · ${esc(s.ville)}</small></td>
+    <td data-l="Formule">${PLANS[s.plan].n}</td><td class="n" data-l="Paie par mois">${eur(priceOf(s))}${s.free?`<br><span class="rem">${s.beta?'bêta · offert':'offert'}</span>`:''}${s.disc&&s.disc.until>=key(today)?`<br><span class="rem">${discTxt(s.disc)}</span>`:''}</td>
+    <td data-l="Statut"><span class="st ${s.status}">${STATUS[s.status]}</span></td>
+    <td data-l="Prochain prélèvement" class="hidem">${s.status==='essai'?`fin d'essai ${fd(s.trialEnd)}`:['resilie','pause','arret'].includes(s.status)?'—':fd(nextFirst())}</td>
+    <td class="n" data-l="Option SMS">${s.sms?`${s.smsUsed} / ${s.sms}`:'—'}</td></tr>`).join('')||'<tr><td colspan="6">Aucun institut trouvé.</td></tr>'}
+  </tbody></table></div>
+  <p class="note">Abonnés d'exemple, sauf Bella Nails. Une fois Stripe branché, cette liste se remplit avec les vraies inscriptions et chaque action ici modifie l'abonnement chez Stripe.</p>`}
+function panel(s){
+  const d=s.disc&&s.disc.until>=key(today)?s.disc:null;
+  return `<div class="ov" id="ov"><div class="panel" role="dialog" aria-modal="true">
+   <div class="ph"><div><h2>${esc(s.n)}</h2><span class="st ${s.status}">${STATUS[s.status]}</span></div><button class="x" data-close aria-label="Fermer">✕</button></div>
+   <div class="sec"><h3>Abonnement</h3><dl><dt>Contact</dt><dd>${esc(s.who)} · ${esc(s.mail)}</dd><dt>Métier</dt><dd>${esc(s.job)}, ${esc(s.ville)}</dd><dt>Inscrite le</dt><dd>${fd(s.since)}</dd>
+     <dt>Formule</dt><dd>${PLANS[s.plan].n} · ${eur((s.launch!==false&&PLANS[s.plan].launch)||PLANS[s.plan].p)} par mois${s.launch!==false&&PLANS[s.plan].launch?` (prix de lancement, au lieu de ${eur(PLANS[s.plan].p)})`:''}</dd><dt>Paie actuellement</dt><dd><b>${eur(priceOf(s))}</b> par mois${s.free?' <span class="rem">compte offert</span>':''}${d?` <span class="rem">${discTxt(d)} jusqu'au ${fd(d.until)} · ${esc(d.why)}</span>`:''}</dd><dt>Option rappels SMS</dt><dd>${s.sms?`${s.sms} SMS par mois · ${eur(smsOpt(s)[1])} · ${s.smsUsed} utilisés ce mois-ci${s.smsFree===key(today).slice(0,7)?' · offerte ce mois-ci':''}`:'Non (rappels manuels gratuits)'}</dd></dl>
+     <label style="display:flex;gap:10px;align-items:flex-start;margin:12px 0 4px;cursor:pointer"><input type="checkbox" id="p-free" ${s.free?'checked':''} style="width:20px;height:20px;margin-top:2px;flex:none"><span><b>Compte offert</b><br><span style="color:var(--mute);font-size:13px">Gratuit, sans limite de durée, toutes les fonctions de sa formule. Aucun prélèvement Stripe tant que la case est cochée.</span></span></label>
+     <label style="display:flex;gap:10px;align-items:flex-start;margin:4px 0;cursor:pointer"><input type="checkbox" id="p-sante" ${s.sante?'checked':''} style="width:20px;height:20px;margin-top:2px;flex:none"><span><b>Profession de santé (mode santé)</b><br><span style="color:var(--mute);font-size:13px">Rendez-vous et compta seulement : comptes rendus, commentaires et notes désactivés (serveur non HDS).</span></span></label>
+     <label for="p-plan">Changer de formule</label><select id="p-plan">${Object.entries(PLANS).map(([k,p])=>`<option value="${k}" ${k===s.plan?'selected':''}>${p.n} · ${p.p} €</option>`).join('')}</select></div>
+   <div class="sec"><h3>Coordonnées</h3><p style="margin:0 0 4px;color:var(--mute);font-size:13px">Pour corriger à sa place ce qu'elle n'arrive pas à modifier. Le site et l'agenda sont mis à jour.</p>
+     <div class="row"><div><label for="e-n">Nom de l'institut</label><input id="e-n" type="text" value="${esc(s.n)}"></div><div><label for="e-who">Prénom du contact</label><input id="e-who" type="text" value="${esc(s.who)}"></div></div>
+     <div class="row"><div><label for="e-mail">E-mail de connexion</label><input id="e-mail" type="email" value="${esc(s.mail)}"></div><div><label for="e-tel">Téléphone</label><input id="e-tel" type="text" value="${esc(s.tel||'')}"></div></div>
+     <label for="e-adr">Adresse</label><input id="e-adr" type="text" value="${esc(s.adr||'')}">
+     <div class="row"><div><label for="e-ville">Ville</label><input id="e-ville" type="text" value="${esc(s.ville)}"></div><div><label for="e-job">Métier</label><input id="e-job" type="text" value="${esc(s.job)}"></div></div>
+     <div class="acts"><button class="btn sm" data-a="coords">Enregistrer les coordonnées</button><button class="btn sm gh" data-a="pwd">Envoyer un lien pour changer le mot de passe</button></div></div>
+   <div class="sec"><h3>Faire une remise</h3>
+     <div class="row"><div><label for="d-t">Type</label><select id="d-t"><option value="pct">Pourcentage</option><option value="eur">Montant en euros</option><option value="free">Mois offerts</option></select></div><div><label for="d-v">Valeur</label><input id="d-v" type="number" min="1" value="20"></div></div>
+     <div class="row"><div><label for="d-m">Pendant</label><select id="d-m"><option value="1">1 mois</option><option value="3" selected>3 mois</option><option value="6">6 mois</option><option value="12">12 mois</option><option value="999">Toujours</option></select></div><div><label for="d-w">Motif</label><input id="d-w" type="text" placeholder="Ex. geste commercial"></div></div>
+     <div class="acts"><button class="btn sm" data-a="disc">Appliquer la remise</button>${d?'<button class="btn sm gh" data-a="undisc">Retirer la remise en cours</button>':''}</div></div>
+   <div class="sec"><h3>Gestes rapides</h3><div class="acts">
+     <button class="btn sm gh" data-a="free1">Offrir 1 mois</button><button class="btn sm gh" data-a="smsfree">${s.sms?'Offrir l’option SMS ce mois-ci':'Offrir 1 mois d’option SMS (150)'}</button>
+     ${s.status==='essai'?'<button class="btn sm gh" data-a="trial">Prolonger l’essai de 7 jours</button>':''}
+     ${s.status==='impaye'?'<button class="btn sm gh" data-a="retry">Relancer le prélèvement</button>':''}
+     ${s.status==='pause'?'<button class="btn sm gh" data-a="resume">Réactiver</button>':['actif','impaye'].includes(s.status)?'<button class="btn sm gh" data-a="pause">Mettre en pause</button>':''}
+     ${s.status==='arret'?'<button class="btn sm gh" data-a="resume">Annuler l’arrêt</button>':''}
+     ${s.status!=='resilie'?'<button class="btn sm bad" data-a="cancel">Résilier</button>':'<button class="btn sm gh" data-a="resume">Réactiver</button>'}
+     <a class="btn sm gh" href="mailto:${esc(s.mail)}" style="text-decoration:none;display:inline-flex;align-items:center">Écrire un e-mail</a></div></div>
+   <div class="sec"><h3>Note interne</h3><textarea id="p-note" rows="2" placeholder="Visible par vous seul">${esc(s.note)}</textarea><div class="acts"><button class="btn sm gh" data-a="note">Enregistrer la note</button></div></div>
+   <div class="sec"><h3>Factures</h3>${(()=>{const L=invoicesAll().filter(f=>f.sid===s.id).reverse().slice(0,6);return L.length?`<ul class="log">${L.map(f=>`<li style="align-items:center"><span>${fd(f.date)}</span><span style="flex:1;color:var(--ink);white-space:normal">${f.no} · ${esc(f.lib)}</span><b>${eur(f.tot.toFixed(2))}</b><button class="btn sm gh" data-x="pdf:${f.no}">PDF</button></li>`).join('')}</ul>`:'<p class="note" style="margin:0">Pas encore de facture (essai gratuit).</p>'})()}</div>
+   <div class="sec"><h3>Historique</h3><ul class="log">${s.log.map(([d,t])=>`<li><span>${fd(d)}</span>${esc(t)}</li>`).join('')}</ul></div>
+  </div></div>`}
+function act(s,a){
+  const mAdd=m=>{const d=new Date(today);d.setMonth(d.getMonth()+m);return key(d)};
+  if(a==='disc'){const t=$('#d-t').value,v=+$('#d-v').value,m=+$('#d-m').value,w=$('#d-w').value.trim()||'Geste commercial';
+    if(!(v>0)||(t==='pct'&&v>100))return toast('Valeur de remise invalide');
+    s.disc={type:t,v,until:m===999?'2999-12-31':mAdd(t==='free'?v:m),why:w};log(s,`Remise ${discTxt(s.disc)}${t==='free'?'':m===999?' sans limite':` pendant ${m} mois`} · ${w}`);toast('Remise appliquée')}
+  if(a==='undisc'){log(s,`Remise ${discTxt(s.disc)} retirée`);s.disc=null;toast('Remise retirée')}
+  if(a==='free1'){s.disc={type:'free',v:1,until:mAdd(1),why:'Mois offert'};log(s,'1 mois offert');toast('1 mois offert')}
+  if(a==='smsfree'){if(!s.sms){s.sms=150;s.smsUsed=0}s.smsFree=key(today).slice(0,7);log(s,`Option rappels SMS (${s.sms} SMS) offerte ce mois-ci`);toast('Option SMS offerte ce mois-ci')}
+  if(a==='trial'){const d=new Date(s.trialEnd);d.setDate(d.getDate()+7);s.trialEnd=key(d);log(s,'Essai prolongé de 7 jours');toast('Essai prolongé')}
+  if(a==='retry'){s.status='actif';log(s,'Prélèvement relancé et payé');toast('Prélèvement relancé')}
+  if(a==='pause'){s.status='pause';log(s,'Abonnement mis en pause');toast('Abonnement en pause')}
+  if(a==='resume'){s.status='actif';log(s,'Abonnement réactivé');toast('Abonnement réactivé')}
+  if(a==='cancel'){if(!S.confirm){S.confirm=true;return toast('Touchez encore « Résilier » pour confirmer')}S.confirm=false;s.status='resilie';log(s,'Abonnement résilié par vous');toast('Abonnement résilié')}
+  if(a==='coords'){const m=$('#e-mail').value.trim();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m))return toast('E-mail invalide');const ch=[];[['n','e-n','nom'],['who','e-who','contact'],['mail','e-mail','e-mail'],['tel','e-tel','téléphone'],['adr','e-adr','adresse'],['ville','e-ville','ville'],['job','e-job','métier']].forEach(([k,id,l])=>{const v=$('#'+id).value.trim();if(v!==(s[k]||'')){s[k]=v;ch.push(l)}});if(!ch.length)return toast('Aucun changement');log(s,'Coordonnées modifiées par vous : '+ch.join(', '));toast('Coordonnées enregistrées')}
+  if(a==='pwd'){log(s,'Lien de nouveau mot de passe envoyé à '+s.mail);toast('Lien envoyé à '+s.mail)}
+  if(a==='note'){s.note=$('#p-note').value;log(s,'Note interne modifiée');toast('Note enregistrée')}
 }
+function messages(){return `<h1>Messages</h1><p class="sub">Les demandes envoyées depuis la page de vente. Répondez par e-mail, puis marquez-les comme traitées.</p>
+  ${S.dbState?`<p class="note" style="margin-top:0">${esc(S.dbState)}</p>`:''}${allMsgs().map(m=>`<div class="msg ${m.done?'':'new'}"><div class="h"><b>${esc(m.from||m.mail)}${m.live?' <span class="st actif">reçu depuis la page de vente</span>':''}</b><span style="color:var(--mute)">${fd(m.date)} · ${esc(m.job)}</span></div><p>${esc(m.text)}</p>
+  <div class="acts" style="margin-top:4px"><a class="btn sm" style="text-decoration:none;display:inline-flex;align-items:center" href="mailto:${esc(m.mail)}?subject=${encodeURIComponent('Votre demande sur Kroma')}">Répondre à ${esc(m.mail)}</a><button class="btn sm gh" data-done="${esc(String(m.id))}" data-live="${m.live?1:''}">${m.done?'Remettre à traiter':'Marquer comme traité'}</button></div></div>`).join('')}
+  <p class="note">Les questions envoyées depuis « J’ai une question » de la page de vente arrivent ici en direct. Les autres sont des exemples.</p>`}
+function codes(){return `<h1>Remises et codes promo</h1><p class="sub">Les codes que les instituts tapent à l'inscription. Pour une remise à une seule personne, ouvrez sa fiche dans Abonnés.</p>
+  <div class="grid2"><div class="sec" style="margin:0"><h3>Codes en cours</h3>${S.codes.map((c,i)=>`<div style="display:flex;justify-content:space-between;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)"><span><b>${esc(c.c)}</b><br><small style="color:var(--mute)">${esc(c.d)} · utilisé ${c.used} fois</small></span><button class="btn sm gh" data-code="${i}">${c.active?'Désactiver':'Réactiver'}</button></div>`).join('')}</div>
+  <form class="sec" style="margin:0" id="newcode"><h3>Créer un code</h3><label for="c-c">Code</label><input id="c-c" type="text" placeholder="Ex. NOEL2026" style="text-transform:uppercase">
+   <div class="row"><div><label for="c-t">Remise</label><select id="c-t"><option value="pct">Pourcentage</option><option value="free">Mois offerts</option></select></div><div><label for="c-v">Valeur</label><input id="c-v" type="number" min="1" value="30"></div></div>
+   <label for="c-m">Pendant</label><select id="c-m"><option>1 mois</option><option selected>3 mois</option><option>6 mois</option></select>
+   <div class="acts"><button class="btn sm">Créer le code</button></div></form></div>`}
+function tarifs(){return `<h1>Tarifs</h1><p class="sub">Les prix affichés sur la page de vente et facturés aux nouvelles inscriptions. Les abonnés existants gardent leur prix sauf si vous les changez.</p>
+  <div class="grid2"><div class="sec" style="margin:0"><h3>Formules</h3>${Object.entries(PLANS).map(([k,p])=>`<label for="t-${k}">${p.n} (€ par mois)</label><input id="t-${k}" type="number" min="0" step="0.5" value="${p.p}">`).join('')}<label for="t-launch">Complet · prix de lancement (€ par mois, garanti 12 mois)</label><input id="t-launch" type="number" min="0" step="0.5" value="${PLANS.complet.launch||''}"><label for="t-lmax">Places au prix de lancement</label><input id="t-lmax" type="number" min="0" step="1" value="${PLANS.complet.launchMax}"><p class="note">${(()=>{const n=S.subs.filter(s=>s.plan==='complet'&&s.launch!==false&&s.status!=='resilie').length,m=PLANS.complet.launchMax;return `${n} place${n>1?'s':''} prise${n>1?'s':''} sur ${m} · ${Math.max(0,m-n)} restante${m-n>1?'s':''}. Le compteur de la page de vente suit ce chiffre. Au-delà, les nouvelles inscrites paient ${PLANS.complet.p} €.`})()}</p><div class="acts"><button class="btn sm" data-a="savetarifs">Enregistrer</button></div></div>
+  <div class="sec" style="margin:0"><h3>Option rappels SMS automatiques</h3><dl>${S.conn.brevo.packs.map(p=>`<dt>${p[0]} SMS par mois</dt><dd>${eur(p[1])} par mois</dd>`).join('')}</dl><p class="note" style="margin-top:10px">Prélevée chaque mois avec l’abonnement, sans engagement. Les SMS non utilisés ne sont pas reportés ; quota atteint : les rappels repassent en manuel jusqu’au 1er. Les rappels manuels (depuis le téléphone du pro) restent gratuits, ainsi que les e-mails (factures, relances d’impayés).</p></div></div>`}
+// ================= ÉDITEUR : MES INFOS, REVENUS, FACTURES, BARÈMES, CONNEXIONS =================
+S.me={nom:'BOSCHI Loïc',statut:'Entrepreneur individuel (EI)',adr:'',siret:'',mail:'',tva:'franchise',tvaNum:''};
+S.conn={stripe:{mode:'test',pk:'',connect:'standard',fee:0,webhook:false},brevo:{key:'',sender:'KROMA',credits:1240,alert:300,cost:0.045,packs:[[150,9],[400,24]]},pa:{name:'',key:''},firebase:{project:'',region:'europe-west9 (Paris)'},ai:{provider:'aucun',key:''}};
+S.params={ver:'2026.1',bar:{3:[.529,.316,1065,.370],4:[.606,.340,1330,.407],5:[.636,.357,1395,.427],6:[.665,.374,1457,.447],7:[.697,.394,1515,.470]},repas:[5.50,21.40],
+ micro:{bic:{n:'Prestations de services (BIC)',t:21.2,ab:50,vl:1.7},bnc:{n:'Libéral (BNC)',t:25.6,ab:34,vl:2.2},vente:{n:'Vente de marchandises',t:12.3,ab:71,vl:1},cipav:{n:'Libéral CIPAV',t:23.2,ab:34,vl:2.2}},
+ tva:{serv:[37500,41250],vente:[85000,93500]},ir:{tr:[11844,30200,86353,185737],taux:[0,11,30,41,45]},
+ cal:[['2027-01-31','micro','Déclaration URSSAF du 4e trimestre 2026'],['2027-04-30','micro','Déclaration URSSAF du 1er trimestre 2027'],['2027-05-19','bnc','Déclaration 2035 (revenus 2026)'],['2027-06-04','tous','Déclaration de revenus 2042-C-PRO'],['2027-09-01','tous','Facture électronique : émission obligatoire (micro et PME)'],['2027-12-15','tous','Paiement de la CFE']],
+ hist:[{d:add(-30),v:'2026.1',note:'Barèmes 2026 : taux micro, repas 5,50 € / 21,40 €, seuils de TVA'}]};
+const smsOpt=s=>s.sms?S.conn.brevo.packs.find(p=>p[0]===s.sms)||[s.sms,0]:null;
+const smsLive=s=>s.sms&&!['essai','resilie','pause'].includes(s.status);
+// Mois depuis lesquels chaque abonnée a l'option (exemple)
+S.smsSince={1:add(-60),4:add(-150),5:add(-120),7:add(-30)};
+S.cardVol={1:1850,2:620,4:2400,5:900,7:410};S.invOpen=null;
+const PAY_FEE=m=>+(m*0.015+0.25).toFixed(2);
+const monthsBack=n=>[...Array(n)].map((_,i)=>{const d=new Date(today.getFullYear(),today.getMonth()-(n-1-i),1);return key(d).slice(0,7)});
+const mLab=ym=>new Date(+ym.slice(0,4),+ym.slice(5,7)-1,1).toLocaleDateString('fr-FR',{month:'short',year:'2-digit'});
+const subPrice=s=>{const base=(s.launch!==false&&PLANS[s.plan].launch)||PLANS[s.plan].p;return base};
+// Factures d'abonnement : une par mois et par abonnée (hors essai), plus les packs SMS
+function invoicesAll(){const out=[];
+  S.subs.forEach(s=>{if(s.status==='essai')return;const st=new Date(s.since);st.setDate(st.getDate()+7);
+    monthsBack(13).forEach(ym=>{const d=`${ym}-01`;if(d<key(st).slice(0,7)+'-01'||ym>key(today).slice(0,7))return;if(s.status==='resilie'&&ym>key(today).slice(0,7))return;
+      const free=s.disc&&s.disc.type==='free'&&s.disc.until>=d&&d>=key(today).slice(0,7)+'-01';const base=subPrice(s);let rem=0;
+      if(s.disc&&s.disc.until>=d){rem=s.disc.type==='pct'?base*s.disc.v/100:s.disc.type==='eur'?s.disc.v:free?base:0}
+      out.push({sid:s.id,date:d,lib:`Abonnement Kroma · formule ${PLANS[s.plan].n} · ${new Date(d).toLocaleDateString('fr-FR',{month:'long',year:'numeric'})}`,pu:base,rem:Math.min(base,rem)})})});
+  S.subs.filter(s=>s.sms&&s.status!=='essai').forEach(s=>{const o=smsOpt(s),since=(S.smsSince[s.id]||key(today)).slice(0,7);
+    monthsBack(13).forEach(ym=>{if(ym<since||ym>key(today).slice(0,7))return;if(s.status==='pause'&&ym===key(today).slice(0,7))return;const d=`${ym}-01`;
+      out.push({sid:s.id,date:d,lib:`Option rappels SMS · ${o[0]} SMS · ${new Date(d).toLocaleDateString('fr-FR',{month:'long',year:'numeric'})}`,pu:o[1],rem:s.smsFree===ym?o[1]:0,smsN:ym===key(today).slice(0,7)?s.smsUsed:Math.round(o[0]*0.7)})})});
+  out.sort((a,b)=>a.date.localeCompare(b.date)||a.sid-b.sid);const cnt={};out.forEach(f=>{const y=f.date.slice(0,4);cnt[y]=(cnt[y]||0)+1;f.no=`C${y}-${pad(cnt[y]).padStart(4,'0')}`;f.tot=+(f.pu-f.rem).toFixed(2)});return out}
+function revenus(){const ms=monthsBack(12),inv=invoicesAll(),fee=S.conn.stripe.fee;
+  const rows=ms.map(ym=>{const I=inv.filter(f=>f.date.startsWith(ym)),abo=I.filter(f=>f.lib.startsWith('Abonnement')).reduce((a,f)=>a+f.tot,0),sms=I.filter(f=>f.lib.startsWith('Option')).reduce((a,f)=>a+f.tot,0);
+    const com=ym===key(today).slice(0,7)?Object.values(S.cardVol).reduce((a,v)=>a+v,0)*fee/100:0,sf=I.filter(f=>f.tot>0).reduce((a,f)=>a+PAY_FEE(f.tot),0),bc=I.filter(f=>f.smsN).reduce((a,f)=>a+f.smsN*S.conn.brevo.cost*1.2,0);
+    return {ym,abo,sms,com,sf,bc,net:abo+sms+com-sf-bc}});
+  const cur=rows[rows.length-1],y=rows.filter(r=>r.ym.startsWith(String(today.getFullYear()))),tot=k=>y.reduce((a,r)=>a+r[k],0),mx=Math.max(1,...rows.map(r=>r.abo+r.sms+r.com));
+  return `<h1>Revenus</h1><p class="sub">Ce que Kroma vous rapporte : abonnements et options SMS, moins les frais Stripe et le coût des SMS chez Brevo (SMS réellement envoyés, TTC).</p>
+   <div class="kpis"><div class="kpi"><span>Ce mois-ci</span><b>${eur(Math.round(cur.abo+cur.sms+cur.com))}</b><small>encaissé</small></div><div class="kpi"><span>Net ce mois-ci</span><b>${eur(Math.round(cur.net))}</b><small>après frais</small></div><div class="kpi"><span>Depuis janvier</span><b>${eur(Math.round(tot('abo')+tot('sms')+tot('com')))}</b><small>net ${eur(Math.round(tot('net')))}</small></div><div class="kpi"><span>Plafond micro (services)</span><b>${Math.round((tot('abo')+tot('sms')+tot('com'))/83600*100)} %</b><small>sur 83 600 € de chiffre d’affaires</small></div></div>
+   <div class="mrr"><b>12 derniers mois</b><div style="display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;align-items:end;height:150px;margin-top:10px">${rows.map(r=>`<div title="${mLab(r.ym)} : ${eur(Math.round(r.abo+r.sms+r.com))}" style="display:flex;flex-direction:column-reverse;height:100%"><i style="display:block;height:${r.abo/mx*100}%;background:var(--acc);border-radius:0 0 4px 4px"></i><i style="display:block;height:${r.sms/mx*100}%;background:#e5a03c"></i><i style="display:block;height:${r.com/mx*100}%;background:#2b7bbf;border-radius:4px 4px 0 0"></i></div>`).join('')}</div>
+    <div style="display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;font-size:11px;color:var(--mute);text-align:center;margin-top:4px">${rows.map(r=>`<span class="ml">${mLab(r.ym).replace(' ','<br>')}</span>`).join('')}</div>
+    <div class="lg" style="margin-top:8px"><span><em style="background:var(--acc)"></em>Abonnements</span><span><em style="background:#e5a03c"></em>Options SMS</span></div></div>
+   <div class="scroll"><table class="stack"><thead><tr><th>Mois</th><th class="n">Abonnements</th><th class="n">Options SMS</th><th class="n">Frais Stripe</th><th class="n">Coût SMS Brevo</th><th class="n">Net</th></tr></thead><tbody>${rows.slice().reverse().map(r=>`<tr style="cursor:default"><td>${mLab(r.ym)}</td><td class="n" data-l="Abonnements">${eur(r.abo.toFixed(2))}</td><td class="n" data-l="Options SMS">${eur(r.sms.toFixed(2))}</td><td class="n" data-l="Frais Stripe">−${eur(r.sf.toFixed(2))}</td><td class="n" data-l="Coût SMS">−${eur(r.bc.toFixed(2))}</td><td class="n" data-l="Net"><b>${eur(r.net.toFixed(2))}</b></td></tr>`).join('')}</tbody></table></div>
+   <p class="note">Chiffres d’exemple. Une fois Stripe et Brevo branchés, ils viennent des vrais paiements. En micro-entreprise de services, vous déclarez à l’URSSAF le total encaissé (abonnements et options SMS), sans déduire les frais.</p>`}
+function factures(){const inv=invoicesAll().slice().reverse(),f=S.invFilter||'';const L=inv.filter(x=>!f||x.date.startsWith(f));
+  return `<h1>Factures</h1><p class="sub">Les factures de vos abonnées, numérotées dans l’ordre, avec vos mentions légales. Chacune se télécharge en PDF ; en ligne, elles partent seules par e-mail à chaque prélèvement.</p>
+   ${S.me.siret&&S.me.adr?'':'<p class="note" style="margin:0 0 12px;color:var(--warn)">Complétez votre adresse et votre SIRET dans « Mes infos » : ils sont obligatoires sur les factures.</p>'}
+   <div class="tools"><div class="chips">${['',...monthsBack(4).reverse()].map(m=>`<button class="chip" data-x="if:${m}" aria-pressed="${f===m}">${m?mLab(m):'Toutes'}</button>`).join('')}</div></div>
+   <div class="scroll"><table class="stack"><thead><tr><th>N°</th><th>Date</th><th>Abonnée</th><th>Objet</th><th class="n">Montant</th><th></th></tr></thead><tbody>${L.map(x=>{const s=S.subs.find(y=>y.id===x.sid);return `<tr style="cursor:default"><td><b>${x.no}</b></td><td data-l="Date">${fd(x.date)}</td><td data-l="Abonnée">${esc(s?.n||'')}</td><td data-l="Objet">${esc(x.lib)}${x.rem?`<small>remise ${eur(x.rem.toFixed(2))}</small>`:''}</td><td class="n" data-l="Montant">${eur(x.tot.toFixed(2))}</td><td><button class="btn sm gh" data-x="pdf:${x.no}">PDF</button></td></tr>`}).join('')}</tbody></table></div>
+   <p class="note">${L.length} facture(s) · total ${eur(L.reduce((a,x)=>a+x.tot,0).toFixed(2))}. ${S.me.tva==='franchise'?'Franchise de TVA : la mention « TVA non applicable, art. 293 B du CGI » est ajoutée.':'TVA à 20 % ajoutée.'}</p>`}
+async function invPdf(no){const f=invoicesAll().find(x=>x.no===no),s=S.subs.find(y=>y.id===f.sid),me=S.me;
+  if(!window.jspdf)await new Promise((ok,ko)=>{const sc=document.createElement('script');sc.src='https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js';sc.onload=ok;sc.onerror=ko;document.head.appendChild(sc)});
+  const doc=new window.jspdf.jsPDF({unit:'mm',format:'a4'}),T=v=>String(v||'').replace(/[ ]/g,' '),E=v=>T(v.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2}))+' €',AC=[229,83,61],tva=me.tva!=='franchise';
+  doc.setFillColor(...AC);doc.rect(0,0,210,6,'F');doc.setFont('helvetica','bold');doc.setFontSize(16);doc.setTextColor(18,20,31);doc.text('Kroma',15,20);doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.setTextColor(0);
+  doc.text([T(`${me.nom}, ${me.statut}`),...doc.splitTextToSize(T(me.adr||'Adresse : à compléter'),85),me.siret?`SIRET ${T(me.siret)}`:'SIRET : à compléter',...(tva?[me.tvaNum?`N° TVA ${T(me.tvaNum)}`:'N° TVA : à compléter']:[]),T(me.mail||'')],15,27);
+  doc.setFont('helvetica','bold');doc.setFontSize(22);doc.setTextColor(...AC);doc.text('FACTURE',195,22,{align:'right'});doc.setTextColor(0);doc.setFont('helvetica','normal');doc.setFontSize(10);
+  doc.text([`N° ${f.no}`,`Date : ${new Date(f.date).toLocaleDateString('fr-FR')}`],195,30,{align:'right'});
+  doc.setFillColor(252,238,235);doc.roundedRect(110,48,85,30,2,2,'F');doc.setFont('helvetica','bold');doc.text('Facturé à',115,55);doc.setFont('helvetica','normal');doc.text([T(s.n),T(`${s.who||''}`),...doc.splitTextToSize(T(`${s.adr?s.adr+', ':''}${s.ville||''}`),75),T(s.mail)],115,61);
+  let y=92;doc.setFillColor(...AC);doc.rect(15,y-5.5,180,8,'F');doc.setTextColor(255);doc.setFont('helvetica','bold');doc.text('Désignation',18,y);doc.text(tva?'Montant HT':'Montant',192,y,{align:'right'});doc.setTextColor(0);doc.setFont('helvetica','normal');y+=9;
+  doc.text(doc.splitTextToSize(T(f.lib),140),18,y);doc.text(E(f.pu),192,y,{align:'right'});y+=8;
+  if(f.rem){doc.text(T(`Remise${s.disc?.why?' · '+s.disc.why:''}`),18,y);doc.text('−'+E(f.rem),192,y,{align:'right'});y+=8}
+  doc.setDrawColor(225);doc.line(15,y-4,195,y-4);y+=4;
+  const ht=f.tot,tv=tva?ht*0.2:0;(tva?[['Total HT',ht],['TVA 20 %',tv],['Total TTC',ht+tv,1]]:[['Total',ht,1]]).forEach(([l,v,b])=>{doc.setFont('helvetica',b?'bold':'normal');doc.setFontSize(b?12:10);if(b){doc.setFillColor(...AC);doc.rect(118,y-5.2,77,8,'F');doc.setTextColor(255)}doc.text(l,150,y,{align:'right'});doc.text(E(v),192,y,{align:'right'});doc.setTextColor(0);y+=8});
+  doc.setFont('helvetica','normal');doc.setFontSize(9.5);y+=6;
+  [tva?'':'TVA non applicable, art. 293 B du CGI.','Nature : prestation de services (logiciel en ligne).','Réglée par prélèvement sur carte bancaire (Stripe) à la date de la facture.','En cas de retard de paiement : pénalités au taux de trois fois l’intérêt légal et indemnité forfaitaire pour frais de recouvrement de 40 €. Pas d’escompte pour paiement anticipé.'].filter(Boolean).forEach(m=>{const L=doc.splitTextToSize(T(m),180);doc.text(L,15,y);y+=L.length*5});
+  doc.setFontSize(8);doc.setTextColor(120);doc.text(T(`Kroma · ${me.nom}, ${me.statut}${me.siret?' · SIRET '+me.siret:''}${me.mail?' · '+me.mail:''}`),105,287,{align:'center'});
+  const blob=doc.output('blob'),name=`facture-${f.no}.pdf`;let dl=null;try{dl=await window.claude?.use?.('downloads')}catch{}
+  if(dl){try{await dl.save({filename:name,data:blob});return}catch{}}const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>a.remove(),1500)}
+function baremes(){const P=S.paramsDraft||S.params,b=P.bar;
+  return `<h1>Barèmes et calendrier</h1><p class="sub">Les chiffres officiels utilisés par la compta de tous les instituts. Une modification ici s’applique partout, avec une trace datée ; les années déjà clôturées ne changent pas.</p>
+   <div class="grid2">
+   <div class="sec"><h3>Barème kilométrique (€ par km)</h3><div class="scroll"><table><thead><tr><th>Puissance</th><th class="n">≤ 5 000 km</th><th class="n">5 001 à 20 000 km</th><th class="n">+ fixe</th><th class="n">&gt; 20 000 km</th></tr></thead><tbody>${Object.entries(b).map(([cv,r])=>`<tr style="cursor:default"><td>${cv==3?'3 CV et moins':cv==7?'7 CV et plus':cv+' CV'}</td>${r.map((v,i)=>`<td class="n"><input type="number" step="${i===2?1:0.001}" data-pp="bar.${cv}.${i}" value="${v}" style="width:84px;text-align:right"></td>`).join('')}</tr>`).join('')}</tbody></table></div></div>
+   <div class="sec"><h3>Repas et seuils</h3><div class="row"><div><label>Repas à domicile (part non déductible, €)</label><input type="number" step="0.05" data-pp="repas.0" value="${P.repas[0]}"></div><div><label>Plafond d’un repas (€)</label><input type="number" step="0.05" data-pp="repas.1" value="${P.repas[1]}"></div></div>
+     <div class="row"><div><label>Franchise TVA services (€)</label><input type="number" data-pp="tva.serv.0" value="${P.tva.serv[0]}"></div><div><label>Tolérance services (€)</label><input type="number" data-pp="tva.serv.1" value="${P.tva.serv[1]}"></div></div>
+     <div class="row"><div><label>Franchise TVA ventes (€)</label><input type="number" data-pp="tva.vente.0" value="${P.tva.vente[0]}"></div><div><label>Tolérance ventes (€)</label><input type="number" data-pp="tva.vente.1" value="${P.tva.vente[1]}"></div></div></div>
+   <div class="sec"><h3>Micro-entreprise</h3><div class="scroll"><table><thead><tr><th>Activité</th><th class="n">Cotisations %</th><th class="n">Abattement %</th><th class="n">Versement libératoire %</th></tr></thead><tbody>${Object.entries(P.micro).map(([k,m])=>`<tr style="cursor:default"><td>${esc(m.n)}</td>${['t','ab','vl'].map(f=>`<td class="n"><input type="number" step="0.1" data-pp="micro.${k}.${f}" value="${m[f]}" style="width:80px;text-align:right"></td>`).join('')}</tr>`).join('')}</tbody></table></div></div>
+   <div class="sec"><h3>Impôt sur le revenu (tranches par part)</h3><div class="row">${P.ir.tr.map((v,i)=>`<div><label>À partir de (${P.ir.taux[i+1]} %)</label><input type="number" data-pp="ir.tr.${i}" value="${v}"></div>`).join('')}</div></div>
+   </div>
+   <div class="sec"><h3>Calendrier fiscal envoyé aux instituts</h3><div class="scroll"><table><thead><tr><th>Date</th><th>Pour</th><th>Échéance</th><th></th></tr></thead><tbody>${P.cal.map((c,i)=>`<tr style="cursor:default"><td><input type="text" data-pp="cal.${i}.0" value="${c[0]}" style="width:120px"></td><td><select data-pp="cal.${i}.1">${['tous','micro','bnc'].map(o=>`<option ${o===c[1]?'selected':''}>${o}</option>`).join('')}</select></td><td><input type="text" data-pp="cal.${i}.2" value="${esc(c[2])}"></td><td><button class="x" data-x="caldel:${i}" aria-label="Supprimer">✕</button></td></tr>`).join('')}</tbody></table></div><div class="acts"><button class="btn sm gh" data-x="caladd">＋ Ajouter une échéance</button></div></div>
+   <div class="sec"><h3>Publier</h3><label for="pv-note">Ce qui change</label><input type="text" id="pv-note" placeholder="Ex. barème kilométrique 2027 publié au BOFiP"><div class="acts"><button class="btn" data-x="publish">Publier la version ${esc(nextVer())} pour tous les instituts</button></div>
+     <ul class="log" style="margin-top:12px">${S.params.hist.slice().reverse().map(h=>`<li><span>${fd(h.d)}</span>Version ${esc(h.v)} · ${esc(h.note)}</li>`).join('')}</ul></div>
+   <div class="sec"><h3>Mettre à jour avec Claude</h3><p style="margin:0;color:var(--mute);font-size:14px">Demandez à Claude de vérifier les nouveaux barèmes et de préparer la mise à jour ; collez ici le bloc qu’il vous donne, vérifiez les changements, puis publiez. Une fois le connecteur Kroma installé dans Claude, il pourra lire et proposer ces mises à jour directement, toujours soumises à votre validation.</p>
+     <div class="acts"><button class="btn sm gh" data-x="export">Copier les barèmes actuels pour Claude</button></div>
+     <label for="imp-json">Mise à jour préparée par Claude</label><textarea id="imp-json" rows="4" placeholder='{"repas":[5.55,21.60]}'></textarea><div class="acts"><button class="btn sm" data-x="import">Vérifier les changements</button></div><div id="imp-diff"></div></div>`}
+const nextVer=()=>{const [y,n]=S.params.ver.split('.');return String(today.getFullYear())===y?`${y}.${+n+1}`:`${today.getFullYear()}.1`};
+const setPath=(o,p,v)=>{const k=p.split('.');let x=o;for(let i=0;i<k.length-1;i++)x=x[k[i]];x[k[k.length-1]]=v};
+const flat=(o,pre='')=>Object.entries(o).flatMap(([k,v])=>v&&typeof v==='object'?flat(v,pre+k+'.'):[[pre+k,v]]);
+function connexions(){const c=S.conn,b=c.brevo,mk=v=>v?'•'.repeat(8)+String(v).slice(-4):'';
+  return `<h1>Connexions</h1><p class="sub">Les services qui font tourner Kroma. Les clés secrètes sont enregistrées côté serveur (Firebase), jamais dans la page.</p>
+   <div class="grid2">
+   <div class="sec"><h3>Stripe · abonnements et paiements</h3><dl><dt>Statut</dt><dd>${c.stripe.pk?'<span class="st actif">connecté</span>':'<span class="st arret">à brancher</span>'} · mode ${c.stripe.mode==='live'?'réel':'test'}</dd></dl>
+     <label for="cx-spk">Clé publique Stripe</label><input type="text" id="cx-spk" data-cx="stripe.pk" value="${esc(c.stripe.pk)}" placeholder="pk_live_…">
+     <div class="row"><div><label for="cx-sm">Mode</label><select id="cx-sm" data-cx="stripe.mode"><option value="test" ${c.stripe.mode==='test'?'selected':''}>Test</option><option value="live" ${c.stripe.mode==='live'?'selected':''}>Réel</option></select></div>
+       <div><label>Commission sur les paiements des instituts</label><p style="margin:6px 0 0"><b>Aucune</b> · « zéro commission » est un argument de vente</p></div></div>
+     <p class="note" style="margin-top:8px">Chaque institut a son propre compte Stripe (Stripe Connect, comptes standard) : l’argent de ses client(e)s va directement chez lui et il paie lui-même les frais Stripe (1,5 % + 0,25 € par carte européenne). Dans ce mode, Connect ne vous coûte rien. Les pros peuvent aussi encaisser par Wero, sans frais.</p></div>
+   <div class="sec"><h3>Brevo · SMS et e-mails</h3><dl><dt>Solde</dt><dd><b>${b.credits.toLocaleString('fr-FR')} SMS</b> ${b.credits<b.alert?'<span class="st impaye">sous le seuil</span>':'<span class="st actif">ok</span>'}</dd><dt>Prix d’achat</dt><dd>≈ ${String(b.cost).replace('.',',')} € HT par SMS vers la France (packs prépayés, sans date d’expiration)</dd></dl>
+     <label for="cx-bk">Clé API Brevo</label><input type="text" id="cx-bk" data-cx="brevo.key" value="${esc(mk(b.key))}" placeholder="xkeysib-…">
+     <div class="row"><div><label for="cx-bs">Nom d’expéditeur SMS (11 caractères)</label><input type="text" id="cx-bs" data-cx="brevo.sender" maxlength="11" value="${esc(b.sender)}"></div><div><label for="cx-ba">Alerte quand il reste moins de</label><input type="number" id="cx-ba" data-cx="brevo.alert" value="${b.alert}"></div></div>
+     <h3 style="margin-top:14px">Options vendues aux instituts</h3><div class="scroll"><table><thead><tr><th>Option</th><th class="n">Prix / mois</th><th class="n">Coût max</th><th class="n">Marge min.</th></tr></thead><tbody>${b.packs.map((p,i)=>`<tr style="cursor:default"><td>${p[0]} SMS</td><td class="n"><input type="number" step="0.5" data-cx="brevo.packs.${i}.1" value="${p[1]}" style="width:80px;text-align:right"></td><td class="n">${eur((p[0]*b.cost*1.2).toFixed(2))}</td><td class="n">${eur((p[1]-p[0]*b.cost*1.2).toFixed(2))}</td></tr>`).join('')}</tbody></table></div>
+     ${(()=>{const q=S.subs.filter(smsLive).reduce((t,s)=>t+s.sms,0),u=S.subs.filter(smsLive).reduce((t,s)=>t+s.smsUsed,0);return `<p class="note" style="margin-top:8px">Ce mois-ci : <b>${u} SMS envoyés</b> sur ${q} possibles. Gardez au moins ${q.toLocaleString('fr-FR')} SMS de solde chez Brevo (un mois de quotas) : ${b.credits>=q?'<b>c’est bon</b>.':`<b style="color:#c0392b">il manque ${(q-b.credits).toLocaleString('fr-FR')} SMS</b>.`} Brevo n’a pas d’abonnement SMS : les crédits s’achètent par lots, sans date limite. Kroma vous prévient quand le solde passe sous ce seuil.</p>`})()}<div class="acts"><a class="btn sm gh" href="https://app.brevo.com/billing/addon/customize/sms" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center">Acheter des SMS chez Brevo</a></div></div>
+   <div class="sec"><h3>Facture électronique · plateforme agréée</h3><p style="margin:0;color:var(--mute);font-size:14px">Obligatoire pour recevoir les factures depuis le 1er septembre 2026 et pour les émettre au 1er septembre 2027. Kroma se branche sur une plateforme agréée par API : elle reçoit et émet les factures de chaque institut et transmet le e-reporting de leurs ventes aux particuliers.</p>
+     <label for="cx-pa">Plateforme choisie</label><input type="text" id="cx-pa" data-cx="pa.name" value="${esc(c.pa.name)}" placeholder="Nom de la plateforme agréée"><label for="cx-pak">Clé API de la plateforme</label><input type="text" id="cx-pak" data-cx="pa.key" value="${esc(mk(c.pa.key))}">
+     <p class="note" style="margin-top:8px">Choisissez-la dans la liste officielle (impots.gouv.fr, plus de 100 plateformes) en vérifiant trois points : une API pour les éditeurs de logiciels, un tarif par facture ou par entreprise adapté aux petites structures, et la prise en charge du e-reporting B2C.</p></div>
+   <div class="sec"><h3>Base de données · Firebase</h3><label for="cx-fp">Projet</label><input type="text" id="cx-fp" data-cx="firebase.project" value="${esc(c.firebase.project)}" placeholder="kroma-prod"><label for="cx-fr">Région</label><select id="cx-fr" data-cx="firebase.region">${['europe-west9 (Paris)','europe-west1 (Belgique)','europe-west3 (Francfort)'].map(r=>`<option ${r===c.firebase.region?'selected':''}>${r}</option>`).join('')}</select><p class="note" style="margin-top:8px">Région européenne obligatoire pour le RGPD. Sauvegarde automatique chaque nuit.</p></div>
+   <div class="sec"><h3>Connecteur Claude</h3><p style="margin:0;color:var(--mute);font-size:14px">Pour que Claude agisse directement dans cette console : mettre à jour les barèmes et le calendrier, gérer les abonnements (remise, mois ou option SMS offerts, pause, formule), répondre aux messages selon vos consignes et vous transmettre le reste, faire les migrations depuis un autre logiciel (Planity, Treatwell…) à la demande d’une abonnée, donner les revenus. Chaque action est notée ci-dessous ; une résiliation demande toujours votre accord.</p>
+     <dl style="margin-top:10px"><dt>Statut</dt><dd>${c.firebase.project?'<span class="st arret">à déployer</span>':'<span class="st arret">après la mise en ligne de Firebase</span>'}</dd><dt>Adresse</dt><dd style="font-size:13px">https://europe-west1-${esc(c.firebase.project||'votre-projet')}.cloudfunctions.net/connecteur/mcp/<i>votre-clé</i></dd><dt>Outils</dt><dd style="font-size:13px">barèmes, calendrier, abonnées, messagerie, revenus, journal</dd></dl>
+     <h3 style="margin-top:12px">Journal des actions de Claude</h3><ul class="log"><li><span>—</span>Aucune action pour l’instant.</li></ul></div>
+   <div class="sec"><h3>Assistant IA (facultatif)</h3><div class="row"><div><label for="cx-ai">Fournisseur</label><select id="cx-ai" data-cx="ai.provider">${['aucun','Claude (Anthropic)','GPT (OpenAI)','Mistral'].map(r=>`<option ${r===c.ai.provider?'selected':''}>${r}</option>`).join('')}</select></div><div><label for="cx-aik">Clé API</label><input type="text" id="cx-aik" data-cx="ai.key" value="${esc(mk(c.ai.key))}"></div></div>
+     <p class="note" style="margin-top:8px">Pour proposer aux instituts : classement automatique des lignes du relevé, réponses aux questions de compta, rédaction des textes du site et des posts Instagram, réponses aux avis Google. Coût à l’usage, à refacturer ou à inclure dans la formule Complet.</p></div>
+   </div><div class="acts"><button class="btn" data-x="saveconn">Enregistrer les connexions</button></div>`}
+function profil(){const m=S.me;return `<h1>Mes infos</h1><p class="sub">Elles apparaissent sur les factures envoyées à vos abonnées et dans les mentions légales du site.</p>${themePicker()}
+   <div class="sec" style="max-width:640px"><div class="row"><div><label for="me-n">Nom et prénom</label><input type="text" id="me-n" value="${esc(m.nom)}"></div><div><label for="me-s">Statut</label><select id="me-s">${['Entrepreneur individuel (EI)','Micro-entrepreneur (EI)','SASU','EURL'].map(x=>`<option ${x===m.statut?'selected':''}>${x}</option>`).join('')}</select></div></div>
+    <label for="me-a">Adresse professionnelle</label><input type="text" id="me-a" value="${esc(m.adr)}" placeholder="Adresse qui figurera sur les factures">
+    <div class="row"><div><label for="me-si">SIRET</label><input type="text" id="me-si" value="${esc(m.siret)}" inputmode="numeric"></div><div><label for="me-m">E-mail de contact</label><input type="email" id="me-m" value="${esc(m.mail)}" placeholder="votre adresse e-mail"></div></div>
+    <div class="row"><div><label for="me-t">TVA</label><select id="me-t"><option value="franchise" ${m.tva==='franchise'?'selected':''}>Franchise (TVA non applicable)</option><option value="assujetti" ${m.tva!=='franchise'?'selected':''}>Assujetti (TVA 20 %)</option></select></div><div><label for="me-tn">N° de TVA intracommunautaire</label><input type="text" id="me-tn" value="${esc(m.tvaNum)}"></div></div>
+    <div class="acts"><button class="btn" data-x="saveme">Enregistrer</button><button class="btn gh" data-x="pwdme">Changer mon mot de passe</button></div>
+    <p class="note">Les mentions légales demandent aussi un numéro de téléphone professionnel : une ligne dédiée suffit, elle n’est affichée que là.</p></div>`}
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset.pp){const v=t.tagName==='SELECT'||t.type==='text'?t.value:parseFloat(t.value);S.paramsDraft=S.paramsDraft||JSON.parse(JSON.stringify(S.params));setPath(S.paramsDraft,t.dataset.pp,v)}if(t.dataset.cx&&!/•/.test(t.value)){setPath(S.conn,t.dataset.cx,t.type==='number'||t.dataset.cx.endsWith('.1')||t.dataset.cx==='stripe.fee'?parseFloat(t.value):t.value)}});
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset.cx&&t.tagName==='SELECT'){setPath(S.conn,t.dataset.cx,t.dataset.cx==='stripe.fee'?parseFloat(t.value):t.value);render()}if(t.dataset.pp&&t.tagName==='SELECT'){S.paramsDraft=S.paramsDraft||JSON.parse(JSON.stringify(S.params));setPath(S.paramsDraft,t.dataset.pp,t.value)}});
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-x]');if(!b)return;const [a,arg]=b.dataset.x.split(/:(.*)/s);
+  if(a==='restore'){const i=+$('#rs-i').value,d=$('#rs-d').value,s=S.subs.find(x=>x.id===i);if(!S.confirmRs){S.confirmRs=true;return toast(`Touchez encore pour remettre ${s.n} tel qu’au ${fd(d)}`)}S.confirmRs=false;S.restores.unshift([key(today),`${s.n} remis tel qu’au ${fd(d)} (données du jour gardées à part)`]);log(s,`Restauration de la sauvegarde du ${fd(d)}`);return toast(`${s.n} restauré`)}
+  if(a==='unann'){S.annonces=S.annonces.filter(x=>String(x.id)!==arg);return toast('Annonce retirée')}
+  if(a==='rgdone'){const x=S.rgpd.demandes[+arg];x.done=!x.done;return toast(x.done?'Demande traitée':'Demande rouverte')}
+  if(a==='incident'){S.rgpd.incident=S.rgpd.incident?null:Date.now();return toast(S.rgpd.incident?'Incident ouvert : 72 h pour déclarer à la CNIL si besoin':'Incident clos')}
+  if(a==='theme'){const t=CTHEMES.find(x=>x[0]===arg);setTheme(arg,t[4]||(S.mode==='sombre'&&S.theme==='barbier'?'auto':S.mode));return render()}
+  if(a==='mode'){setTheme(S.theme,arg);return render()}
+  if(a==='if'){S.invFilter=arg;return render()}
+  if(a==='pdf'){b.disabled=true;try{await invPdf(arg)}catch{toast('PDF impossible ici')}b.disabled=false;return}
+  if(a==='caladd'){S.paramsDraft=S.paramsDraft||JSON.parse(JSON.stringify(S.params));S.paramsDraft.cal.push([key(today),'tous','Nouvelle échéance']);return render()}
+  if(a==='caldel'){S.paramsDraft=S.paramsDraft||JSON.parse(JSON.stringify(S.params));S.paramsDraft.cal.splice(+arg,1);return render()}
+  if(a==='publish'){const d=S.paramsDraft||S.params,v=nextVer(),ch=flat(d).filter(([k,x])=>JSON.stringify(flat(S.params).find(y=>y[0]===k)?.[1])!==JSON.stringify(x)).length;
+    Object.assign(S.params,JSON.parse(JSON.stringify(d)));S.params.ver=v;S.params.hist.push({d:key(today),v,note:($('#pv-note')?.value||'').trim()||`${ch} valeur(s) modifiée(s)`});S.paramsDraft=null;return toast(`Version ${v} publiée pour tous les instituts`)}
+  if(a==='export'){const j=JSON.stringify({ver:S.params.ver,bar:S.params.bar,repas:S.params.repas,micro:S.params.micro,tva:S.params.tva,ir:S.params.ir,cal:S.params.cal},null,1);try{await navigator.clipboard.writeText(j);toast('Barèmes copiés : collez-les dans Claude')}catch{$('#imp-json').value=j;toast('Copie impossible : le texte est dans la zone ci-dessous')}return}
+  if(a==='import'){let j;try{j=JSON.parse($('#imp-json').value)}catch{$('#imp-diff').innerHTML='<p class="note" style="color:var(--bad)">Ce texte n’est pas un bloc valide.</p>';return}
+    const allowed=['bar','repas','micro','tva','ir','cal'],bad=Object.keys(j).filter(k=>!allowed.includes(k)&&k!=='ver');if(bad.length){$('#imp-diff').innerHTML=`<p class="note" style="color:var(--bad)">Clés inconnues : ${esc(bad.join(', '))}.</p>`;return}
+    const cur=Object.fromEntries(flat(S.params)),diff=flat(j).filter(([k])=>k!=='ver').filter(([k,v])=>JSON.stringify(cur[k])!==JSON.stringify(v));
+    S.pending=j;$('#imp-diff').innerHTML=diff.length?`<ul class="log" style="margin-top:10px">${diff.map(([k,v])=>`<li><span>${esc(k)}</span>${esc(String(cur[k]??'—'))} → <b>${esc(String(v))}</b></li>`).join('')}</ul><div class="acts"><button class="btn sm" data-x="applyimp">Appliquer ces ${diff.length} changement(s)</button></div>`:'<p class="note">Aucun changement par rapport aux barèmes actuels.</p>';return}
+  if(a==='applyimp'){S.paramsDraft=JSON.parse(JSON.stringify(S.params));Object.entries(S.pending||{}).forEach(([k,v])=>{if(k!=='ver')S.paramsDraft[k]=v});S.pending=null;toast('Changements prêts : vérifiez puis publiez');return render()}
+  if(a==='saveconn'){return toast('Connexions enregistrées')}
+  if(a==='saveme'){const si=$('#me-si').value.replace(/\s/g,'');if(si&&!/^\d{14}$/.test(si))return toast('Le SIRET compte 14 chiffres');const m=$('#me-m').value.trim();if(m&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m))return toast('E-mail invalide');
+    Object.assign(S.me,{nom:$('#me-n').value.trim()||S.me.nom,statut:$('#me-s').value,adr:$('#me-a').value.trim(),siret:si,mail:m,tva:$('#me-t').value,tvaNum:$('#me-tn').value.trim()});return toast('Vos informations sont enregistrées')}
+  if(a==='pwdme'){return toast('Lien envoyé à '+(S.me.mail||'votre e-mail'))}});
 
-async function load(){
+// ================= ÉTAT DU SERVICE, SAUVEGARDES, ANNONCES, SUIVI, RGPD =================
+S.health={checks:[['Site et réservations','ok','Réponse en 320 ms · 99,98 % sur 30 jours'],['Paiements Stripe','ok','Dernier événement reçu il y a 4 min'],['SMS Brevo','warn','98,9 % délivrés aujourd’hui · 3 échecs (numéros invalides)'],['E-mails','ok','Tous envoyés'],['Connecteur Claude','ok','Dernière réponse aux messages à 19 h 00'],['Sauvegarde de la nuit','ok','Faite à 3 h 02 · 412 Mo']],
+ incidents:[[add(-9),'SMS Brevo','Retard d’envoi de 40 min (incident chez Brevo)','résolu'],[add(-23),'Site et réservations','Lenteur au premier chargement du calendrier','résolu']],
+ alerts:{down:true,sms:true,stripe:true,backup:true}};
+S.backups=[...Array(7)].map((_,i)=>[add(-i),'03:0'+(i%3+1),(412-i*2)+' Mo']);
+S.restores=[];
+S.annonces=[{id:1,t:'Nouveau : affiches et posts créés par votre IA',m:'Plus › Affiches et posts : votre IA prépare vos visuels pour Instagram et vos affiches A4.',type:'nouveaute',cible:'toutes',canaux:['bandeau','mail'],fin:add(10),at:add(-1)}];
+const ANN_T={info:['Information','#2b7bbf'],nouveaute:['Nouveauté','#7c3aed'],maintenance:['Maintenance','#b7791f'],panne:['Incident','#b42318']};
+S.funnel={visites:1240,essais:46,payants:31,resilies:4,mois:[['2026-07',4,3,0],['2026-08',6,4,1],['2026-09',9,6,0],['2026-10',8,6,1],['2026-11',11,7,1],['2026-12',8,5,1]],raisons:[['Change d’activité',2],['Trop cher pour moi',1],['Il manquait une fonction (caisse)',1]]};
+S.rgpd={demandes:[{d:add(-6),qui:'Cliente d’Instant Beauté',type:'Suppression',inst:'Instant Beauté',done:true},{d:add(-2),qui:'Paul R.',type:'Accès à ses données',inst:'Barber Club 45',done:false}],incident:null};
+const HC={ok:['Opérationnel','var(--ok)'],warn:['À surveiller','var(--warn)'],down:['En panne','var(--bad)']};
+function capacite(){const n=S.subs.filter(x=>!['resilie'].includes(x.status)).length,grow=6;
+  const M=[['Praticiens actifs',n,400,'pros'],['Base de données',Math.round(80+n*9),8000,'Mo'],['Photos et documents',Math.round(1.2*n*10)/10,100,'Go'],['Requêtes au pic (par minute)',Math.round(120+n*35),6000,'req/min'],['Connexions simultanées',Math.round(10+n*2.5),500,''],['E-mails envoyés ce mois',Math.round(n*420),20000*30,'']];
+  const worst=Math.max(...M.map(([,v,l])=>v/l)),months=Math.max(0,Math.floor((0.7*400-n)/grow));
+  const col=r=>r>=.85?'#b91c1c':r>=.7?'#b45309':'#15803d';
+  return `<h2 class="h2">Capacité du serveur</h2><p class="sub">Ce qu’utilisent vos abonnées par rapport aux limites de l’offre actuelle. Au-delà de 70 %, il est temps de passer au palier supérieur, avant que ça rame.</p>
+   <div class="banner ${worst>=.7?'warn':'ok'}">${worst>=.85?'⚠️ Passez au palier supérieur maintenant':worst>=.7?'⚠️ Prévoyez le palier supérieur ce mois-ci':`✅ Large marge. À ${grow} nouvelles abonnées par mois, le seuil de 70 % serait atteint dans ${months} mois environ.`}</div>
+   <div class="grid3">${M.map(([l,v,lim,u])=>{const r=v/lim;return `<div class="sec" style="margin:0"><b style="font-size:14px">${esc(l)}</b><div style="height:8px;border-radius:99px;background:var(--line);margin:8px 0 6px;overflow:hidden"><i style="display:block;height:100%;width:${Math.min(100,Math.max(2,Math.round(r*100)))}%;background:${col(r)}"></i></div><small style="color:var(--mute)">${v.toLocaleString('fr-FR')} ${u} sur ${lim.toLocaleString('fr-FR')} · ${Math.round(r*100)} %</small></div>`}).join('')}</div>
+   <div class="grid2" style="margin-top:12px"><div class="sec" style="margin:0"><h3>Temps de réponse</h3><dl><dt>Moyen</dt><dd>180 ms</dd><dt>95 % des pages en moins de</dt><dd>420 ms</dd><dt>Disponibilité sur 30 jours</dt><dd>99,98 %</dd></dl></div>
+    <div class="sec" style="margin:0"><h3>Sécurité</h3><dl><dt>HTTPS et en-têtes de sécurité</dt><dd>✅ actifs</dd><dt>Double authentification de l’espace éditeur</dt><dd>✅ active</dd><dt>Tentatives de connexion bloquées (7 jours)</dt><dd>14</dd><dt>Dernière analyse de vulnérabilités</dt><dd>il y a 2 jours · 0 faille</dd><dt>Données de santé</dt><dd>interdites (serveur non HDS), rappel affiché aux pros</dd></dl></div></div>
+   <p class="note">Démo : chiffres d’exemple. En ligne, ils viennent de l’hébergeur et de la base, mis à jour toutes les 5 minutes, et vous recevez une notification à 70 % puis à 85 %.</p>`}
+function veille(){const V=S.veille;
+  return `<h1>Veille fiscale</h1><p class="sub">Pour chaque métier et chaque statut : les déclarations, les dates et une notice qui explique quoi déclarer, où et dans quel cas. Claude fait la recherche chaque mois et vous propose les changements ; vous validez, et c’est envoyé aux pros concernés, avec les rappels dans leur agenda fiscal.</p>
+   <div class="acts" style="margin:0 0 12px"><button class="btn sm" data-x="vrun">Lancer une recherche maintenant</button></div>
+   <h2 class="h2">Changements proposés</h2>${V.props.map((x,i)=>`<div class="sec"><h3>${esc(x.t)}</h3><p style="margin:0 0 6px;color:var(--mute);font-size:13px">${esc(x.who)} · source : ${esc(x.src)}</p><p style="margin:0 0 8px">${esc(x.d)}</p>${x.done?`<span class="st actif">envoyé le ${fd(x.done)} à ${x.n} pros</span>`:`<div class="acts"><button class="btn sm" data-x="vpub:${i}">Publier aux pros concernés</button><button class="btn sm gh" data-x="vdel:${i}">Ignorer</button></div>`}</div>`).join('')||'<p class="note">Rien de nouveau ce mois-ci.</p>'}
+   <h2 class="h2">Couverture</h2><div class="scroll"><table class="stack"><thead><tr><th>Statut</th>${V.jobs.map(j=>`<th>${esc(j)}</th>`).join('')}</tr></thead><tbody>${V.statuts.map(st=>`<tr><td><b>${esc(st)}</b></td>${V.jobs.map(j=>{const k=V.cov[st+'|'+j]||'ok';return `<td data-l="${esc(j)}">${k==='ok'?'✅ à jour':k==='old'?'🕒 à revoir':'➕ à créer'}</td>`}).join('')}</tr>`).join('')}</tbody></table></div>
+   <h2 class="h2">Rappels envoyés aux pros</h2><div class="sec"><p style="margin:0">1 mois avant chaque échéance, puis chaque lundi jusqu’à ce que le pro coche « Je l’ai fait » ou « Pas concerné(e) ». Notification sur leur téléphone et e-mail.</p></div>
+   <p class="note">Démo. En ligne, la recherche passe par votre connecteur Kroma : Claude consulte les sites officiels (impots.gouv, URSSAF, service-public), puis prépare les notices et les dates.</p>`}
+function maCompta(){const M=S.mc,y=M.yr,inv=invoicesAll().filter(f=>f.date.startsWith(y)&&f.tot>0),ca=inv.reduce((a,f)=>a+f.tot,0);
+  const stripe=inv.reduce((a,f)=>a+PAY_FEE(f.tot),0),brevo=inv.filter(f=>f.smsN).reduce((a,f)=>a+f.smsN*S.conn.brevo.cost*1.2,0);
+  const ch=[['Frais Stripe (automatique)',stripe],['SMS Brevo (automatique)',brevo],...M.charges.map(c=>[c.l,c.m])],tch=ch.reduce((a,[,m])=>a+m,0);
+  const q=[1,2,3,4].map(t=>{const ms=[0,1,2].map(i=>`${y}-${pad((t-1)*3+i+1)}`);return [t,inv.filter(f=>ms.includes(f.date.slice(0,7))).reduce((a,f)=>a+f.tot,0)]});
+  const due=[[`${y}-04-30`,'URSSAF : chiffre d’affaires du 1er trimestre',q[0][1]],[`${y}-07-31`,'URSSAF : 2e trimestre',q[1][1]],[`${y}-10-31`,'URSSAF : 3e trimestre',q[2][1]],[`${+y+1}-01-31`,'URSSAF : 4e trimestre',q[3][1]],[`${+y+1}-05-28`,`Déclaration de revenus : chiffre d’affaires ${y} en micro-BIC prestations de services (2042-C-PRO)`,ca]];
+  const micro=M.reg==='micro',taux=+M.taux||0;
+  return `<h1>Ma compta Kroma</h1><p class="sub">La compta de ton activité d’éditeur, à part de ta compta de kiné : les abonnements et options encaissés, tes frais, et ce qu’il faut déclarer.</p>
+   <div class="sec"><div class="row"><div><label for="mc-y">Année</label><select id="mc-y">${[+key(today).slice(0,4)-1,+key(today).slice(0,4)].map(v=>`<option ${String(v)===y?'selected':''}>${v}</option>`).join('')}</select></div><div><label for="mc-r">Régime</label><select id="mc-r"><option value="micro" ${micro?'selected':''}>Micro-entreprise (micro-BIC, prestations de services)</option><option value="reel" ${micro?'':'selected'}>Réel simplifié (BIC)</option></select></div></div></div>
+   <div class="kpis"><div class="kpi"><span>Chiffre d’affaires ${y}</span><b>${eur(ca)}</b><small>${inv.length} factures d’abonnés</small></div><div class="kpi"><span>Frais de l’année</span><b>${eur(tch)}</b><small>${micro?'pour information en micro':'déductibles au réel'}</small></div><div class="kpi"><span>${micro?'Base imposable (CA − 50 %)':'Résultat'}</span><b>${eur(micro?ca*0.5:ca-tch)}</b><small>${micro?'abattement forfaitaire micro-BIC services':'recettes − frais'}</small></div>${micro?`<div class="kpi"><span>Cotisations URSSAF estimées</span><b>${taux?eur(ca*taux/100):'—'}</b><small>${taux?`${String(taux).replace('.',',')} % du CA`:'indique le taux de l’année ci-dessous'}</small></div>`:''}</div>
+   <div class="grid2" style="margin-top:12px"><div class="sec" style="margin:0"><h3>Mes frais</h3><ul class="log">${ch.map(([l,m],i)=>`<li><span>${eur(m)}</span><span style="flex:1">${esc(l)}</span>${i>1?`<button class="x" data-x="mcdel:${i-2}" aria-label="Supprimer ${esc(l)}">✕</button>`:''}</li>`).join('')}</ul>
+     <div class="row" style="margin-top:8px"><div><label for="mc-l">Nouveau frais</label><input id="mc-l" type="text" placeholder="Ex. nom de domaine, assurance RC pro"></div><div><label for="mc-m">Montant de l’année (€)</label><input id="mc-m" type="number" min="0" step="0.01"></div></div><div class="acts"><button class="btn sm" data-x="mcadd">Ajouter</button></div></div>
+    <div class="sec" style="margin:0"><h3>À déclarer</h3><ul class="log">${due.map(([d,l,m])=>`<li><span>${fd(d)}</span><span style="flex:1">${esc(l)}<br><b>${eur(m)}</b></span></li>`).join('')}</ul>
+     ${micro?`<label for="mc-t">Taux de cotisations URSSAF de l’année (%)</label><input id="mc-t" type="number" min="0" max="40" step="0.1" value="${esc(M.taux)}" placeholder="voir autoentrepreneur.urssaf.fr">`:''}
+     <div class="acts"><button class="btn sm" data-x="mccsv">⤓ Livre des recettes ${y} (CSV)</button></div></div></div>
+   <p class="note">Repères à faire confirmer par ton comptable ou ton AGA : un abonnement à un logiciel en ligne est une activité commerciale (BIC), distincte de ta kiné (BNC) ; chaque activité a sa propre compta et sa propre déclaration. En franchise de TVA, tes factures portent « TVA non applicable, art. 293 B du CGI ». Les montants viennent des factures d’abonnés (exemple pour l’instant).</p>`}
+function bandeauV(){const O=S.ouv;if(!O.loaded){ouvInit();return `<h1>Ouverture et bandeau</h1><p class="sub">Chargement des réglages…</p>`}
+  if(!O.hub)return `<h1>Ouverture et bandeau</h1><p class="sub">Ces réglages s’enregistrent dans la page de vente. Ouvre la console depuis la page de vente (lien « Console » en bas de page) pour les modifier.</p><div class="acts"><a class="btn sm" href="https://claude.ai/artifact/3jZ9Rmxh7Koo1Hk1TdtMAy" target="_blank" rel="noopener">Ouvrir la page de vente</a></div>`;
+  const used=c=>O.signups.find(x=>String(x.code||'').toUpperCase()===String(c).toUpperCase());
+  return `<h1>Ouverture et bandeau</h1><p class="sub">Qui peut créer un compte pro, les codes d’invitation pour tes testeurs, et le bandeau en haut de la page de vente et de l’inscription. Tout s’applique dès que tu touches « Enregistrer ».</p>
+  <div class="sec"><h3>Création des comptes pro</h3><label style="display:flex;gap:10px;align-items:center;font-weight:600"><input type="checkbox" id="ov-open" ${O.signup?'checked':''}> Autoriser la création de comptes pro par tout le monde</label>
+   <p class="note">${O.signup?'Ouvert : tout le monde peut s’inscrire depuis la page de vente.':'Fermé : seuls les codes d’invitation ci-dessous permettent de créer un compte (et toi, pour tester).'}</p></div>
+  <div class="sec"><h3>Codes d’invitation</h3><p class="note" style="margin-top:0">Chaque code sert une seule fois. Envoie à ton testeur le lien de la page de vente, bouton « Créer mon compte », avec son code.</p>
+   ${O.codes.length?`<div class="scroll"><table class="stack"><thead><tr><th>Pour</th><th>Code</th><th>État</th><th></th></tr></thead><tbody>${O.codes.map((c,i)=>{const u=used(c.code);return `<tr><td data-l="Pour"><input id="ov-cl${i}" data-ovcl="${i}" value="${esc(c.label||'')}" placeholder="Prénom du testeur"></td><td data-l="Code"><b>${esc(c.code)}</b></td><td data-l="État">${u?`Utilisé par ${esc(u.nom||u.mail||'')} le ${esc(u.date||'')}`:'Libre'}</td><td><button class="btn sm ghost" data-ovdel="${i}">Supprimer</button></td></tr>`}).join('')}</tbody></table></div>`:'<p class="note">Aucun code pour l’instant.</p>'}
+   <div class="acts"><button class="btn sm" data-ovadd>+ Nouveau code</button></div></div>
+  <div class="sec"><h3>Bandeau du site</h3><p class="note" style="margin-top:0">Plusieurs messages cochés défilent l’un après l’autre. Décoche pour masquer sans supprimer.</p>
+   ${O.msgs.map((m,i)=>`<div class="row" style="align-items:center;margin-bottom:8px"><input type="checkbox" data-ovon="${i}" ${m.on?'checked':''} aria-label="Afficher ce message" style="width:22px;height:22px;flex:none"><input id="ov-m${i}" data-ovm="${i}" maxlength="140" value="${esc(m.text)}" placeholder="Ex. Lancement le 1er mars 2027" style="flex:1"><button class="btn sm ghost" data-ovmdel="${i}">Supprimer</button></div>`).join('')||'<p class="note">Aucun message : le bandeau est masqué.</p>'}
+   <div class="acts"><button class="btn sm ghost" data-ovmadd>+ Ajouter un message</button></div></div>
+  ${O.signups.length?`<div class="sec"><h3>Comptes créés depuis la page d’inscription</h3><div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Établissement</th><th>Pro</th><th>Code</th></tr></thead><tbody>${O.signups.map(x=>`<tr><td data-l="Date">${esc(x.date||'')}</td><td data-l="Établissement">${esc(x.nom||'')}${x.test?' <small>(test)</small>':''}</td><td data-l="Pro">${esc([x.fn,x.ln].filter(Boolean).join(' '))}<br><small>${esc(x.mail||'')}</small></td><td data-l="Code">${esc(x.code||'—')}</td></tr>`).join('')}</tbody></table></div></div>`:''}
+  <div class="acts"><button class="btn" data-ovsave>Enregistrer</button></div><p class="note" id="ov-msg">${esc(O.msg||'')}</p>`}
+async function ouvInit(){const O=S.ouv;if(O.loading)return;O.loading=true;
+  try{const r=await fetch('settings.json',{cache:'no-store'});if(r.ok){const j=await r.json();O.signup=!!j.signup;O.codes=Array.isArray(j.codes)?j.codes:[];O.hub=true}}catch{}
+  try{const r=await fetch('banner.json',{cache:'no-store'});if(r.ok){const j=await r.json();O.msgs=Array.isArray(j.msgs)?j.msgs:[];O.hub=O.hub||true}}catch{}
+  try{const ih=await fetch('inscription.html',{method:'HEAD',cache:'no-store'});O.hub=O.hub&&ih.ok}catch{O.hub=false}
+  try{O.art=await window.claude?.use?.('artifact')}catch{}
+  if(S.db){try{const sn=await S.db.collection('signups').get();O.signups=sn.docs.map(d=>d.data()).sort((a,b)=>(b.at||0)-(a.at||0))}catch{}}
+  O.loaded=true;O.loading=false;render()}
+const ovCode=()=>{const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let c='KROMA-';const r=crypto.getRandomValues(new Uint8Array(6));r.forEach(x=>c+=a[x%a.length]);return c};
+document.addEventListener('input',e=>{const t=e.target,O=S.ouv;if(t.dataset.ovcl!=null)O.codes[+t.dataset.ovcl].label=t.value;else if(t.dataset.ovm!=null)O.msgs[+t.dataset.ovm].text=t.value;else if(t.dataset.ovon!=null)O.msgs[+t.dataset.ovon].on=t.checked;else if(t.id==='ov-open'){O.signup=t.checked;render()}});
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-ovadd],[data-ovdel],[data-ovmadd],[data-ovmdel],[data-ovsave]');if(!b)return;const O=S.ouv;
+  if(b.dataset.ovadd!=null)O.codes.push({code:ovCode(),label:'',on:true});else if(b.dataset.ovdel!=null)O.codes.splice(+b.dataset.ovdel,1);
+  else if(b.dataset.ovmadd!=null)O.msgs.push({text:'',on:true});else if(b.dataset.ovmdel!=null)O.msgs.splice(+b.dataset.ovmdel,1);
+  else if(b.dataset.ovsave!=null){if(!O.art){O.msg='Enregistrement impossible ici : ouvre la console depuis la page de vente, avec ton compte.';return render()}
+    O.msg='Enregistrement…';render();const set={signup:!!O.signup,codes:O.codes.map(c=>({code:c.code,label:(c.label||'').trim().slice(0,60),on:c.on!==false}))},ban={msgs:O.msgs.map(m=>({text:String(m.text||'').trim().slice(0,140),on:!!m.on})).filter(m=>m.text)};
+    try{await O.art.publish({'settings.json':{content:JSON.stringify(set),contentType:'application/json'},'banner.json':{content:JSON.stringify(ban),contentType:'application/json'}});O.msg='Enregistré : c’est visible tout de suite sur la page de vente et l’inscription.'}
+    catch(x){O.msg=x&&x.code==='conflict'?'Une autre modification vient d’être enregistrée : la page se recharge, recommence.':x&&(x.code==='not_writer'||x.code==='not_granted')?'Seul le propriétaire peut enregistrer ces réglages.':'Enregistrement impossible pour le moment.'}}
+  render()});
+function sante(){const H=S.health,bad=H.checks.filter(c=>c[1]!=='ok').length;
+  return `<h1>État du service</h1><p class="sub">Tout ce qui doit tourner pour vos abonnées, vérifié toutes les 5 minutes. En cas de problème, vous recevez une notification sur votre iPhone.</p>
+   <div class="banner ${bad?'warn':'ok'}">${bad?`⚠️ ${bad} point à surveiller`:'✅ Tout fonctionne'}</div>
+   <div class="grid3">${H.checks.map(([n,st,d])=>`<div class="hc" style="--c:${HC[st][1]}"><span class="dot"></span><b>${esc(n)}</b><small>${HC[st][0]} · ${esc(d)}</small></div>`).join('')}</div>
+   <div class="grid2" style="margin-top:12px"><div class="sec" style="margin:0"><h3>M’alerter sur mon iPhone si…</h3>${[['down','le site ou les réservations ne répondent plus'],['sms','plus de 5 % des SMS échouent, ou le solde Brevo est bas'],['stripe','Stripe n’envoie plus les paiements depuis 1 heure'],['backup','la sauvegarde de la nuit a échoué']].map(([k,l])=>`<label style="display:flex;gap:10px;align-items:center;color:var(--ink);font-size:14px"><input type="checkbox" data-al="${k}" ${H.alerts[k]?'checked':''}> ${l}</label>`).join('')}</div>
+   <div class="sec" style="margin:0"><h3>Incidents récents</h3><ul class="log">${H.incidents.map(([d,s,t,st])=>`<li><span>${fd(d)}</span><span style="flex:1;white-space:normal"><b>${esc(s)}</b> · ${esc(t)}</span><span class="st actif">${st}</span></li>`).join('')}</ul></div></div>
+   ${capacite()}
+   <h2 class="h2">Sauvegardes</h2><p class="sub">Une copie complète de la base chaque nuit à 3 h, gardée 30 jours, en Europe. Vous pouvez remettre un institut tel qu’il était un jour donné, sans toucher aux autres.</p>
+   <div class="grid2"><div class="sec" style="margin:0"><h3>7 dernières nuits</h3><ul class="log">${S.backups.map(([d,h,sz])=>`<li><span>${fd(d)} · ${h}</span><span style="flex:1">${sz}</span><span class="st actif">ok</span></li>`).join('')}</ul></div>
+   <div class="sec" style="margin:0"><h3>Restaurer un institut</h3><p class="note" style="margin:0 0 6px">Par exemple quand une abonnée a supprimé ses prestations ou ses clients par erreur. Ses données d’aujourd’hui sont gardées à part avant la restauration.</p>
+     <label for="rs-i">Institut</label><select id="rs-i">${S.subs.map(s=>`<option value="${s.id}">${esc(s.n)}</option>`).join('')}</select>
+     <label for="rs-d">Tel qu’il était le</label><select id="rs-d">${S.backups.map(([d])=>`<option value="${d}">${fd(d)}</option>`).join('')}</select>
+     <div class="acts"><button class="btn sm" data-x="restore">${S.confirmRs?'Confirmer la restauration':'Restaurer'}</button></div>
+     ${S.restores.length?`<ul class="log" style="margin-top:10px">${S.restores.map(r=>`<li><span>${fd(r[0])}</span>${esc(r[1])}</li>`).join('')}</ul>`:''}</div></div>
+   <p class="note">Exemple. En ligne : surveillance Google Cloud Monitoring, sauvegarde Firestore planifiée vers Cloud Storage (région Paris).</p>`}
+function annonces(){const A=S.annonces;
+  return `<h1>Annonces</h1><p class="sub">Un message à toutes vos abonnées, ou à une partie : bandeau en haut de leur espace pro, et e-mail si besoin. Pour une panne, une maintenance ou une nouveauté.</p>
+   <div class="grid2"><form class="sec" style="margin:0" id="annf"><h3>Nouvelle annonce</h3>
+     <div class="row"><div><label for="an-ty">Type</label><select id="an-ty">${Object.entries(ANN_T).map(([k,[l]])=>`<option value="${k}">${l}</option>`).join('')}</select></div><div><label for="an-c">Pour</label><select id="an-c"><option value="toutes">Toutes les abonnées</option><option value="complet">Formule Complet</option><option value="essentiel">Formule Essentiel</option><option value="essai">En essai gratuit</option><option value="sms">Avec l’option SMS</option></select></div></div>
+     <label for="an-t">Titre</label><input id="an-t" type="text" maxlength="80" placeholder="Ex. Maintenance dimanche de 7 h à 8 h">
+     <label for="an-m">Message</label><textarea id="an-m" rows="3" maxlength="400"></textarea>
+     <div class="row"><div><label for="an-f">Afficher jusqu’au</label><input id="an-f" type="date" value="${add(7)}"></div><div><label>Envoyer aussi</label><label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="an-mail"> par e-mail</label></div></div>
+     <div class="acts"><button class="btn sm">Publier</button></div></form>
+   <div class="sec" style="margin:0"><h3>En cours et passées</h3>${A.length?A.map(a=>`<div class="ann" style="--c:${ANN_T[a.type][1]}"><div class="h"><span class="tag">${ANN_T[a.type][0]}</span><small>${fd(a.at)} → ${fd(a.fin)}${a.canaux.includes('mail')?' · e-mail':''} · ${esc(a.cible)}</small></div><b>${esc(a.t)}</b><p>${esc(a.m)}</p><button class="btn sm gh" data-x="unann:${a.id}">${a.fin<key(today)?'Supprimer':'Retirer'}</button></div>`).join(''):'<p class="note">Aucune annonce.</p>'}</div></div>`}
+function suivi(){const F=S.funnel,conv=Math.round(F.payants/F.essais*100),ch=Math.round(F.resilies/F.payants*100),mx=Math.max(...F.mois.map(m=>m[1]));
+  const trial=S.subs.filter(s=>s.status==='essai');
+  return `<h1>Suivi des inscriptions</h1><p class="sub">Combien de visiteuses deviennent abonnées, et combien partent. C’est ce qui dit si le prix et la page de vente marchent.</p>
+   <div class="funnel">${[['Visites de la page de vente',F.visites,'#06b6d4'],['Essais commencés',F.essais,'#4f46e5'],['Devenues payantes',F.payants,'#a855f7'],['Parties',F.resilies,'#ec4899']].map(([l,v,c],i)=>`<div class="fs" style="--c:${c}"><b>${v.toLocaleString('fr-FR')}</b><span>${l}</span>${i===1?`<small>${(F.essais/F.visites*100).toFixed(1).replace('.',',')} % des visites</small>`:i===2?`<small>${conv} % des essais</small>`:i===3?`<small>${ch} % des payantes</small>`:''}</div>`).join('')}</div>
+   <div class="grid2" style="margin-top:12px"><div class="sec" style="margin:0"><h3>Par mois</h3><div class="bars">${F.mois.map(([m,e,p,r])=>`<div class="bc"><div class="bw"><i style="height:${e/mx*100}%;background:#4f46e5" title="${e} essais"></i><i style="height:${p/mx*100}%;background:#a855f7" title="${p} payantes"></i><i style="height:${r/mx*100}%;background:#ec4899" title="${r} départs"></i></div><span>${mLab(m)}</span></div>`).join('')}</div>
+     <div class="lg"><span><em style="background:#4f46e5"></em>Essais</span><span><em style="background:#a855f7"></em>Devenues payantes</span><span><em style="background:#ec4899"></em>Départs</span></div></div>
+   <div class="sec" style="margin:0"><h3>Pourquoi elles partent</h3><ul class="log">${F.raisons.map(([r,n])=>`<li><span>${n}×</span>${esc(r)}</li>`).join('')}</ul><p class="note" style="margin-top:8px">La raison est demandée à chaque résiliation.</p></div></div>
+   <div class="sec"><h3>Essais à accompagner</h3>${trial.length?trial.map(s=>`<div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;padding:6px 0"><span><b>${esc(s.n)}</b> · fin d’essai le ${fd(s.trialEnd)}<br><small style="color:var(--mute)">Pas encore de prestation ni de rendez-vous en ligne</small></span><a class="btn sm gh" style="text-decoration:none" href="mailto:${esc(s.mail)}?subject=${encodeURIComponent('Votre essai Kroma')}">Proposer mon aide</a></div>`).join(''):'<p class="note" style="margin:0">Aucun essai en cours.</p>'}</div>
+   <p class="note">Chiffres d’exemple, sauf les essais en cours. En ligne : visites comptées sans cookie, inscriptions et résiliations venues de Stripe.</p>`}
+function rgpd(){const R=S.rgpd,late=d=>{const x=new Date(d);x.setMonth(x.getMonth()+1);return key(x)};
+  const inc=R.incident,left=inc?Math.max(0,72-Math.floor((Date.now()-inc)/36e5)):0;
+  return `<h1>RGPD</h1><p class="sub">Les demandes des personnes (accès, suppression…), le registre des traitements et la marche à suivre en cas de fuite de données.</p>
+   <div class="sec"><h3>Demandes des personnes</h3><p class="note" style="margin:0 0 8px">Délai légal de réponse : 1 mois. Pour les client(e)s d’une abonnée, c’est l’abonnée qui répond ; vous l’aidez.</p>
+    <div class="scroll"><table class="stack"><thead><tr><th>Reçue le</th><th>Personne</th><th>Demande</th><th>Institut</th><th>Répondre avant</th><th></th></tr></thead><tbody>${R.demandes.map((x,i)=>`<tr style="cursor:default"><td>${fd(x.d)}</td><td data-l="Personne">${esc(x.qui)}</td><td data-l="Demande">${esc(x.type)}</td><td data-l="Institut">${esc(x.inst)}</td><td data-l="Avant">${x.done?'<span class="st actif">traitée</span>':`<span class="st ${late(x.d)<add(7)?'impaye':'essai'}">${fd(late(x.d))}</span>`}</td><td><button class="btn sm gh" data-x="rgdone:${i}">${x.done?'Rouvrir':'Traitée'}</button></td></tr>`).join('')}</tbody></table></div>
+    <form id="rgf" class="row" style="margin-top:10px;align-items:end"><div><label for="rg-q">Personne</label><input id="rg-q" type="text" placeholder="Nom ou e-mail"></div><div><label for="rg-t">Demande</label><select id="rg-t"><option>Accès à ses données</option><option>Suppression</option><option>Rectification</option><option>Opposition</option><option>Portabilité</option></select></div><div><label for="rg-i">Institut concerné</label><select id="rg-i"><option>Kroma (vous)</option>${S.subs.map(s=>`<option>${esc(s.n)}</option>`).join('')}</select></div><div><button class="btn sm">Ajouter</button></div></form></div>
+   <div class="grid2"><div class="sec" style="margin:0"><h3>Registre des traitements</h3><ul class="log">${[['Comptes des pros et abonnements','vous êtes responsable'],['Facturation et paiements (Stripe)','vous êtes responsable'],['Support et messagerie','vous êtes responsable'],['Clients, rendez-vous et compta des pros','vous êtes sous-traitant'],['SMS et e-mails (Brevo)','sous-traitant ultérieur']].map(([t,r])=>`<li><span style="flex:1;color:var(--ink);white-space:normal">${t}</span><small>${r}</small></li>`).join('')}</ul>
+     <div class="acts"><a class="btn sm gh" style="text-decoration:none" href="https://www.cnil.fr/fr/RGDP-le-registre-des-activites-de-traitement" target="_blank" rel="noopener">Modèle de registre de la CNIL</a></div></div>
+   <div class="sec" style="margin:0;border-color:var(--bad)"><h3>En cas de fuite de données</h3><ol style="margin:0;padding-left:20px;font-size:14px;line-height:1.6"><li>Couper l’accès en cause (clé, compte, connecteur).</li><li>Noter ce qui s’est passé, quand, quelles données, combien de personnes.</li><li><b>Déclarer à la CNIL sous 72 heures</b> si un risque existe pour les personnes.</li><li>Prévenir les abonnées concernées (Annonces) ; elles préviennent leurs client(e)s si le risque est élevé.</li><li>Garder la trace ici, même sans déclaration.</li></ol>
+     ${inc?`<p style="margin:10px 0 0"><span class="st impaye">Incident ouvert · ${left} h restantes pour déclarer</span></p>`:''}
+     <div class="acts"><button class="btn sm bad" data-x="incident">${inc?'Clore l’incident':'Ouvrir un incident'}</button><a class="btn sm gh" style="text-decoration:none" href="https://notifications.cnil.fr/notifications/index" target="_blank" rel="noopener">Déclarer à la CNIL</a></div></div></div>`}
+// Thèmes de la console, comme pour les pros (gardé sur cet appareil)
+const CTHEMES=[['kroma','Kroma','#4f46e5',['#06b6d4','#4f46e5','#a855f7','#ec4899']],['prune','Prune et or','#6e2a62',['#6e2a62','#b48a4f','#c0587a','#3f7d5c']],['rose','Rose poudré','#c0587a',['#c0587a','#e7a1b6','#c99a6b','#8a4d6a']],['ciel','Bleu ciel','#2b7bbf',['#4aa8de','#2b7bbf','#5cc8c0','#7d68c4']],['sauge','Vert sauge','#4f7a5a',['#8fb59a','#4f7a5a','#a8955d','#c0603a']],['ardoise','Ardoise','#2f3e4e',['#5b7083','#2f3e4e','#b08d57','#8a7a6a']],['barbier','Noir et cuivre','#c8834a',['#e0a46e','#c8834a','#8a5a33','#d9b48f'],'sombre'],['terracotta','Terracotta','#c0603a',['#e2a35b','#c0603a','#8f4a2f','#d48b78']],['lavande','Lavande','#7d68c4',['#b39ddb','#7d68c4','#e7a1d0','#6aa6d8']],['corail','Corail','#e5533d',['#f2a03f','#e5533d','#ec4899','#7c3aed']],['marine','Bleu marine','#1f3a6e',['#3b82f6','#1f3a6e','#c8a24a','#06b6d4']],['emeraude','Émeraude','#0f7a57',['#34d399','#0f7a57','#c9a227','#0ea5e9']]];
+function setTheme(id,mode){const t=CTHEMES.find(x=>x[0]===id)||CTHEMES[0],r=document.documentElement.style;S.theme=t[0];S.mode=mode||t[4]||'auto';
+  const dark=S.mode==='sombre'||(S.mode==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches),lift=c=>dark?`color-mix(in srgb,${c} 62%,#fff)`:c;
+  r.setProperty('--acc',lift(t[2]));t[3].forEach((c,i)=>r.setProperty(`--c${i+1}`,lift(c)));
+  if(S.mode==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.dataset.theme=S.mode==='sombre'?'dark':'light';
+  try{localStorage.setItem('kroma-console-theme',JSON.stringify([S.theme,S.mode]))}catch{}}
+try{const v=JSON.parse(localStorage.getItem('kroma-console-theme')||'null');setTheme(v?.[0]||'kroma',v?.[1])}catch{setTheme('kroma')}
+const themePicker=()=>`<div class="sec" id="theme"><h3>Thème de la console</h3><div class="themes">${CTHEMES.map(([k,n,a,c])=>`<button type="button" data-x="theme:${k}" aria-pressed="${S.theme===k}"><span class="sw">${c.map(x=>`<i style="background:${x}"></i>`).join('')}</span>${n}</button>`).join('')}</div>
+  <div class="chips" style="margin-top:10px">${[['auto','Automatique'],['clair','Clair'],['sombre','Sombre']].map(([k,l])=>`<button class="chip" data-x="mode:${k}" aria-pressed="${S.mode===k}">${l}</button>`).join('')}</div><p class="note">Le même choix de couleurs que vos abonnées. Il est gardé sur cet appareil.</p></div>`;
+function render(){
+  nav();
+  const v=S.view;$('#main').innerHTML=(v==='abonnes'?abonnes():v==='messages'?messages():v==='support'?support():v==='codes'?codes():v==='revenus'?revenus():v==='factures'?factures():v==='baremes'?baremes():v==='connexions'?connexions():v==='profil'?profil():v==='sante'?sante():v==='annonces'?annonces():v==='mails'?mailsV():v==='veille'?veille():v==='bandeau'?bandeauV():v==='macompta'?maCompta():v==='suivi'?suivi():v==='rgpd'?rgpd():tarifs())+(S.open?panel(S.subs.find(s=>s.id===S.open)):'')+(S.toast?`<div class="toast" role="status">${esc(S.toast)}</div>`:'');
+}
+document.addEventListener('click',e=>{
+  if(e.target.closest('[data-notif]')){if(!('Notification' in window)){$('#nstate').textContent=notifState();return}Notification.requestPermission().then(()=>{$('#nstate').textContent=notifState();if(Notification.permission==='granted'){try{new Notification('Kroma Éditeur',{body:'Les notifications sont activées.'})}catch{}}}).catch(()=>{$('#nstate').textContent='Activation impossible ici : elle fonctionnera une fois la console en ligne et installée.'});return}
+  const th=e.target.closest('[data-thr]');if(th){S.thr=+th.dataset.thr||null;return render()}
+  const b=e.target.closest('[data-v],[data-f],tr[data-id],[data-close],[data-a],[data-done],[data-code]');
+  if(e.target.id==='ov'){S.open=null;return render()}
+  if(!b)return;const d=b.dataset;
+  if(d.v){S.view=d.v;S.open=null;S.thr=null}else if(d.f){S.filter=d.f}else if(d.id){S.open=+d.id;S.confirm=false}else if('close' in d){S.open=null}
+  else if(d.done){if(d.live){const m=(S.live||[]).find(x=>x.id===d.done);if(m&&S.db)S.db.doc('messages/'+m.id).update({done:!m.done}).catch(()=>toast('Modification impossible'));return}const m=S.msgs.find(x=>String(x.id)===d.done);m.done=!m.done}
+  else if(d.code){const c=S.codes[+d.code];c.active=!c.active}
+  else if(d.a==='savetarifs'){Object.keys(PLANS).forEach(k=>{const v=+$('#t-'+k).value;if(v>=0)PLANS[k].p=v});const lv=$('#t-launch');if(lv&&+lv.value>=0)PLANS.complet.launch=+lv.value;const lm=$('#t-lmax');if(lm&&+lm.value>=0)PLANS.complet.launchMax=Math.round(+lm.value);return toast('Tarifs enregistrés')}
+  else if(d.a){const s=S.subs.find(x=>x.id===S.open);if(s)act(s,d.a);return render()}
+  render();
+});
+document.addEventListener('change',e=>{if(e.target.id==='p-sante'){const s=S.subs.find(x=>x.id===S.open);if(s){s.sante=e.target.checked;render();toast(s.sante?`${s.n} : mode santé activé`:`${s.n} : mode santé désactivé`)}return}if(e.target.id==='p-free'){const s=S.subs.find(x=>x.id===S.open);if(s){s.free=e.target.checked;render();toast(s.free?`${s.n} : compte offert, plus aucun prélèvement`:`${s.n} : compte de nouveau payant`)}return}if(e.target.dataset.al){S.health.alerts[e.target.dataset.al]=e.target.checked;return toast(e.target.checked?'Alerte activée':'Alerte coupée')}if(e.target.id==='sa-on'){S.supportAI.on=e.target.checked;toast(S.supportAI.on?'Claude répond aux messages':'Vous répondez vous-même');return}if(e.target.id==='p-plan'){const s=S.subs.find(x=>x.id===S.open);const np=e.target.value;if(np!==s.plan){log(s,`Formule changée : ${PLANS[s.plan].n} → ${PLANS[np].n}`);s.plan=np;toast(`Formule ${PLANS[np].n} appliquée au prochain prélèvement`)}}});
+document.addEventListener('input',e=>{if(e.target.id==='sa-r'){S.supportAI.regles=e.target.value;return}if(e.target.id==='q'){S.q=e.target.value;render();const q=$('#q');q.focus();q.setSelectionRange(q.value.length,q.value.length)}});
+document.addEventListener('submit',e=>{if(e.target.id==='annf'){e.preventDefault();const t=$('#an-t').value.trim(),m=$('#an-m').value.trim();if(!t||!m)return toast('Écrivez un titre et un message');S.annonces.unshift({id:Date.now(),t,m,type:$('#an-ty').value,cible:$('#an-c').selectedOptions[0].textContent,canaux:['bandeau',...($('#an-mail').checked?['mail']:[])],fin:$('#an-f').value||add(7),at:key(today)});return toast($('#an-mail')?.checked?'Annonce publiée et envoyée par e-mail':'Annonce publiée dans les espaces pro')}
+  if(e.target.id==='rgf'){e.preventDefault();const q=$('#rg-q').value.trim();if(!q)return toast('Indiquez la personne');S.rgpd.demandes.unshift({d:key(today),qui:q,type:$('#rg-t').value,inst:$('#rg-i').value,done:false});return toast('Demande ajoutée : réponse sous 1 mois')}});
+document.addEventListener('submit',e=>{if(e.target.id!=='newcode')return;e.preventDefault();const c=$('#c-c').value.trim().toUpperCase(),v=+$('#c-v').value,t=$('#c-t').value;if(!c||!(v>0))return toast('Indiquez un code et une valeur');S.codes.unshift({c,d:(t==='pct'?`−${v} %`:`${v} mois offert${v>1?'s':''}`)+` pendant ${$('#c-m').value}`,used:0,active:true});toast(`Code ${c} créé`)});
+document.addEventListener('submit',e=>{if(e.target.id!=='reply')return;e.preventDefault();const v=$('#r-t').value.trim();if(!v)return;const t=S.threads.find(x=>x.id===S.thr);const d=new Date(),p=n=>String(n).padStart(2,'0');t.msgs.push({from:'me',at:`${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`,txt:v});toast('Réponse envoyée : l’abonnée est notifiée')});
+// Icône pour l'écran d'accueil (générée) et manifeste d'installation
+try{const c=document.createElement('canvas');c.width=c.height=180;const x=c.getContext('2d');x.fillStyle='#12141f';x.fillRect(0,0,180,180);x.translate(26,40);x.scale(2,2);x.lineJoin='round';x.lineWidth=1;x.strokeStyle='#12141f';[[[2,20,14,4,17,20],'#06b6d4'],[[14,4,26,4,17,20],'#3b82f6'],[[17,20,26,4,32,20],'#4f46e5'],[[26,4,38,4,32,20],'#7c3aed'],[[32,20,38,4,47,20],'#a855f7'],[[38,4,50,4,47,20],'#ec4899'],[[47,20,50,4,62,20],'#f97316'],[[2,20,17,20,32,54],'#0891b2'],[[17,20,32,20,32,54],'#4338ca'],[[32,20,47,20,32,54],'#9333ea'],[[47,20,62,20,32,54],'#db2777']].forEach(([q,f])=>{x.beginPath();x.moveTo(q[0],q[1]);x.lineTo(q[2],q[3]);x.lineTo(q[4],q[5]);x.closePath();x.fillStyle=f;x.fill();x.stroke();});const u=c.toDataURL('image/png');document.getElementById('ati').href=u;
+ const m={name:'Kroma Éditeur',short_name:'Kroma Éditeur',display:'standalone',start_url:location.href,background_color:'#ffffff',theme_color:'#0f7c86',icons:[{src:u,sizes:'180x180',type:'image/png'}]};const l=document.createElement('link');l.rel='manifest';l.href=URL.createObjectURL(new Blob([JSON.stringify(m)],{type:'application/manifest+json'}));document.head.appendChild(l)}catch{}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.open){S.open=null;render()}});
+
+// Accès éditeur protégé : connexion avant d'afficher la console
+S.locked=true;
+const gate=()=>`<div class="gate"><form id="login"><div class="logo" style="margin-bottom:10px"><svg viewBox="0 0 64 56" aria-hidden="true" style="width:28px;height:25px;display:block;flex:none"><g stroke="var(--bg)" stroke-width="1.2" stroke-linejoin="round"><path d="M2 20L14 4L17 20Z" fill="#06b6d4"/><path d="M14 4L26 4L17 20Z" fill="#3b82f6"/><path d="M17 20L26 4L32 20Z" fill="#4f46e5"/><path d="M26 4L38 4L32 20Z" fill="#7c3aed"/><path d="M32 20L38 4L47 20Z" fill="#a855f7"/><path d="M38 4L50 4L47 20Z" fill="#ec4899"/><path d="M47 20L50 4L62 20Z" fill="#f97316"/><path d="M2 20L17 20L32 54Z" fill="#0891b2"/><path d="M17 20L32 20L32 54Z" fill="#4338ca"/><path d="M32 20L47 20L32 54Z" fill="#9333ea"/><path d="M47 20L62 20L32 54Z" fill="#db2777"/></g></svg>Kroma <small>Espace éditeur</small></div><h1>Connexion</h1><p class="sub" style="margin:0 0 6px">Réservé à l'éditeur de Kroma.</p>
+  <label for="l-mail">E-mail</label><input id="l-mail" type="email" autocomplete="username" required><label for="l-pw">Mot de passe</label><input id="l-pw" type="password" autocomplete="current-password" required>
+  <div class="err" id="l-err"></div><p class="lvo" hidden style="margin:6px 0 10px;font-size:13px"><a href="#" id="l-reset">Mot de passe oublié</a> · <a href="#" id="l-new">Créer le compte administrateur</a></p><button class="btn">Se connecter</button></form></div>`;
+const _render=render;render=function(){if(S.locked){$('#nav').innerHTML='';$('#main').innerHTML=gate();return}_render()};
+document.addEventListener('submit',async e=>{if(e.target.id!=='login')return;e.preventDefault();e.stopImmediatePropagation();
+  let ok=false;try{const u=await window.claude?.use?.('user');ok=!!(u&&(await u.canEdit()))}catch{}
+  if(!ok){$('#l-err').textContent='Identifiants incorrects ou accès non autorisé.';return}
+  S.locked=false;render();},true);
+render();
+// Questions reçues depuis la page de vente (base partagée de l'artefact)
+(async()=>{let db=null;try{db=await window.claude?.use?.('db')}catch{}if(!db)return;S.db=db;S.dbState='Chargement des questions reçues…';render();
+  const tm=setTimeout(()=>{S.dbState='Les questions reçues ne sont pas joignables pour le moment.';render()},10000);
+  db.collection('messages').orderBy('at','desc').onSnapshot(snap=>{if(!snap.metadata?.fromCache){clearTimeout(tm);S.dbState=''}S.live=snap.docs.map(d=>{const x=d.data();return{id:d.id,live:true,from:x.mail,mail:x.mail,job:x.job||'',date:x.date||'',at:x.at||0,text:x.text||'',done:!!x.done}});render()},
+    e=>{clearTimeout(tm);S.dbState=e?.code==='permission_denied'?'Seul le propriétaire peut lire les questions reçues.':'Les questions reçues ne sont pas joignables pour le moment.';render()});})();
+const MAIL_VARS={
+ prenom_client:['Prénom du client','Camille'],nom_client:['Nom du client','Martin'],
+ prenom_pro:['Prénom du pro','Léa'],nom_pro:['Nom de l’établissement','Institut Lila'],
+ prestation:['Prestation','Soin du visage éclat'],date:['Date du rendez-vous','jeudi 18 décembre'],heure:['Heure','14 h 30'],
+ duree:['Durée','1 h 15'],adresse:['Adresse du rendez-vous','12 place de la République, 77140 Nemours'],
+ prix:['Prix','55 €'],acompte:['Acompte','15 €'],reste:['Reste à payer','40 €'],
+ ancienne_date:['Ancienne date','mardi 16 décembre à 10 h'],motif:['Motif','La praticienne est malade'],
+ forfait:['Forfait','10 séances de pressothérapie'],seances_restantes:['Séances restantes','2'],
+ numero_facture:['N° de facture','F2026-0142'],montant:['Montant','55 €'],echeance:['Échéance','30 décembre'],
+ code:['Code (bon cadeau, parrainage)','LILA-8K2P'],de_la_part:['Offert par','Julie'],
+ note:['Note de l’avis','5'],extrait_avis:['Extrait de l’avis','« Très douce et à l’écoute »'],
+ formule:['Formule','Complet'],prix_formule:['Prix de la formule','39 €'],date_fin_essai:['Fin de l’essai','22 décembre'],
+ heures_mois:['Heures du mois','14 h 30'],mois:['Mois','novembre'],nb_clients:['Nombre de clients','4'],
+ sms_restants:['SMS restants','15'],lien:['Lien du bouton','#']
+};
+const MAILS=[
+// ---------- Compte client ----------
+{id:'cli_invite',g:'Compte client',n:'Invitation à créer son compte',when:'Le pro ajoute l’e-mail d’une cliente venue au cabinet ou par téléphone.',btn:'Créer mon compte',
+ s:'{prenom_pro} vous invite à retrouver vos rendez-vous en ligne',
+ b:'Bonjour {prenom_client},\n\n{prenom_pro}, de {nom_pro}, vous a ajoutée à ses clientes sur Kroma. En créant votre compte, vous retrouvez vos rendez-vous passés et à venir, vous pouvez les déplacer ou les annuler, et réserver en ligne quand vous voulez.\n\nIl suffit de choisir un mot de passe : vos informations sont déjà remplies.\n\nCe lien est valable 7 jours. Si vous ne connaissez pas {nom_pro}, ignorez ce message.'},
+{id:'cli_verif',g:'Compte client',n:'Confirmation de l’adresse e-mail',when:'Juste après la création d’un compte client.',btn:'Confirmer mon adresse',
+ s:'Confirmez votre adresse e-mail',
+ b:'Bonjour {prenom_client},\n\nBienvenue sur Kroma. Pour activer votre compte, confirmez votre adresse e-mail en touchant le bouton ci-dessous.\n\nCe lien est valable 24 heures. Si vous n’avez pas créé de compte, ignorez ce message : rien ne sera activé.'},
+{id:'cli_bienvenue',g:'Compte client',n:'Bienvenue',when:'Une fois l’adresse confirmée.',btn:'Ouvrir mon espace',
+ s:'Votre compte est prêt, {prenom_client}',
+ b:'Bonjour {prenom_client},\n\nVotre compte Kroma est activé. Depuis votre espace, vous pouvez :\n• voir et déplacer vos rendez-vous ;\n• suivre les séances restantes de vos forfaits ;\n• écrire à vos professionnels sans passer par leur numéro personnel ;\n• trouver d’autres pros près de chez vous dans l’annuaire.\n\nÀ bientôt.'},
+{id:'cli_mdp',g:'Compte client',n:'Mot de passe oublié',when:'La cliente touche « Mot de passe oublié ».',btn:'Choisir un nouveau mot de passe',
+ s:'Réinitialisez votre mot de passe',
+ b:'Bonjour {prenom_client},\n\nVous avez demandé à changer votre mot de passe. Touchez le bouton ci-dessous pour en choisir un nouveau.\n\nCe lien est valable 1 heure et ne sert qu’une fois. Si vous n’êtes pas à l’origine de cette demande, ignorez ce message : votre mot de passe actuel reste valable.'},
+{id:'cli_mdp_ok',g:'Compte client',n:'Mot de passe modifié',when:'Après tout changement de mot de passe.',btn:'Ce n’était pas moi',
+ s:'Votre mot de passe a été modifié',
+ b:'Bonjour {prenom_client},\n\nLe mot de passe de votre compte Kroma vient d’être modifié.\n\nSi c’est bien vous, il n’y a rien à faire. Sinon, touchez le bouton ci-dessous : votre compte sera bloqué et nous vous aiderons à le récupérer.'},
+{id:'cli_fusion',g:'Compte client',n:'Fiches regroupées',when:'Le pro fusionne deux fiches de la même cliente.',btn:'Voir mes rendez-vous',
+ s:'Vos rendez-vous chez {nom_pro} sont regroupés',
+ b:'Bonjour {prenom_client},\n\n{prenom_pro} a regroupé vos rendez-vous pris par téléphone et ceux pris en ligne : vous les retrouvez maintenant tous dans votre compte.\n\nSi vous pensez que c’est une erreur, écrivez à {prenom_pro} depuis votre espace.'},
+{id:'cli_suppr',g:'Compte client',n:'Compte supprimé',when:'La cliente supprime son compte.',btn:'',
+ s:'Votre compte Kroma est supprimé',
+ b:'Bonjour {prenom_client},\n\nVotre compte Kroma et vos données personnelles ont été supprimés, comme vous l’avez demandé. Les factures déjà émises sont conservées par vos professionnels, comme la loi l’impose.\n\nSi vous n’êtes pas à l’origine de cette demande, répondez à ce message au plus vite.'},
+// ---------- Rendez-vous ----------
+{id:'rdv_conf',g:'Rendez-vous',n:'Confirmation de rendez-vous',when:'Juste après une réservation, en ligne ou faite par le pro.',btn:'Voir mon rendez-vous',
+ s:'Rendez-vous confirmé le {date} à {heure}',
+ b:'Bonjour {prenom_client},\n\nVotre rendez-vous est confirmé :\n{prestation}\n{date} à {heure} · {duree}\n{adresse}\n\nAcompte réglé : {acompte}. Reste à payer sur place : {reste}.\n\nUn empêchement ? Vous pouvez déplacer ou annuler depuis votre espace, jusqu’à 24 heures avant.'},
+{id:'rdv_dom',g:'Rendez-vous',n:'Confirmation à domicile (acompte protégé)',when:'Réservation d’une prestation à domicile avec acompte.',btn:'Voir mon rendez-vous',
+ s:'{prenom_pro} viendra chez vous le {date} à {heure}',
+ b:'Bonjour {prenom_client},\n\nVotre rendez-vous à domicile est confirmé :\n{prestation}\n{date} à {heure} · durée estimée {duree}\nAdresse : {adresse}\nPrix estimé : {prix}\n\nVotre acompte de {acompte} est protégé : il n’est versé à {prenom_pro} qu’après votre confirmation que la prestation a bien eu lieu, ou 48 heures après le rendez-vous sans réclamation de votre part.'},
+{id:'rdv_rappel',g:'Rendez-vous',n:'Rappel la veille',when:'La veille du rendez-vous, en plus du SMS si l’option est prise.',btn:'Voir mon rendez-vous',
+ s:'Rappel : demain à {heure} chez {nom_pro}',
+ b:'Bonjour {prenom_client},\n\nPetit rappel de votre rendez-vous demain, {date} à {heure} :\n{prestation}\n{adresse}\n\nUn empêchement ? Prévenez {prenom_pro} depuis votre espace pour libérer la place.'},
+{id:'rdv_deplace',g:'Rendez-vous',n:'Rendez-vous déplacé',when:'Le client ou le pro change la date.',btn:'Voir mon rendez-vous',
+ s:'Votre rendez-vous est déplacé au {date} à {heure}',
+ b:'Bonjour {prenom_client},\n\nVotre rendez-vous {prestation}, prévu le {ancienne_date}, a été déplacé.\n\nNouvelle date : {date} à {heure}.\n{adresse}\n\nVotre acompte reste valable pour ce nouveau rendez-vous.'},
+{id:'rdv_annule_cli',g:'Rendez-vous',n:'Annulation par le client',when:'La cliente annule elle-même.',btn:'Reprendre un rendez-vous',
+ s:'Votre rendez-vous du {date} est annulé',
+ b:'Bonjour {prenom_client},\n\nVotre rendez-vous {prestation} du {date} à {heure} chez {nom_pro} est bien annulé.\n\nAnnulé plus de 24 heures avant : votre acompte de {acompte} vous est remboursé sous 5 à 10 jours. Annulé moins de 24 heures avant, il reste acquis à {prenom_pro}, comme indiqué lors de la réservation.'},
+{id:'rdv_annule_pro',g:'Rendez-vous',n:'Annulation par le pro',when:'Le pro annule un rendez-vous.',btn:'Choisir un autre créneau',
+ s:'{prenom_pro} a dû annuler votre rendez-vous du {date}',
+ b:'Bonjour {prenom_client},\n\n{prenom_pro} a dû annuler votre rendez-vous {prestation} du {date} à {heure}.\nMotif : {motif}\n\nVotre acompte de {acompte} vous est remboursé en totalité sous 5 à 10 jours. Toutes nos excuses pour ce contretemps : vous pouvez choisir un autre créneau dès maintenant.'},
+{id:'rdv_attente',g:'Rendez-vous',n:'Place libérée (liste d’attente)',when:'Un créneau se libère et la cliente est sur liste d’attente.',btn:'Réserver ce créneau',
+ s:'Une place s’est libérée le {date} à {heure}',
+ b:'Bonjour {prenom_client},\n\nBonne nouvelle : une place vient de se libérer chez {nom_pro} pour {prestation}, le {date} à {heure}.\n\nLe premier qui réserve l’obtient : les autres personnes en attente sont prévenues en même temps.'},
+// ---------- Après le rendez-vous ----------
+{id:'dom_confirm',g:'Après le rendez-vous',n:'La prestation a-t-elle eu lieu ? (domicile)',when:'Juste après la fin d’un rendez-vous à domicile avec acompte protégé.',btn:'Répondre',
+ s:'La prestation de {prenom_pro} s’est-elle bien passée ?',
+ b:'Bonjour {prenom_client},\n\n{prenom_pro} devait intervenir chez vous aujourd’hui pour {prestation}.\n\nConfirmez-nous que tout s’est bien passé : votre acompte de {acompte} lui sera alors versé. En cas de souci (personne n’est venu, prestation incomplète), signalez-le : l’acompte reste bloqué le temps que nous regardions avec vous.\n\nSans réponse de votre part, l’acompte est versé automatiquement dans 48 heures.'},
+{id:'avis',g:'Après le rendez-vous',n:'Demande d’avis',when:'Le lendemain d’un rendez-vous terminé.',btn:'Donner mon avis',
+ s:'Comment s’est passé votre rendez-vous chez {nom_pro} ?',
+ b:'Bonjour {prenom_client},\n\nMerci d’être venue chez {nom_pro} pour {prestation}.\n\nVotre avis aide {prenom_pro} et les autres clientes : une note et quelques mots suffisent, cela prend 30 secondes. Seules les personnes qui ont eu un rendez-vous peuvent laisser un avis.'},
+// ---------- Paiements ----------
+{id:'acompte_recu',g:'Paiements',n:'Reçu d’acompte',when:'Paiement de l’acompte en ligne.',btn:'Voir mon reçu',
+ s:'Reçu : acompte de {acompte} pour le {date}',
+ b:'Bonjour {prenom_client},\n\nNous avons bien reçu votre acompte de {acompte} pour {prestation} le {date} à {heure} chez {nom_pro}.\n\nIl sera déduit du prix, et il vous reste {reste} à régler sur place.'},
+{id:'facture',g:'Paiements',n:'Facture',when:'Le pro envoie une facture.',btn:'Télécharger ma facture',
+ s:'Votre facture {numero_facture} de {nom_pro}',
+ b:'Bonjour {prenom_client},\n\nVoici votre facture {numero_facture} d’un montant de {montant}, pour {prestation} du {date}.\n\nVous la retrouvez aussi à tout moment dans votre espace, onglet Rendez-vous.'},
+{id:'relance',g:'Paiements',n:'Relance de paiement',when:'Facture non réglée à l’échéance.',btn:'Régler en ligne',
+ s:'Rappel : facture {numero_facture} à régler',
+ b:'Bonjour {prenom_client},\n\nSauf erreur de notre part, la facture {numero_facture} de {montant} ({prestation} du {date}) n’est pas encore réglée. Elle arrivait à échéance le {echeance}.\n\nVous pouvez la régler en ligne en quelques secondes. Si c’est déjà fait, merci de ne pas tenir compte de ce message.'},
+{id:'forfait_achat',g:'Paiements',n:'Achat d’un forfait',when:'Achat d’un forfait de séances.',btn:'Réserver une séance',
+ s:'Votre forfait {forfait} est actif',
+ b:'Bonjour {prenom_client},\n\nMerci pour votre achat chez {nom_pro} : votre forfait {forfait} est actif.\n\nVous réservez chaque séance en ligne sans payer d’acompte, et votre espace vous indique toujours le nombre de séances restantes.'},
+{id:'forfait_fin',g:'Paiements',n:'Forfait bientôt terminé',when:'Il reste 2 séances ou moins.',btn:'Voir mon forfait',
+ s:'Plus que {seances_restantes} séances sur votre forfait',
+ b:'Bonjour {prenom_client},\n\nIl vous reste {seances_restantes} séances sur votre forfait {forfait} chez {nom_pro}.\n\nPour continuer sans interruption, vous pouvez en reprendre un depuis votre espace.'},
+{id:'bon_cadeau',g:'Paiements',n:'Bon cadeau reçu',when:'Quelqu’un offre un bon cadeau.',btn:'Réserver avec mon bon',
+ s:'{de_la_part} vous offre un bon cadeau chez {nom_pro}',
+ b:'Bonjour {prenom_client},\n\n{de_la_part} vous offre un bon cadeau de {montant} chez {nom_pro}.\n\nVotre code : {code}\nIl est valable un an. Saisissez-le au moment de réserver, et le montant sera déduit.'},
+// ---------- Messagerie ----------
+{id:'message',g:'Messagerie',n:'Nouveau message',when:'Un message arrive et n’est pas lu au bout de 15 minutes.',btn:'Lire et répondre',
+ s:'Nouveau message de {prenom_pro}',
+ b:'Bonjour {prenom_client},\n\n{prenom_pro}, de {nom_pro}, vous a écrit sur Kroma.\n\nPour votre sécurité, le message n’est pas recopié ici : lisez-le et répondez depuis votre espace.'},
+// ---------- Pros : compte et abonnement ----------
+{id:'pro_bienvenue',g:'Pros · compte',n:'Bienvenue, essai commencé',when:'Fin de l’inscription d’un pro.',btn:'Ouvrir mon espace pro',
+ s:'Bienvenue sur Kroma, {prenom_pro} : votre site est en ligne',
+ b:'Bonjour {prenom_pro},\n\nVotre site {nom_pro} est en ligne et votre agenda est ouvert aux réservations. Votre essai gratuit dure jusqu’au {date_fin_essai} : rien n’est prélevé avant.\n\nPour bien démarrer :\n• vérifiez vos horaires et vos prestations ;\n• ajoutez vos clientes habituelles, elles recevront une invitation ;\n• partagez votre lien de réservation sur Instagram et Google.\n\nUne question ? Écrivez-nous depuis la messagerie de votre espace.\n\nLoïc, pour Kroma'},
+{id:'pro_verif',g:'Pros · compte',n:'Confirmation de l’adresse e-mail',when:'Pendant l’inscription d’un pro.',btn:'Confirmer mon adresse',
+ s:'Confirmez votre adresse pour activer Kroma',
+ b:'Bonjour {prenom_pro},\n\nDernière étape : confirmez votre adresse e-mail pour activer votre espace {nom_pro}.\n\nCe lien est valable 24 heures.'},
+{id:'pro_mdp',g:'Pros · compte',n:'Mot de passe oublié',when:'Le pro touche « Mot de passe oublié ».',btn:'Choisir un nouveau mot de passe',
+ s:'Réinitialisez votre mot de passe Kroma',
+ b:'Bonjour {prenom_pro},\n\nVous avez demandé à changer le mot de passe de votre espace pro. Ce lien est valable 1 heure et ne sert qu’une fois.\n\nSi vous n’êtes pas à l’origine de cette demande, ignorez ce message et prévenez-nous : quelqu’un a peut-être votre adresse e-mail.'},
+{id:'pro_identite',g:'Pros · compte',n:'Compte vérifié',when:'SIRET ou pièce d’identité (CESU) validés.',btn:'Ouvrir mon espace pro',
+ s:'Votre compte {nom_pro} est vérifié',
+ b:'Bonjour {prenom_pro},\n\nVotre compte est vérifié : le badge apparaît sur votre site et dans l’annuaire Kroma. Vos clientes savent qu’elles réservent chez une vraie professionnelle.'},
+{id:'pro_essai_fin',g:'Pros · compte',n:'Fin de l’essai dans 2 jours',when:'2 jours avant la fin de l’essai.',btn:'Gérer mon abonnement',
+ s:'Votre essai se termine le {date_fin_essai}',
+ b:'Bonjour {prenom_pro},\n\nVotre essai gratuit se termine le {date_fin_essai}. Ensuite, la formule {formule} sera prélevée chaque mois : {prix_formule}, sans engagement.\n\nVous voulez changer de formule ou arrêter ? Tout se fait en un clic depuis votre espace, avant cette date, et rien ne sera prélevé.'},
+{id:'pro_facture',g:'Pros · compte',n:'Facture d’abonnement',when:'Chaque prélèvement mensuel.',btn:'Télécharger ma facture',
+ s:'Votre facture Kroma {numero_facture}',
+ b:'Bonjour {prenom_pro},\n\nVoici votre facture {numero_facture} de {montant} pour votre abonnement Kroma ({formule}). Elle est aussi rangée automatiquement dans vos justificatifs, dans la compta.'},
+{id:'pro_paiement',g:'Pros · compte',n:'Paiement refusé',when:'Le prélèvement de l’abonnement échoue.',btn:'Mettre à jour ma carte',
+ s:'Le paiement de votre abonnement n’est pas passé',
+ b:'Bonjour {prenom_pro},\n\nLe prélèvement de {montant} pour votre abonnement Kroma n’est pas passé (carte expirée ou refusée).\n\nVotre site reste en ligne : nous réessayons dans 3 jours. Pour éviter toute coupure, mettez à jour votre carte dès maintenant.'},
+{id:'pro_resil',g:'Pros · compte',n:'Résiliation',when:'Le pro arrête son abonnement.',btn:'Exporter mes données',
+ s:'Votre abonnement Kroma s’arrête le {echeance}',
+ b:'Bonjour {prenom_pro},\n\nVotre résiliation est bien prise en compte. Tout reste accessible jusqu’au {echeance}, la fin du mois déjà payé.\n\nPensez à exporter vos clients, vos factures et votre compta avant cette date. Vous pourrez revenir quand vous voulez.\n\nMerci d’avoir utilisé Kroma.\nLoïc'},
+{id:'pro_sms',g:'Pros · compte',n:'Crédit SMS presque épuisé',when:'Il reste moins de 10 % des SMS du mois.',btn:'Voir mes options SMS',
+ s:'Plus que {sms_restants} SMS ce mois-ci',
+ b:'Bonjour {prenom_pro},\n\nIl vous reste {sms_restants} SMS de rappel automatique ce mois-ci. Une fois le crédit épuisé, les rappels passent par e-mail jusqu’au mois prochain.\n\nVous pouvez passer au pack supérieur depuis votre espace.'},
+// ---------- Pros : activité ----------
+{id:'pro_rdv',g:'Pros · activité',n:'Nouveau rendez-vous en ligne',when:'Une cliente réserve en ligne.',btn:'Voir dans l’agenda',
+ s:'Nouveau rendez-vous : {prenom_client} {nom_client}, {date} à {heure}',
+ b:'Bonjour {prenom_pro},\n\n{prenom_client} {nom_client} a réservé {prestation} le {date} à {heure} ({duree}).\nAcompte réglé : {acompte}.'},
+{id:'pro_annul',g:'Pros · activité',n:'Annulation par une cliente',when:'Une cliente annule.',btn:'Voir l’agenda',
+ s:'{prenom_client} a annulé son rendez-vous du {date}',
+ b:'Bonjour {prenom_pro},\n\n{prenom_client} {nom_client} a annulé {prestation} du {date} à {heure}. Le créneau est de nouveau libre, et les personnes en liste d’attente sont prévenues.'},
+{id:'pro_avis',g:'Pros · activité',n:'Nouvel avis',when:'Une cliente publie un avis.',btn:'Lire et répondre',
+ s:'Nouvel avis {note}/5 de {prenom_client}',
+ b:'Bonjour {prenom_pro},\n\n{prenom_client} a laissé un avis {note}/5 après son rendez-vous {prestation} : {extrait_avis}\n\nVous pouvez y répondre publiquement une fois, ou le signaler s’il ne respecte pas les règles.'},
+{id:'pro_litige',g:'Pros · activité',n:'Acompte bloqué (signalement)',when:'Une cliente signale un problème après une prestation à domicile.',btn:'Donner ma version',
+ s:'{prenom_client} a signalé un problème : acompte en attente',
+ b:'Bonjour {prenom_pro},\n\n{prenom_client} {nom_client} a signalé un problème pour {prestation} du {date}. Motif indiqué : {motif}\n\nL’acompte de {acompte} reste bloqué le temps de regarder. Donnez-nous votre version sous 48 heures : nous revenons vers vous deux rapidement.'},
+{id:'pro_libere',g:'Pros · activité',n:'Acompte versé',when:'La cliente confirme, ou 48 h sans réclamation.',btn:'Voir mes encaissements',
+ s:'Acompte de {acompte} versé : {prenom_client}, {date}',
+ b:'Bonjour {prenom_pro},\n\nL’acompte de {acompte} pour {prestation} chez {prenom_client} {nom_client} le {date} vous est versé. Il arrive sur votre compte bancaire sous 2 à 7 jours, selon Stripe.'},
+{id:'pro_cesu',g:'Pros · activité',n:'Récapitulatif CESU du mois',when:'Le 1er du mois, pour les intervenants payés en CESU.',btn:'Voir le récapitulatif',
+ s:'Vos heures de {mois} à déclarer en CESU',
+ b:'Bonjour {prenom_pro},\n\nVoici vos heures de {mois} : {heures_mois} chez {nb_clients} clients. Le détail par client est prêt dans votre espace, avec un bouton pour l’envoyer à chacun.\n\nRappel : ce sont vos clients qui vous déclarent sur le site du CESU, en principe avant le 5 du mois.'},
+{id:'pro_message',g:'Pros · activité',n:'Nouveau message d’une cliente',when:'Message non lu au bout de 15 minutes.',btn:'Lire et répondre',
+ s:'Nouveau message de {prenom_client} {nom_client}',
+ b:'Bonjour {prenom_pro},\n\n{prenom_client} {nom_client} vous a écrit sur Kroma. Répondez depuis votre espace : votre numéro personnel reste privé.'},
+{id:'pro_support',g:'Pros · activité',n:'Réponse du support',when:'Kroma répond à une question du pro.',btn:'Lire la réponse',
+ s:'Réponse à votre question',
+ b:'Bonjour {prenom_pro},\n\nNous avons répondu à votre message. Vous trouverez la réponse dans la messagerie de votre espace.\n\nLoïc, pour Kroma'}
+];
+
+S.mc={yr:key(today).slice(0,4),reg:'micro',taux:'',charges:[{l:'Nom de domaine kroma (exemple)',m:12},{l:'Hébergement du serveur (offre gratuite au début)',m:0}]};
+document.addEventListener('change',e=>{if(e.target.id==='mc-y'){S.mc.yr=e.target.value;render()}if(e.target.id==='mc-r'){S.mc.reg=e.target.value;render()}if(e.target.id==='mc-t'){S.mc.taux=e.target.value;render()}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b)return;const [a,arg]=b.dataset.x.split(/:(.*)/s),M=S.mc;
+  if(a==='mcadd'){const l=$('#mc-l').value.trim(),m=parseFloat($('#mc-m').value);if(!l||!(m>=0))return toast('Indique un libellé et un montant');M.charges.push({l,m});render();return toast('Frais ajouté')}
+  if(a==='mcdel'){M.charges.splice(+arg,1);render();return}
+  if(a==='mccsv'){const inv=invoicesAll().filter(f=>f.date.startsWith(M.yr)&&f.tot>0),rows=[['Date','N° facture','Client','Prestation','Mode de règlement','Montant']].concat(inv.map(f=>{const s=S.subs.find(x=>x.id===f.sid);return [f.date,f.no,s?s.n:'',f.lib,'Carte (Stripe)',String(f.tot).replace('.',',')]}));
+    const csv='\ufeff'+rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(';')).join('\r\n');(async()=>{let dl=null;try{dl=await window.claude?.use?.('downloads')}catch{}const blob=new Blob([csv],{type:'text/csv'}),fn=`livre-des-recettes-kroma-${M.yr}.csv`;
+    if(dl){try{await dl.save({filename:fn,data:blob});return}catch{}}const u=URL.createObjectURL(blob),x=document.createElement('a');x.href=u;x.download=fn;x.click();setTimeout(()=>URL.revokeObjectURL(u),2000)})();return}});
+S.veille={jobs:['Esthétique','Coiffure','Bien-être','Santé','Coach','Ménage','Jardin','Jobs étudiants'],statuts:['Micro-entreprise','Réel (BNC)','CESU','Mineur'],cov:{'Réel (BNC)|Ménage':'new','Réel (BNC)|Jobs étudiants':'new','Mineur|Bien-être':'new','Mineur|Coach':'new','CESU|Bien-être':'new','Micro-entreprise|Bien-être':'old'},
+ props:[{t:'Dates de la déclaration de revenus 2027',who:'Tous les statuts',src:'impots.gouv.fr',d:'Calendrier par département publié : mise à jour des dates de l’agenda fiscal et de la notice 2042-C-PRO.'},
+  {t:'Taux de cotisations micro-BNC',who:'Micro-entreprise, professions libérales',src:'urssaf.fr',d:'Nouveau taux applicable : mise à jour du simulateur et des montants à déclarer.'},
+  {t:'Plafond des revenus exonérés des jeunes',who:'Mineurs et étudiants',src:'service-public.fr',d:'Rappel du plafond de salaires exonérés pour les moins de 26 ans : ajout à la notice « déclarer avec ses parents ».'}]};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b)return;const [a,arg]=b.dataset.x.split(/:(.*)/s);
+  if(a==='vrun'){toast('Démo : en ligne, Claude lance la recherche et vous prévient quand les propositions sont prêtes');return}
+  if(a==='vpub'){const x=S.veille.props[+arg];x.done=key(today);x.n=S.subs.length;render();toast('Envoyé : notice et rappels ajoutés à leur agenda fiscal');return}
+  if(a==='vdel'){S.veille.props.splice(+arg,1);render();return}});
+S.mails={sel:'cli_invite',ed:{},from:'compte@kroma.fr',fromName:'Kroma',reply:'messagerie',support:'support@kroma.fr'};
+const mGet=id=>({...MAILS.find(x=>x.id===id),...(S.mails.ed[id]||{})});
+const mFill=(t,mark)=>esc(t).replace(/\{([a-z_]+)\}/g,(x,k)=>MAIL_VARS[k]?esc(MAIL_VARS[k][1]):(mark?`<mark title="Variable inconnue">{${k}}</mark>`:x));
+function mPrev(m){const M=S.mails,cli=!m.g.startsWith('Pros'),bad=[...(m.s+m.b).matchAll(/\{([a-z_]+)\}/g)].map(x=>x[1]).filter(k=>!MAIL_VARS[k]);
+  const ft=cli?(M.reply==='messagerie'?`Envoyé par Kroma pour ${esc(MAIL_VARS.nom_pro[1])}. Pour répondre, écrivez à ${esc(MAIL_VARS.prenom_pro[1])} depuis votre espace client : les réponses à cet e-mail ne sont pas lues.`:`Envoyé par Kroma pour ${esc(MAIL_VARS.nom_pro[1])}. Une question ? Répondez à cet e-mail.`):(M.reply==='messagerie'?'Kroma · Pour nous écrire, passez par la messagerie de votre espace pro.':'Kroma · Une question ? Répondez simplement à cet e-mail.');
+  return `<div class="mprev"><div class="hd"><b>De :</b> ${esc(cli?MAIL_VARS.nom_pro[1]+' via Kroma':M.fromName)} &lt;${esc(M.from)}&gt;<br><b>Répondre à :</b> ${M.reply==='messagerie'?'(aucune, messagerie interne)':esc(M.support)}<br><b>Objet :</b> ${mFill(m.s,1)}</div><div class="card"><div class="lg"><i></i>${cli?esc(MAIL_VARS.nom_pro[1]):'Kroma'}</div><p>${mFill(m.b,1)}</p>${m.btn?`<span class="cta">${esc(m.btn)}</span>`:''}<div class="ft">${ft}</div></div>${bad.length?`<p class="note" style="color:#b91c1c;margin:8px 0 0">Variable inconnue : ${bad.map(esc).join(', ')}. Elle restera vide à l’envoi.</p>`:''}</div>`}
+function mailsV(){const M=S.mails,m=mGet(M.sel),gs=[...new Set(MAILS.map(x=>x.g))];
+  return `<h1>Mails automatiques</h1><p class="sub">${MAILS.length} e-mails envoyés tout seuls par Brevo, chacun dans un cas précis. Les mots entre accolades, comme {prenom_client}, sont remplacés à l’envoi par les vraies informations : prénom du client ou du pro, date, prestation…</p>
+  <div class="sec"><h3>Expéditeur et réponses</h3><div class="row"><div><label for="mf-a">Adresse d’envoi</label><input id="mf-a" type="email" value="${esc(M.from)}"></div><div><label for="mf-n">Nom affiché (mails aux pros)</label><input id="mf-n" type="text" value="${esc(M.fromName)}"></div></div>
+   <label for="mf-r">Quand quelqu’un répond à un e-mail</label><select id="mf-r"><option value="messagerie" ${M.reply==='messagerie'?'selected':''}>Pas de réponse par e-mail : on renvoie vers la messagerie interne (recommandé)</option><option value="mail" ${M.reply==='mail'?'selected':''}>La réponse arrive sur l’adresse support</option></select>
+   ${M.reply==='mail'?`<label for="mf-s">Adresse support</label><input id="mf-s" type="email" value="${esc(M.support)}">`:''}
+   <p class="note" style="margin:8px 0 0">Les e-mails aux clientes portent le nom du pro (« Institut Lila via Kroma ») : la cliente reconnaît son institut, et le numéro personnel du pro n’apparaît jamais.</p><div class="acts"><button class="btn sm" data-x="mfrom">Enregistrer</button></div></div>
+  <div class="mgrid"><div class="sec" style="margin:0"><div class="mlist">${gs.map(g=>`<h4>${esc(g)}</h4>`+MAILS.filter(x=>x.g===g).map(x=>`<button data-x="msel:${x.id}" aria-current="${x.id===M.sel}">${esc(x.n)}${M.ed[x.id]?'<i>modifié</i>':''}</button>`).join('')).join('')}</div></div>
+  <div class="sec" style="margin:0"><h3>${esc(m.n)}</h3><p class="note" style="margin:0 0 10px"><b>Quand :</b> ${esc(m.when)}</p>
+   <label for="ml-s">Objet</label><input id="ml-s" type="text" value="${esc(m.s)}">
+   <label for="ml-b">Texte</label><textarea id="ml-b" rows="12">${esc(m.b)}</textarea>
+   <label for="ml-btn">Texte du bouton (vide : pas de bouton)</label><input id="ml-btn" type="text" value="${esc(m.btn)}">
+   <p class="note" style="margin:10px 0 0">Touchez une information pour l’ajouter là où se trouve le curseur :</p><div class="mvars">${Object.entries(MAIL_VARS).filter(([k])=>k!=='lien').map(([k,[l]])=>`<button data-x="mvar:${k}" title="{${k}}">${esc(l)}</button>`).join('')}</div>
+   <div class="acts"><button class="btn sm" data-x="msave">Enregistrer</button>${M.ed[m.id]?'<button class="btn sm gh" data-x="mreset">Rétablir le texte d’origine</button>':''}<button class="btn sm gh" data-x="mtest">M’envoyer un test</button></div>
+   <h3 style="margin-top:16px">Aperçu, avec un exemple</h3><div id="ml-prev">${mPrev(m)}</div></div></div>`}
+let mLast='ml-b';
+document.addEventListener('focusin',e=>{if(['ml-s','ml-b','ml-btn'].includes(e.target.id))mLast=e.target.id});
+document.addEventListener('input',e=>{if(['ml-s','ml-b','ml-btn'].includes(e.target.id)){const m={...mGet(S.mails.sel),s:$('#ml-s').value,b:$('#ml-b').value,btn:$('#ml-btn').value};$('#ml-prev').innerHTML=mPrev(m)}});
+document.addEventListener('change',e=>{if(e.target.id==='mf-r'){S.mails.reply=e.target.value;render()}});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b)return;const [a,arg]=b.dataset.x.split(/:(.*)/s),M=S.mails;
+  if(a==='msel'){M.sel=arg;render();return}
+  if(a==='mvar'){const f=$('#'+mLast)||$('#ml-b'),t=`{${arg}}`,i=f.selectionStart??f.value.length;f.value=f.value.slice(0,i)+t+f.value.slice(f.selectionEnd??i);f.focus();f.setSelectionRange(i+t.length,i+t.length);f.dispatchEvent(new Event('input',{bubbles:true}));return}
+  if(a==='msave'){const s=$('#ml-s').value.trim(),bd=$('#ml-b').value.trim(),bt=$('#ml-btn').value.trim();if(!s||!bd)return toast('L’objet et le texte ne peuvent pas être vides');const o=MAILS.find(x=>x.id===M.sel);if(s===o.s&&bd===o.b&&bt===o.btn)delete M.ed[M.sel];else M.ed[M.sel]={s,b:bd,btn:bt};render();return toast('Modèle enregistré')}
+  if(a==='mreset'){delete M.ed[M.sel];render();return toast('Texte d’origine rétabli')}
+  if(a==='mtest'){return toast(S.me.mail?`Démo : un test serait envoyé à ${S.me.mail}`:'Démo : ajoutez votre e-mail dans « Mes infos » pour recevoir les tests')}
+  if(a==='mfrom'){const f=$('#mf-a').value.trim(),ok=/^[^@\s]+@[^@\s]+\.[^@\s]+$/;if(!ok.test(f))return toast('Adresse d’envoi invalide');M.from=f;M.fromName=$('#mf-n').value.trim()||'Kroma';if($('#mf-s')){const sp=$('#mf-s').value.trim();if(!ok.test(sp))return toast('Adresse support invalide');M.support=sp}render();return toast('Expéditeur enregistré')}
+});
+
+// ===== Console en ligne : branchée sur la vraie base Kroma quand elle est ouverte depuis le site (monkroma) =====
+(()=>{const LIVE=/netlify\.app$|(^|\.)kroma\.|mykroma\./.test(location.hostname);if(!LIVE)return;
+ const JN={institut:'Institut, ongles',coiffure:'Coiffure, barbier',coach:'Coach sportif',bienetre:'Sophro, bien-être',sante:'Santé',osteo:'Ostéopathe',hypnose:'Hypnose, naturopathie',massage:'Massage bien-être',photo:'Photographe',menage:'Ménage, repassage',jardin:'Espaces verts',babysit:'Babysitting',cours:'Cours particuliers',tonte:'Petits jobs',animaux:'Garde d’animaux',info:'Dépannage informatique'};
+ const LEGACY=['KROMA-3NGPVU','KROMA-LMRJY9','KROMA-VW2SNV','KROMA-QA7T2X'];
+ const sc=document.createElement('script');sc.type='module';sc.src='/kb.js';document.head.appendChild(sc);
+ const ready=new Promise(r=>{(function w(){window.__K?r(window.__K):setTimeout(w,50)})()});
+ let K=null;ready.then(k=>K=k);
+ const dk=t=>{const d=new Date(t||Date.now());return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+ // 1. Connexion : compte administrateur Firebase
+ window.addEventListener('submit',async e=>{if(e.target.id!=='login')return;e.preventDefault();e.stopImmediatePropagation();
+  const er=document.getElementById('l-err');er.textContent='Connexion…';const k=await ready;
+  try{const c=await k.signInWithEmailAndPassword(k.auth,document.getElementById('l-mail').value.trim(),document.getElementById('l-pw').value);
+   if((c.user.email||'').toLowerCase()!==k.ADMIN_EMAIL){await k.signOut(k.auth);er.textContent='Ce compte n’est pas le compte administrateur.';return}
+   await c.user.reload();if(!k.auth.currentUser.emailVerified){await k.sendEmailVerification(k.auth.currentUser).catch(()=>{});er.textContent='Adresse pas encore vérifiée : ouvre l’e-mail de vérification envoyé à '+c.user.email+', clique sur le lien, puis reconnecte-toi.';return}
+   await k.auth.currentUser.getIdToken(true);er.textContent='';S.locked=false;await loadSubs();render()}
+  catch(x){er.textContent=x&&x.code==='auth/invalid-credential'?'E-mail ou mot de passe incorrect.':k.errFr(x)}},true);
+ // lien « mot de passe oublié » et création du compte admin sous le formulaire
+ const st=document.createElement('style');st.textContent='.lvo[hidden]{display:block!important}';document.head.appendChild(st);
+ document.addEventListener('click',async e=>{const id=e.target.id;if(id!=='l-reset'&&id!=='l-new')return;e.preventDefault();const k=await ready,m=document.getElementById('l-mail').value.trim().toLowerCase(),er=document.getElementById('l-err');
+  if(m!==k.ADMIN_EMAIL){er.textContent='Indique d’abord l’adresse administrateur : '+k.ADMIN_EMAIL;return}
+  try{if(id==='l-reset'){await k.sendPasswordResetEmail(k.auth,m);er.textContent='E-mail envoyé pour choisir un nouveau mot de passe.'}
+   else{const pw=document.getElementById('l-pw').value;if(pw.length<8){er.textContent='Choisis un mot de passe d’au moins 8 caractères, puis touche à nouveau « Créer le compte administrateur ».';return}
+    const c=await k.createUserWithEmailAndPassword(k.auth,m,pw);await k.sendEmailVerification(c.user);await k.signOut(k.auth);er.textContent='Compte créé. Clique sur le lien de l’e-mail de vérification, puis connecte-toi.'}}
+  catch(x){er.textContent=k.errFr(x)}});
+ // 2. Abonnés : les vrais comptes pro
+ async function loadSubs(){const k=await ready;try{
+   const [ss,ps,is]=await Promise.all(['sites','pros','invites'].map(n=>k.getDocs(k.collection(k.db,n))));
+   const pros={};ps.forEach(d=>pros[d.id]=d.data());const inv={};is.forEach(d=>inv[d.data().uid]=d.id);
+   const L=[];let i=1000;ss.forEach(d=>{const x=d.data(),c=x.cfg||{},p=pros[x.owner]||{};L.push({id:i++,live:true,slug:d.id,uid:x.owner,n:c.nom||d.id,who:[c.fn,c.ln].filter(Boolean).join(' ')||'—',job:JN[c.job]||c.job||'—',ville:c.ville||'—',tel:c.tel||'',adr:c.adr||'',
+     plan:'complet',status:x.blocked?'pause':'actif',free:x.free!==false,beta:true,since:dk(x.createdAt),sms:null,smsUsed:0,mail:p.email||c.mail||'',disc:null,sante:!!c.sante,code:x.invite||inv[x.owner]||'',
+     note:'',log:[[dk(x.createdAt),'Inscription'+(x.invite?' avec le code '+x.invite:'')+' · site : '+location.origin+'/'+d.id]]})});
+   L.sort((a,b)=>b.since.localeCompare(a.since));S.subs.length=0;S.subs.push(...L);S.liveErr=''}
+  catch(x){S.liveErr='Lecture des comptes impossible : '+(K?K.errFr(x):x)}}
+ const _ab=abonnes;abonnes=function(){return _ab().replace(/<p class="note">Abonnés d'exemple[^<]*<\/p>/,`<p class="note">Comptes réels, lus dans la base Kroma.${S.liveErr?' '+esc(S.liveErr):''} Les montants restent à 0 € tant que Stripe n’est pas branché (comptes offerts).</p>`)};
+ const _panel=panel;panel=function(s){let h=_panel(s);if(!s.live)return h;
+  h=h.replace('<div class="sec"><h3>Note interne</h3>',`<div class="sec"><h3>Site et accès</h3><div class="acts"><a class="btn sm gh" href="/${esc(s.slug)}" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center">Voir son site</a></div></div>
+   <div class="sec" style="border-color:#f3c4c4"><h3>Supprimer le compte</h3><p class="note" style="margin-top:0">Efface son site, son espace pro (agenda, clients, compta), ses réservations et ses photos. ${s.code?`Son code d’invitation ${esc(s.code)} redevient utilisable.`:''} Action définitive.</p>
+   <div class="acts"><button class="btn sm bad" data-a="delete">${S.confirmDel===s.id?'Confirmer la suppression définitive':'Supprimer ce compte'}</button></div></div><div class="sec"><h3>Note interne</h3>`);return h};
+ const _act=act;act=function(s,a){if(!s.live)return _act(s,a);liveAct(s,a);};
+ async function liveAct(s,a){const k=await ready,site=k.doc(k.db,'sites',s.slug);
   try{
-    const c=await K.getDoc(K.doc(K.db,'config','public'));if(c.exists()){const d=c.data();CFG.signup=!!d.signup;try{CFG.banner=JSON.parse(d.banner||'[]')}catch{CFG.banner=[]}}
-    else{try{const r=await fetch('/banner.json',{cache:'no-store'});const j=await r.json();CFG.banner=j.msgs||[]}catch{}}
-    $('sOpen').checked=CFG.signup;sTxt();drawBanner();
-    const [cs,is,ss,ps]=await Promise.all(['codes','invites','sites','pros'].map(n=>K.getDocs(K.collection(K.db,n))));
-    CODES={};cs.forEach(d=>CODES[d.id]=d.data());INV={};is.forEach(d=>INV[d.id]=d.data());
-    SITES=[];ss.forEach(d=>SITES.push({id:d.id,...d.data()}));PROS={};ps.forEach(d=>PROS[d.id]=d.data());
-    SITES.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));drawCodes();drawSites();
-  }catch(e){console.error(e);say('cmsg','Chargement impossible : '+K.errFr(e),false)}
+   if(a==='pause'||a==='cancel'){await k.updateDoc(site,{blocked:true});s.status='pause';log(s,'Compte bloqué : son site ne prend plus de réservation');toast('Compte bloqué')}
+   else if(a==='resume'){await k.updateDoc(site,{blocked:false});s.status='actif';log(s,'Compte débloqué');toast('Compte débloqué')}
+   else if(a==='pwd'){if(!s.mail)return toast('Pas d’e-mail pour ce compte');await k.sendPasswordResetEmail(k.auth,s.mail);log(s,'Lien de nouveau mot de passe envoyé à '+s.mail);toast('Lien envoyé à '+s.mail)}
+   else if(a==='coords'){const g=id=>document.getElementById(id).value.trim(),cur=(await k.getDoc(site)).data()||{},c={...(cur.cfg||{})};
+     c.nom=g('e-n');c.fn=g('e-who').split(' ')[0];c.tel=g('e-tel');c.adr=g('e-adr');c.ville=g('e-ville');await k.updateDoc(site,{cfg:c});
+     Object.assign(s,{n:c.nom,who:g('e-who'),tel:c.tel,adr:c.adr,ville:c.ville});log(s,'Coordonnées modifiées par vous');toast('Coordonnées enregistrées sur son site')}
+   else if(a==='delete'){if(S.confirmDel!==s.id){S.confirmDel=s.id;render();return toast('Touche encore le bouton rouge pour confirmer')}
+     S.confirmDel=null;toast('Suppression en cours…');await delAccount(k,s);S.subs.splice(S.subs.indexOf(s),1);S.open=null;toast(`Compte « ${s.n} » supprimé`)}
+   else return toast('Disponible quand Stripe sera branché');
+  }catch(x){toast('Action impossible : '+k.errFr(x))}render()}
+ async function delAccount(k,s){const del=async(col,f,v)=>{const q=await k.getDocs(k.query(k.collection(k.db,col),k.where(f,'==',v)));for(const d of q.docs)await k.deleteDoc(d.ref)};
+  await del('bookings','owner',s.uid);await del('slots','owner',s.uid);await del('media','owner',s.uid);
+  for(const p of [['avail',s.slug],['state',s.uid],['pros',s.uid]])await k.deleteDoc(k.doc(k.db,...p)).catch(()=>{});
+  const iv=await k.getDocs(k.query(k.collection(k.db,'invites'),k.where('uid','==',s.uid)));for(const d of iv.docs)await k.deleteDoc(d.ref);
+  await k.deleteDoc(k.doc(k.db,'sites',s.slug))}
+ // 3. Ouverture et bandeau : réglages et codes dans la base
+ const _ouv=ouvInit;ouvInit=async function(){const O=S.ouv;if(O.loading)return;O.loading=true;const k=await ready;
+  try{const c=await k.getDoc(k.doc(k.db,'config','public'));const d=c.exists()?c.data():{};O.signup=!!d.signup;try{O.msgs=JSON.parse(d.banner||'[]')}catch{O.msgs=[]}
+   const [cs,is,ss]=await Promise.all(['codes','invites','sites'].map(n=>k.getDocs(k.collection(k.db,n))));
+   const codes={};const LL={'KROMA-3NGPVU':'Amie 1','KROMA-LMRJY9':'Amie 2','KROMA-VW2SNV':'Loïc (test)','KROMA-QA7T2X':'Test technique'};LEGACY.forEach(x=>codes[x]={code:x,label:LL[x],on:true,legacy:true,at:0});cs.forEach(d=>codes[d.id]={code:d.id,...d.data()});
+   const sites={};ss.forEach(d=>{const x=d.data();sites[x.owner]={nom:(x.cfg||{}).nom,mail:(x.cfg||{}).mail,fn:(x.cfg||{}).fn,ln:(x.cfg||{}).ln,at:x.createdAt}});
+   O.signups=[];is.forEach(d=>{const x=d.data(),st=sites[x.uid]||{};O.signups.push({code:d.id,nom:st.nom||'(compte sans site)',mail:st.mail||'',fn:st.fn,ln:st.ln,date:dk(x.at),at:x.at})});
+   O.signups.sort((a,b)=>(b.at||0)-(a.at||0));O.codes=Object.values(codes).sort((a,b)=>(b.at||0)-(a.at||0));O._was=new Set(cs.docs.map(d=>d.id));
+   O.hub=true;O.art={publish:async files=>{const set=JSON.parse(files['settings.json'].content),ban=JSON.parse(files['banner.json'].content);
+     await k.setDoc(k.doc(k.db,'config','public'),{signup:!!set.signup,banner:JSON.stringify(ban.msgs||[]),at:Date.now()},{merge:true});
+     const keep=new Set();for(const c of set.codes){keep.add(c.code);await k.setDoc(k.doc(k.db,'codes',c.code),{label:c.label||'',on:c.on!==false,at:(O.codes.find(x=>x.code===c.code)||{}).at||Date.now()},{merge:true})}
+     for(const id of O._was)if(!keep.has(id))await k.deleteDoc(k.doc(k.db,'codes',id));O._was=keep}};
+  }catch(x){O.msg='Lecture des réglages impossible : '+k.errFr(x)}
+  O.loaded=true;O.loading=false;render()};
+ const _bv=bandeauV;bandeauV=function(){return _bv().replace('Envoie à ton testeur le lien de la page de vente, bouton « Créer mon compte », avec son code.','Envoie à ton testeur son lien : '+location.origin+'/inscription?code=LE-CODE (le code est déjà rempli).').replace('c’est visible tout de suite sur la page de vente et l’inscription.','c’est en ligne tout de suite sur monkroma.')};
+ // déjà connecté (session gardée) : on ouvre directement
+ ready.then(k=>k.onAuthStateChanged(k.auth,async u=>{if(u&&!u.isAnonymous&&(u.email||'').toLowerCase()===k.ADMIN_EMAIL&&u.emailVerified&&S.locked){S.locked=false;await loadSubs();render()}}));
+})();
+
 }
-
-function sTxt(){$('sTxt').textContent=$('sOpen').checked?'Inscriptions ouvertes à tout le monde':'Inscriptions fermées (code d’invitation obligatoire)'}
-async function saveOpen(){const v=$('sOpen').checked;sTxt();say('smsg','Enregistrement…');
-  try{await K.setDoc(K.doc(K.db,'config','public'),{signup:v,at:Date.now()},{merge:true});CFG.signup=v;say('smsg',v?'C’est ouvert : tout le monde peut créer son compte.':'C’est fermé : il faut un code d’invitation.',true)}
-  catch(e){$('sOpen').checked=!v;sTxt();say('smsg',K.errFr(e),false)}}
-
-function drawBanner(){const L=$('bList');L.innerHTML=CFG.banner.length?'':'<p class="h">Aucun message : le bandeau est masqué.</p>';
-  CFG.banner.forEach((m,i)=>{const r=document.createElement('div');r.className='ban';
-    r.innerHTML='<input type="checkbox" aria-label="Afficher ce message"><input type="text" maxlength="140" placeholder="Ex. Lancement prévu le 1er mars 2027"><button class="danger" aria-label="Supprimer ce message">✕</button>';
-    const [ck,tx,del]=r.children;ck.checked=!!m.on;tx.value=m.text||'';ck.onchange=()=>m.on=ck.checked;tx.oninput=()=>m.text=tx.value;del.onclick=()=>{CFG.banner.splice(i,1);drawBanner()};L.appendChild(r)})}
-async function saveBanner(){const nm=CFG.banner.map(m=>({text:String(m.text||'').trim().slice(0,140),on:!!m.on})).filter(m=>m.text);say('bmsg','Enregistrement…');
-  try{await K.setDoc(K.doc(K.db,'config','public'),{banner:JSON.stringify(nm),at:Date.now()},{merge:true});CFG.banner=nm;drawBanner();say('bmsg','Bandeau enregistré : visible tout de suite sur le site.',true)}catch(e){say('bmsg',K.errFr(e),false)}}
-
-function siteOf(code){const inv=INV[code];if(!inv)return null;return SITES.find(s=>s.owner===inv.uid)||{cfg:{nom:'(compte sans site)'},owner:inv.uid,createdAt:inv.at}}
-function drawCodes(){const all={};Object.keys(LEGACY).forEach(c=>all[c]={label:LEGACY[c],on:true,legacy:true,at:0});Object.entries(CODES).forEach(([c,d])=>all[c]={...d,legacy:!!LEGACY[c]});
-  const rows=Object.entries(all).sort((a,b)=>(b[1].at||0)-(a[1].at||0));
-  $('cList').innerHTML=rows.map(([c,d])=>{const s=siteOf(c);const st=s?`<span class="tag t-used">Utilisé</span> <small>${esc(s.cfg&&s.cfg.nom||'')} · ${fd(INV[c].at)}</small>`:d.on===false?'<span class="tag t-off">Désactivé</span>':'<span class="tag t-free">Libre</span>';
-    const act=s?'':`<button class="ghost" data-copy="${esc(c)}">Copier le lien</button>`+(d.legacy?'':` <button class="ghost" data-tog="${esc(c)}">${d.on===false?'Réactiver':'Désactiver'}</button>`);
-    return `<tr><td><code>${esc(c)}</code></td><td>${esc(d.label||'')}</td><td>${st}</td><td style="white-space:nowrap">${act}</td></tr>`}).join('');
-  $('cList').querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{const u=BASE+'/inscription?code='+b.dataset.copy;try{await navigator.clipboard.writeText(u);say('cmsg','Lien copié : '+u,true)}catch{say('cmsg',u,true)}});
-  $('cList').querySelectorAll('[data-tog]').forEach(b=>b.onclick=async()=>{const c=b.dataset.tog,on=CODES[c].on===false;try{await K.updateDoc(K.doc(K.db,'codes',c),{on});CODES[c].on=on;drawCodes()}catch(e){say('cmsg',K.errFr(e),false)}})}
-async function newCode(){const label=$('cLabel').value.trim();if(!label)return say('cmsg','Indique pour qui est ce code.',false);
-  const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',r=crypto.getRandomValues(new Uint8Array(6));const c='KROMA-'+Array.from(r,x=>A[x%A.length]).join('');
-  try{await K.setDoc(K.doc(K.db,'codes',c),{label,on:true,at:Date.now()});CODES[c]={label,on:true,at:Date.now()};$('cLabel').value='';drawCodes();
-    const u=BASE+'/inscription?code='+c;try{await navigator.clipboard.writeText(u);say('cmsg','Code '+c+' créé. Lien copié : '+u,true)}catch{say('cmsg','Code '+c+' créé. Lien : '+u,true)}}catch(e){say('cmsg',K.errFr(e),false)}}
-
-function drawSites(){$('aList').innerHTML=SITES.length?SITES.map(s=>{const p=PROS[s.owner]||{},c=s.cfg||{};
-  return `<tr><td><a href="/${esc(s.id)}" target="_blank" rel="noopener">${esc(c.nom||s.id)}</a>${s.blocked?' <span class="tag t-off">Bloqué</span>':''}</td><td class="m">${esc([c.fn,c.ln].filter(Boolean).join(' '))}<br><small>${esc(p.email||c.mail||'')}</small></td><td class="m">${fd(s.createdAt)}</td><td class="m">${esc(s.invite||'sans code')}</td><td><button class="${s.blocked?'ghost':'danger'}" data-blk="${esc(s.id)}">${s.blocked?'Débloquer':'Bloquer'}</button></td></tr>`}).join(''):'<tr><td colspan="5" class="h">Aucun compte pro pour l’instant.</td></tr>';
-  $('aList').querySelectorAll('[data-blk]').forEach(b=>b.onclick=async()=>{const s=SITES.find(x=>x.id===b.dataset.blk),v=!s.blocked;if(v&&!confirm('Bloquer « '+((s.cfg||{}).nom||s.id)+' » ? Son site ne pourra plus recevoir de réservation.'))return;
-    try{await K.updateDoc(K.doc(K.db,'sites',s.id),{blocked:v});s.blocked=v;drawSites()}catch(e){alert(K.errFr(e))}})}
 </script>
+
 </body></html>

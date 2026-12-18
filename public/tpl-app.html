@@ -309,7 +309,7 @@ body{background:var(--outer);overflow-x:clip}
 .pay button.ap{background:#000;color:#fff;border-color:#000}
 .seg{display:flex;gap:6px;margin:6px 0 12px}.seg button{flex:1;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:8px;font:500 .85rem var(--f-body);cursor:pointer;min-height:40px}
 /* Aperçu ordinateur */
-.desk{max-width:1280px;margin:16px auto;height:calc(100vh - 32px);height:calc(100dvh - 32px);position:relative;display:flex;flex-direction:column;overflow:hidden;background:var(--bg);border:1px solid var(--line);border-radius:14px;box-shadow:0 30px 60px rgba(43,26,41,.18)}
+.desk{max-width:none;margin:0;height:100vh;height:100dvh;position:relative;display:flex;flex-direction:column;overflow:hidden;background:var(--bg);border:0;border-radius:0;box-shadow:none}.desk .agenda-app{max-width:none!important}.desk main.narrow:has(.agenda-app){max-width:none!important}.desk .wrap{max-width:1240px}
 .desk .tabs{position:absolute}.desk .isheet{position:absolute}.desk.mode-client .tabs{display:none}
 .demo-switch button.dev{flex:0 0 auto;padding:8px 14px}
 @media(max-width:899px){.demo-switch button.dev{display:none}}
@@ -6359,14 +6359,14 @@ Réponds UNIQUEMENT avec un objet JSON dont les clés sont ${SITE_F.map((f) => f
       ${L.length ? '<button type="button" class="btn" data-ok style="margin-top:10px">Mettre sur mon site</button>' : ''}`, (o) => {
       o.querySelector('[data-ok]')?.addEventListener('click', () => { let n = 0; o.querySelectorAll('[data-sf]').forEach((c) => { if (c.checked) { SITE_EDIT[c.dataset.sf] = d.champs[c.dataset.sf]; n++; } });
         closeSheet(); toast(`${n} texte${n > 1 ? 's' : ''} mis sur votre site`); after?.(); }); }); }
-  function siteIaCard() { return `<div class="card" style="border-color:var(--plum)"><b>🤖 Écrire ou améliorer mon site avec mon IA</b>
+  function siteIaCard() { return `<div class="card" id="sx-card" style="border:2px solid var(--plum);background:color-mix(in srgb,var(--plum) 7%,var(--surface))"><b style="font-size:1.1rem">🤖 Améliorer mon site avec mon IA</b>
       <p class="muted" style="margin:6px 0 8px">Votre IA branchée (Plus › Mon IA) relit votre site et propose de meilleurs textes, pensés pour donner envie et pour Google. Demandez-lui : <b>« Améliore mon site Kroma »</b> ou <b>« Écris mon site Kroma, je suis coiffeuse à Nemours »</b>. La proposition arrive dans Mon IA, vous choisissez ce que vous gardez.</p>
-      <details><summary style="cursor:pointer">Sans connecteur : par copier-coller</summary>
+      <button type="button" class="btn" id="sx-big" style="width:100%;margin-bottom:8px">Améliorer mon site avec mon IA</button><details id="sx-det"><summary style="cursor:pointer">Sans connecteur : par copier-coller</summary>
         <ol style="padding-left:20px;line-height:1.6;margin:8px 0"><li>Copiez la demande et collez-la dans Claude ou ChatGPT.</li><li>Collez sa réponse ci-dessous.</li></ol>
         <button type="button" class="btn ghost sm" id="sx-cp">Copier la demande</button>
         <textarea id="sx-t" rows="4" style="width:100%;margin-top:8px" placeholder="Collez ici la réponse de votre IA"></textarea><div id="sx-err"></div>
         <button type="button" class="btn sm" id="sx-go" style="margin-top:6px">Voir les changements</button></details></div>`; }
-  function siteIaBind() { $('#sx-cp')?.addEventListener('click', async () => { try { await navigator.clipboard.writeText(sitePrompt()); toast('Demande copiée : collez-la dans votre IA'); } catch { toast('Copie impossible', 'err'); } });
+  function siteIaBind() { $('#sx-big')?.addEventListener('click', async () => { $('#sx-det').open = true; try { await navigator.clipboard.writeText(sitePrompt()); toast('Demande copiée : collez-la dans Claude ou ChatGPT, puis collez sa réponse ici'); } catch { toast('Touchez « Copier la demande »'); } $('#sx-t')?.focus(); }); $('#sx-cp')?.addEventListener('click', async () => { try { await navigator.clipboard.writeText(sitePrompt()); toast('Demande copiée : collez-la dans votre IA'); } catch { toast('Copie impossible', 'err'); } });
     $('#sx-go')?.addEventListener('click', () => { try { siteDiffSheet(parseSiteJson($('#sx-t').value), () => monsite()); $('#sx-err').innerHTML = ''; } catch (e) { $('#sx-err').innerHTML = `<div class="msg err">${esc(e.message)}</div>`; } }); }
 
   // ---------- Immobilisations ----------
@@ -6950,7 +6950,7 @@ q('#mC').onclick = () => mode('client'); q('#mA').onclick = () => mode('admin');
 // Aperçu ordinateur / téléphone
 const setDevice = (desk) => { phone.classList.toggle('phone', !desk); phone.classList.toggle('desk', desk); q('#mD').textContent = desk ? '📱 Téléphone' : '💻 Ordinateur'; q('#mD').setAttribute('aria-pressed', desk); q('#nav')?.classList.remove('open'); try { localStorage.setItem('kroma-demo-device', desk ? 'desk' : 'phone'); } catch {} };
 q('#mD').onclick = () => setDevice(!phone.classList.contains('desk'));
-try { if (localStorage.getItem('kroma-demo-device') === 'desk' && innerWidth >= 900) setDevice(true); } catch {}
+try { if (localStorage.getItem('kroma-demo-device') !== 'phone' && innerWidth >= 900) setDevice(true); } catch { if (innerWidth >= 900) setDevice(true); }
 q('#burger').onclick = () => q('#burger').setAttribute('aria-expanded', q('#nav').classList.toggle('open'));
 q('#dlogin').onsubmit = (e) => { e.preventDefault(); q('#dlogin').classList.add('hidden'); agenda = mountAgenda(q('#agenda'), DEMO.agenda, { sheetHost: phone }); agenda.start(); };
 

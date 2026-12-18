@@ -124,6 +124,7 @@ input[type=text],input[type=number],input[type=tel],input[type=time]{font:16px O
 .s-kb{background:linear-gradient(90deg,#4f46e5,#a855f7,#ec4899);color:#fff;font:500 10.5px/1.2 Outfit,sans-serif;padding:4px 12px}.s-est{display:grid;gap:6px;margin:8px 0}.s-est label{display:flex;justify-content:space-between;gap:8px;align-items:center}.s-est input{width:70px;font:inherit;padding:4px 6px;border:1px solid var(--s-line);border-radius:8px;background:var(--s-surf);color:var(--s-ink)}.s-est b{color:var(--s-acc)}
 .done{overflow-wrap:anywhere;margin-top:12px;padding:14px;border-radius:12px;background:color-mix(in srgb,#2f7a4f 12%,var(--bg));border:1px solid #2f7a4f;font-size:15px}
 @media(max-width:600px){.scr{height:560px}.row{grid-template-columns:minmax(0,1fr) 78px 74px 30px}}@media(max-width:400px){.row{grid-template-columns:minmax(0,1fr) 66px 66px 28px;gap:4px}.row span{font-size:12px;overflow-wrap:anywhere}}@media(max-width:600px){.hr{grid-template-columns:36px auto}.hr .slots{grid-column:1/-1}}
+.spchips{display:flex;flex-wrap:wrap;gap:6px;margin:-4px 0 12px}.spchips button{font:500 14px Outfit,sans-serif;padding:6px 11px;border-radius:99px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}.spchips button[aria-pressed="true"]{background:var(--acc);border-color:var(--acc);color:#fff}
 </style>
 </head><body><div id="lb" hidden><span id="lb-t"></span><button type="button" id="lb-ed" hidden aria-label="Gérer les messages du bandeau">✏️</button></div>
 <div id="lb-f" hidden role="dialog" aria-label="Messages du bandeau"><b>Messages du bandeau</b><p class="lb-h">Plusieurs messages actifs : ils défilent l’un après l’autre. Décochez pour masquer sans supprimer.</p><div id="lb-l"></div><button type="button" id="lb-a" class="lb-add">+ Ajouter un message</button><div class="lb-b"><button type="button" id="lb-s">Enregistrer</button><button type="button" id="lb-x">Fermer</button></div><p id="lb-m" role="status"></p></div>
@@ -200,8 +201,11 @@ input[type=text],input[type=number],input[type=tel],input[type=time]{font:16px O
         <div class="jobs" id="jobs"></div>
         <p class="h" id="jobHint" hidden style="margin:-4px 0 12px"></p>
         <label class="f">Vos spécialités (facultatif)<textarea id="spec" rows="2" placeholder="Ex. ongles naturels, nail art, soins des pieds" style="font:16px Outfit,sans-serif;width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);margin-top:4px;resize:vertical"></textarea></label>
-        <div class="btns" style="margin:-4px 0 6px"><button class="btn ghost" id="specGo" type="button">✨ Adapter mon site</button><button class="btn ghost" id="specAI" type="button">Demander à mon IA</button></div>
-        <p class="h" id="specMsg" style="margin:0 0 14px">Kroma ajoute vos spécialités en prestations et dans votre phrase d’accueil. Avec votre IA (Claude ou ChatGPT), les textes de tout le site sont réécrits pour vous.</p>
+        <div class="spchips" id="specChips" aria-label="Spécialités courantes : touchez pour ajouter"></div>
+        <label class="f" style="max-width:260px">Années d’expérience (facultatif)<input id="ans" type="number" min="0" max="60" inputmode="numeric" placeholder="Ex. 6"></label>
+        <div class="btns" style="margin:2px 0 6px"><button class="btn" id="specGo" type="button">✨ Écrire mon site</button></div>
+        <p class="h" id="specMsg" style="margin:0 0 6px">Kroma écrit les textes de votre site à partir de votre métier, de vos spécialités et de votre ville. Vous les retouchez comme vous voulez dans l’aperçu.</p>
+        <p class="h" style="margin:0 0 14px">💡 Vous pourrez améliorer vos textes avec votre IA plus tard, depuis votre espace pro : menu <b>Plus</b>, puis <b>Mon site</b>, bouton <b>« Améliorer mon site avec mon IA »</b>, tout en haut.</p>
         <div class="logo-row">
           <label class="logo-box" for="logoFile" id="logoBox">Votre logo</label>
           <div>
@@ -361,18 +365,97 @@ S.job='institut';const CATS0=JSON.parse(JSON.stringify(S.cats));
 function jobsUI(){$('#jobs').innerHTML=Object.entries(JOBS).map(([k,j])=>`<button data-j="${k}" aria-pressed="${k===S.job}">${esc(j.n)}</button>`).join('');
   const j=JOBS[S.job],h=$('#jobHint'),cesu=S.statut==='cesu'?'':' Pas de SIRET ? <a href="#statut" id="toCesu" style="color:var(--acc)">Choisissez « payé(e) en CESU »</a> à l’étape 2.';
   h.hidden=!(S.job==='menage'||j.jeune||j.home);h.innerHTML=S.job==='menage'?`À domicile : vos clients donnent leur surface, Kroma estime la durée et le prix, et compte vos trajets entre deux clients.${cesu}`:j.jeune?`Étudiant(e) ou lycéen(ne) ? Chez les particuliers, ces petits jobs se paient souvent en CESU : vos clients vous déclarent et ont 50 % de crédit d’impôt.${cesu} Moins de 18 ans : cochez la case à l’étape 1.`:j.home?`Prestations à domicile : l’adresse du client est demandée avant le créneau et vos trajets sont comptés.`:'';}
-$('#jobs').addEventListener('click',e=>{const b=e.target.closest('[data-j]');if(!b)return;S.job=b.dataset.j;const j=JOBS[S.job];$('#nom').value=j.nom;$('#sous').value=j.sous;$('#slogan').value=j.slogan;S.cats=JSON.parse(JSON.stringify(j.cats||CATS0));S.theme=j.theme;S.tab='accueil';if(j.sante)$('#a-sante').checked=true;jobsUI();themesUI();catsUI();render()});
+$('#jobs').addEventListener('click',e=>{const b=e.target.closest('[data-j]');if(!b)return;S.job=b.dataset.j;const j=JOBS[S.job];$('#nom').value=j.nom;$('#sous').value=j.sous;$('#slogan').value=j.slogan;S.cats=JSON.parse(JSON.stringify(j.cats||CATS0));S.theme=j.theme;S.tab='accueil';if(j.sante)$('#a-sante').checked=true;jobsUI();themesUI();$('#spec').value='';specChipsUI();writeSite(false)});
 document.addEventListener('click',e=>{if(e.target.id==='toCesu'){e.preventDefault();S.statut='cesu';seg();jobsUI();$('#statut').scrollIntoView({behavior:'smooth',block:'center'})}});
 /* spécialités */
 const specList=()=>$('#spec').value.split(/[,;\n]+/).map(x=>x.trim()).filter(x=>x.length>1).slice(0,8);
 $('#a-min').addEventListener('change',e=>{$('#minBox').hidden=!e.target.checked});
-$('#specGo').addEventListener('click',()=>{const L=specList();if(!L.length){$('#specMsg').textContent='Écrivez d’abord une ou plusieurs spécialités, séparées par des virgules.';return}
-  const all=S.cats.flatMap(c=>c.l),pm=all.length?Math.round(all.reduce((a,x)=>a+x.p,0)/all.length):40,dm=all.length?Math.round(all.reduce((a,x)=>a+x.d,0)/all.length/15)*15:60;
-  S.cats=S.cats.filter(c=>c.t!=='Spécialités');S.cats.unshift({t:'Spécialités',l:L.map(n=>({n:n[0].toUpperCase()+n.slice(1),d:dm||60,p:pm}))});
-  const base=$('#slogan').value.replace(/\s*Spécialités\s*:.*$/,'').trim();$('#slogan').value=(base?base.replace(/\.?$/,'.')+' ':'')+'Spécialités : '+L.join(', ')+'.';
-  catsUI();S.tab='tarifs';render();$('#specMsg').textContent=`${L.length} spécialité${L.length>1?'s':''} ajoutée${L.length>1?'s':''} : vérifiez les durées et les prix dans « Vos prestations ».`});
-$('#specAI').addEventListener('click',()=>{const L=specList(),j=JOBS[S.job];const t=`Je crée mon site sur Kroma. Métier : ${j.n}. Nom : ${$('#nom').value}. Ville : ${$('#ville').value}. Spécialités : ${L.join(', ')||'(à compléter)'}. Écris-moi une phrase d’accueil de 20 mots maximum, un court texte « À propos » de 60 mots, et une liste de prestations avec durée et prix conseillés pour ma région, au format : nom ; durée en minutes ; prix en euros.`;
-  navigator.clipboard?.writeText(t).then(()=>{$('#specMsg').textContent='Demande copiée : collez-la dans Claude ou ChatGPT, puis recopiez ici ce qui vous plaît. Une fois votre IA reliée dans votre espace, c’est automatique.'},()=>{$('#specMsg').textContent=t})});
+/* Textes tout prêts par métier et par spécialité (gratuit, sans IA) : le site s'écrit tout seul */
+const TXT={
+ institut:{sp:['Pose gel','Semi-permanent','Nail art','Beauté des pieds','Soin du visage','Épilation','Extension de cils','Rehaussement de cils','Maquillage','Massage'],
+  about:'Je vous accueille {ville_a} dans un espace calme, pensé pour que vous preniez un vrai moment pour vous.{ans_s} Chaque soin commence par un échange : vos envies, votre peau, vos ongles, pour un résultat qui vous ressemble.',
+  engage:'Des produits de qualité, une hygiène irréprochable et des conseils pour faire durer le résultat chez vous.',
+  cat:'{cat} : je prends le temps de vous écouter avant de commencer, pour un résultat soigné et adapté à vos envies. {items}'},
+ coiffure:{sp:['Coupe femme','Coupe homme','Coupe enfant','Couleur','Balayage','Mèches','Brushing','Chignon et mariage','Lissage','Barbe'],
+  about:'Bienvenue {ville_a} !{ans_s} Au salon, chaque coupe commence par un vrai diagnostic : votre nature de cheveux, votre style, le temps que vous voulez y passer le matin.',
+  engage:'Des conseils honnêtes, des produits respectueux du cheveu et une coupe pensée pour votre quotidien.',
+  cat:'{cat} : un moment rien que pour vous, avec un diagnostic et des conseils pour entretenir le résultat. {items}'},
+ coach:{sp:['Perte de poids','Renforcement musculaire','Remise en forme','Préparation physique','Course à pied','Cours collectifs','Coaching en extérieur','Mobilité et souplesse','Coaching en visio'],
+  about:'Coach sportif {ville_a},{ans_s_c} je vous accompagne pas à pas vers vos objectifs, quel que soit votre niveau de départ. On commence par un bilan, puis un programme qui s’adapte à votre rythme.',
+  engage:'Des séances motivantes, un suivi régulier et des objectifs réalistes que l’on atteint ensemble.',
+  cat:'{cat} : des séances adaptées à votre niveau et à votre objectif, avec un suivi de vos progrès. {items}'},
+ bienetre:{sp:['Gestion du stress','Sommeil','Confiance en soi','Préparation aux examens','Accompagnement de la grossesse','Séances en visio','Enfants et adolescents'],
+  about:'Je vous reçois {ville_a} dans un cadre calme et bienveillant.{ans_s} Ensemble, nous construisons un accompagnement simple, à votre rythme, avec des outils que vous gardez au quotidien.',
+  engage:'Une écoute sans jugement, la confidentialité et des exercices faciles à refaire chez vous.',
+  cat:'{cat} : un accompagnement à votre rythme, avec des exercices simples à reprendre chez vous. {items}'},
+ sante:{sp:['Rééducation','Domicile','Sport','Dos','Respiratoire','Soins infirmiers','Pansements','Prises de sang'],
+  about:'Je vous reçois {ville_a} avec écoute et disponibilité.{ans_s} Prenez rendez-vous en ligne en quelques secondes.',
+  engage:'Une prise en charge attentive, des explications claires et des horaires adaptés.',
+  cat:'{cat} : informations pratiques et prise de rendez-vous en ligne. {items}'},
+ osteo:{sp:['Adultes','Nourrissons','Femmes enceintes','Sportifs','Seniors'],
+  about:'Ostéopathe {ville_a},{ans_s_c} je vous reçois sur rendez-vous, avec le temps nécessaire pour vous écouter.',
+  engage:'Une écoute attentive, des explications claires et des conseils pour le quotidien.',
+  cat:'{cat} : informations pratiques et prise de rendez-vous en ligne. {items}'},
+ hypnose:{sp:['Arrêt du tabac','Gestion du stress','Sommeil','Confiance en soi','Naturopathie','Bilan de vitalité','Séances en visio'],
+  about:'Je vous accueille {ville_a} dans un cadre apaisant.{ans_s} Chaque accompagnement commence par un premier échange pour définir ensemble votre objectif.',
+  engage:'Une écoute bienveillante, la confidentialité et un accompagnement adapté à chacun.',
+  cat:'{cat} : un accompagnement personnalisé, défini ensemble dès la première séance. {items}'},
+ massage:{sp:['Massage relaxant','Massage aux pierres chaudes','Massage du dos','Réflexologie plantaire','Massage en duo','Massage à domicile'],
+  about:'Je vous accueille {ville_a} pour une vraie pause de détente.{ans_s} Chaque massage est adapté à vos envies du jour : pression, zones, durée.',
+  engage:'Des huiles de qualité, une ambiance apaisante et un massage vraiment adapté à vous.',
+  cat:'{cat} : un moment de détente adapté à vos envies, dans une ambiance calme. {items}'},
+ photo:{sp:['Mariage','Portrait','Famille','Grossesse','Nouveau-né','Entreprise','Événement','Produits'],
+  about:'Photographe {ville_a},{ans_s_c} j’aime les images naturelles qui racontent vraiment qui vous êtes. On prépare la séance ensemble pour que vous soyez à l’aise devant l’objectif.',
+  engage:'Une séance détendue, des photos retouchées avec soin et livrées rapidement.',
+  cat:'{cat} : une séance préparée ensemble, des photos naturelles retouchées avec soin. {items}'},
+ menage:{sp:['Ménage régulier','Grand ménage','Repassage','Vitres','Fin de bail','Bureaux'],
+  about:'J’interviens chez vous {ville_a} et alentours.{ans_s} Vous me confiez votre intérieur, je m’en occupe avec soin, comme si c’était chez moi.',
+  engage:'Ponctualité, discrétion et un travail soigné, à chaque passage.',
+  cat:'{cat} : un intérieur propre et rangé, avec des produits adaptés à votre logement. {items}'},
+ jardin:{sp:['Tonte','Taille de haies','Débroussaillage','Entretien régulier','Plantations','Ramassage des feuilles'],
+  about:'J’entretiens jardins et espaces verts {ville_a} et alentours.{ans_s} Je vous propose un devis clair et un travail soigné, saison après saison.',
+  engage:'Un travail propre, des déchets verts évacués et des conseils pour votre jardin.',
+  cat:'{cat} : un jardin net et entretenu, avec évacuation des déchets verts. {items}'},
+ babysit:{sp:['Sortie d’école','Soirées','Mercredis','Vacances scolaires','Aide aux devoirs'],
+  about:'Je garde vos enfants {ville_a} et alentours, en m’adaptant à vos horaires et à vos habitudes.',
+  engage:'Ponctualité, patience et des activités adaptées à l’âge de vos enfants.',
+  cat:'{cat} : une garde sérieuse et ponctuelle, adaptée à vos horaires. {items}'},
+ cours:{sp:['Maths','Français','Anglais','Physique-chimie','Aide aux devoirs','Préparation au brevet','Préparation au bac'],
+  about:'Je donne des cours {ville_a} et en visio.{ans_s} Je m’adapte au niveau de chaque élève pour lui redonner confiance et méthode.',
+  engage:'De la patience, des explications claires et des progrès que l’on mesure ensemble.',
+  cat:'{cat} : des cours adaptés au niveau de l’élève, avec une méthode claire. {items}'},
+ tonte:{sp:['Tonte de pelouse','Lavage de voiture','Promenade de chien','Petits travaux','Courses'],
+  about:'Je propose mes services {ville_a} et alentours, avec sérieux et ponctualité.',
+  engage:'Un travail bien fait, à l’heure, et un prix clair annoncé à l’avance.',
+  cat:'{cat} : un coup de main sérieux, au prix annoncé. {items}'},
+ animaux:{sp:['Garde à domicile','Promenade','Visites','Garde de chats','Garde pendant les vacances'],
+  about:'Je prends soin de vos animaux {ville_a} et alentours.{ans_s} Je vous envoie des nouvelles et des photos à chaque visite.',
+  engage:'Douceur, ponctualité et des nouvelles à chaque passage.',
+  cat:'{cat} : des visites attentionnées, avec nouvelles et photos à chaque passage. {items}'},
+ info:{sp:['Dépannage PC','Installation','Virus','Wifi et box','Imprimante','Smartphone','Initiation'],
+  about:'Je dépanne vos ordinateurs et appareils {ville_a}, à domicile ou à distance.{ans_s} J’explique simplement ce que je fais, sans jargon.',
+  engage:'Des explications claires, un prix annoncé avant d’intervenir et un dépannage rapide.',
+  cat:'{cat} : un dépannage rapide, avec des explications simples et sans jargon. {items}'}
+};
+const TXT_DEF={about:'Je vous accueille {ville_a}.{ans_s} Réservez en ligne en quelques secondes.',engage:'Un service soigné et des conseils personnalisés.',cat:'{cat} : informations et réservation en ligne. {items}'};
+function txtFill(t,o){const v=o.ville?`à ${o.ville}`:'près de chez vous',a=+o.ans||0,as=a>0?` Avec ${a} an${a>1?'s':''} d’expérience, je mets tout mon savoir-faire à votre service.`:'',ac=a>0?` avec ${a} an${a>1?'s':''} d’expérience,`:'';
+  return t.replace('{ville_a}',v).replace('{ans_s_c2}',a>0?`, avec ${a} an${a>1?'s':''} d’expérience,`:',').replace('{ans_s_c}',ac||'').replace('{ans_s}',as).replace(/,,/g,',').replace(/\s+,/g,',').replace(/ ,/g,',');}
+function txtItems(c){const n=(c.l||[]).map(x=>x.n).filter(Boolean);if(!n.length)return'';return n.length===1?`Au programme : ${n[0].toLowerCase()}.`:`Au programme : ${n.slice(0,-1).map(x=>x.toLowerCase()).join(', ')} et ${n[n.length-1].toLowerCase()}.`}
+
+function specChipsUI(){const j=TXT[S.job]||{sp:[]},L=specList().map(x=>x.toLowerCase());$('#specChips').innerHTML=j.sp.map(x=>`<button type="button" data-sp="${esc(x)}" aria-pressed="${L.includes(x.toLowerCase())}">${esc(x)}</button>`).join('')}
+$('#specChips').addEventListener('click',e=>{const b=e.target.closest('[data-sp]');if(!b)return;const x=b.dataset.sp;let L=specList();const i=L.findIndex(y=>y.toLowerCase()===x.toLowerCase());if(i>=0)L.splice(i,1);else L.push(x);$('#spec').value=L.join(', ');specChipsUI()});
+$('#spec').addEventListener('input',specChipsUI);
+function writeSite(manual){const L=specList(),j=TXT[S.job]||TXT_DEF,o={ville:($('#ville')?.value||'').trim(),ans:$('#ans')?.value};
+  if(manual&&L.length){const all=S.cats.flatMap(c=>c.l),pm=all.length?Math.round(all.reduce((a,x)=>a+(+x.p||0),0)/all.length):40,dm=all.length?Math.round(all.reduce((a,x)=>a+(+x.d||0),0)/all.length/15)*15:60;
+    const have=new Set(all.map(x=>x.n.toLowerCase())),nw=L.filter(n=>!have.has(n.toLowerCase()));
+    S.cats=S.cats.filter(c=>c.t!=='Spécialités');if(nw.length)S.cats.unshift({t:'Spécialités',auto:true,l:nw.map(n=>({n:n[0].toUpperCase()+n.slice(1),d:dm||60,p:pm}))});
+    const base=$('#slogan').value.replace(/\s*Spécialités\s*:.*$/,'').trim();$('#slogan').value=(base?base.replace(/\.?$/,'.')+' ':'')+'Spécialités : '+L.join(', ').toLowerCase()+'.'}
+  S.about=txtFill(j.about,o);S.engage=j.engage;
+  const VAR=[j.cat,'{cat} : chaque prestation est réalisée avec soin, sans se presser, et je vous explique tout avant de commencer. {items}','{cat} : je vous conseille selon vos envies et votre budget, pour un résultat qui vous ressemble. {items}'];S.cats.forEach((c,ci)=>{if(!c.txt||c.auto!==false){c.txt=txtFill(VAR[ci%3],o).replace('{cat}',c.t).replace('{items}',txtItems(c)).trim();c.auto=true}});
+  catsUI();render();if(manual)$('#specMsg').textContent=`C’est écrit ! Accueil, présentation et ${S.cats.length} page${S.cats.length>1?'s':''} de prestations remplies${L.length?` avec vos ${L.length} spécialité${L.length>1?'s':''}`:''}. Retouchez ce que vous voulez, puis ajoutez vos photos.`}
+$('#specGo').addEventListener('click',()=>{writeSite(true);S.tab='accueil';render()});
+$('#ans').addEventListener('change',()=>writeSite(false));
+setTimeout(()=>{try{specChipsUI();writeSite(false)}catch(e){console.error(e)}},0);
 /* statut */
 function seg(){document.querySelectorAll('#statut .opt').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===S.statut));const c=S.statut==='cesu';$('#siretBox').hidden=c;$('#cesuBox').hidden=!c;$('#tvaBox').hidden=c;if(c&&$('#o-acompte').checked){$('#o-acompte').checked=false;}$('#o-acompte').disabled=c;$('#cesuAc').hidden=!c;if(typeof stripeUI==='function'){stripeUI();render()}$('#compta').innerHTML=comptaTxt[S.statut].map(t=>`<li>${esc(t)}</li>`).join('');if(typeof jobsUI==='function'&&$('#jobs'))jobsUI()}
 $('#statut').addEventListener('click',e=>{const b=e.target.closest('.opt');if(b){S.statut=b.dataset.v;seg()}});
@@ -402,7 +485,7 @@ function catsUI(){$('#cats').innerHTML=S.cats.map((c,ci)=>`<div class="cat"><div
 <label class="f" style="margin:4px 0 8px">Présentation de la page « ${esc(c.t)} » (sans les prix)<textarea id="ctx${ci}" data-c="${ci}" data-k="txt" rows="3" placeholder="Ce que vous faites, votre méthode, les produits utilisés, pour qui c’est adapté…" style="font:15px Outfit,sans-serif;width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);margin-top:4px;resize:vertical">${esc(c.txt||'')}</textarea></label>
 <div class="cph">${(c.photos||[]).map((u,k)=>`<div class="ph"><img src="${u}" alt=""><button data-c="${ci}" data-delph="${k}" aria-label="Retirer la photo">×</button></div>`).join('')}${(c.photos||[]).length<3?`<label class="btn ghost" style="display:inline-flex;align-items:center;min-height:38px">+ Photo<input type="file" accept="image/*" data-catph="${ci}" hidden></label>`:''}</div>
 <div class="row rh" aria-hidden="true"><span>Prestation</span><span>Durée</span><span>Prix</span><span></span></div>${c.l.map((p,i)=>`<div class="row"><input type="text" id="c${ci}n${i}" data-c="${ci}" data-i="${i}" data-k="n" value="${esc(p.n)}" aria-label="Prestation"><span class="u"><input type="number" id="c${ci}d${i}" data-c="${ci}" data-i="${i}" data-k="d" value="${p.d}" min="5" step="5" aria-label="Durée en minutes"><i>min</i></span><span class="u"><input type="number" id="c${ci}p${i}" data-c="${ci}" data-i="${i}" data-k="p" value="${p.p}" min="0" step="0.5" aria-label="Prix en euros"><i>€</i></span><button class="x" data-c="${ci}" data-del="${i}" aria-label="Supprimer">×</button></div>`).join('')}<button class="btn ghost" data-add="${ci}">+ Prestation</button></div>`).join('')}
-$('#cats').addEventListener('input',e=>{const t=e.target,c=t.dataset.c,k=t.dataset.k;if(c==null||!k)return;if(k==='t')S.cats[c].t=t.value;else if(k==='txt')S.cats[c].txt=t.value;else S.cats[c].l[t.dataset.i][k]=k==='n'?t.value:t.value;render()});
+$('#cats').addEventListener('input',e=>{const t=e.target,c=t.dataset.c,k=t.dataset.k;if(c==null||!k)return;if(k==='t')S.cats[c].t=t.value;else if(k==='txt'){S.cats[c].txt=t.value;S.cats[c].auto=false}else S.cats[c].l[t.dataset.i][k]=k==='n'?t.value:t.value;render()});
 $('#cats').addEventListener('change',e=>{const t=e.target;if(t.dataset.catph==null)return;const ci=+t.dataset.catph,f=t.files[0];if(!f)return;readImg(f,d=>{(S.cats[ci].photos=S.cats[ci].photos||[]).push(d);catsUI();render()})});
 $('#cats').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.delph!=null){S.cats[d.c].photos.splice(+d.delph,1)}else if(d.delcat!=null)S.cats.splice(+d.delcat,1);else if(d.del!=null)S.cats[d.c].l.splice(+d.del,1);else if(d.add!=null)S.cats[d.add].l.push({n:'Nouvelle prestation',d:30,p:20});else return;catsUI();render()});
@@ -484,13 +567,13 @@ $('#testFill').addEventListener('click',()=>{const set=(id,v)=>{const x=$(id);if
 async function realSignup(){const K=window.__K,m=$('#err'),v=id=>($(id)?.value||'').trim(),go=$('#go');m.style.color='var(--acc)';m.textContent='Création de votre compte…';go.disabled=true;
   try{const KS=window.KS||{set:{signup:false},code:()=>''},open=!!KS.set.signup,code=open?'':KS.code();
     if(!open){if(!code)throw{m:'Indiquez votre code d’invitation, tout en haut.'};const ex=await K.getDoc(K.doc(K.db,'invites',code));if(ex.exists()&&(!K.auth.currentUser||ex.data().uid!==K.auth.currentUser.uid))throw{m:'Ce code d’invitation a déjà été utilisé.'}}
-    const mail=v('#a-mail').toLowerCase(),pw=$('#a-pw').value;let u=K.auth.currentUser;if(!u||u.isAnonymous||u.email!==mail)u=(await K.createUserWithEmailAndPassword(K.auth,mail,pw)).user;
+    const mail=v('#a-mail').toLowerCase(),pw=$('#a-pw').value;let u=K.auth.currentUser;if(!u||u.isAnonymous||u.email!==mail){try{u=(await K.createUserWithEmailAndPassword(K.auth,mail,pw)).user}catch(x){if(x&&x.code==='auth/email-already-in-use'){try{u=(await K.signInWithEmailAndPassword(K.auth,mail,pw)).user}catch(y){throw{m:'Cette adresse e-mail a déjà un compte Kroma. Indiquez son mot de passe, ou utilisez « mot de passe oublié » sur la page de connexion.'}}}else throw x}}
     const had=await K.getDoc(K.doc(K.db,'pros',u.uid));if(had.exists()){location.href='/pro';return}
     m.textContent='Mise en ligne de votre site…';
     let base=K.slugify(v('#nom'));if(K.RESERVED.includes(base)||['pro','espace','inscription','tpl-app','console'].includes(base))base+='-site';let slug=base;for(let i=2;i<60;i++){const d=await K.getDoc(K.doc(K.db,'sites',slug));if(!d.exists())break;slug=base+'-'+i}
     const up=async d=>d?await K.saveMedia(u.uid,slug,d):null,logo=await up(S.logo),photos=[];for(const p of S.photos)photos.push(await up(p));
     const cats=[];for(const c of S.cats){const ph=[];for(const p of (c.photos||[]))ph.push(await up(p));cats.push({t:c.t,txt:c.txt||'',photos:ph,l:c.l.map(p=>({n:p.n,d:+p.d||30,p:p.p===''?'':+p.p}))})}
-    const cfg={fn:v('#a-fn'),ln:v('#a-ln'),mail,nom:v('#nom')||'Mon activité',sous:v('#sous'),slogan:v('#slogan'),adr:v('#adr'),ville:v('#ville'),tel:v('#tel'),ig:v('#ig'),theme:S.theme,hours:S.hours,cats,logo,photos,sante:$('#a-sante').checked,review:S.review||'',job:S.job,statut:S.statut};
+    const cfg={about:S.about||'',engage:S.engage||'',fn:v('#a-fn'),ln:v('#a-ln'),mail,nom:v('#nom')||'Mon activité',sous:v('#sous'),slogan:v('#slogan'),adr:v('#adr'),ville:v('#ville'),tel:v('#tel'),ig:v('#ig'),theme:S.theme,hours:S.hours,cats,logo,photos,sante:$('#a-sante').checked,review:S.review||'',job:S.job,statut:S.statut};
     const wb=K.writeBatch(K.db);if(!open)wb.set(K.doc(K.db,'invites',code),{uid:u.uid,at:Date.now()});wb.set(K.doc(K.db,'sites',slug),{owner:u.uid,cfg,invite:code||'',beta:true,free:true,blocked:false,createdAt:Date.now()});
     try{await wb.commit()}catch(x){if(x.code==='permission-denied')throw{m:'Ce code d’invitation n’est pas valable.'};throw x}
     await K.setDoc(K.doc(K.db,'pros',u.uid),{email:mail,fn:cfg.fn,ln:cfg.ln,slug,siret:v('#a-siret').replace(/\D/g,''),statut:S.statut,job:S.job,code:code||'',beta:true,free:true,createdAt:Date.now()});
@@ -501,7 +584,7 @@ async function realSignup(){const K=window.__K,m=$('#err'),v=id=>($(id)?.value||
 async function openApp(start){const m=$('#finMsg');m.textContent='Préparation de votre espace…';
   try{const r=await fetch('app.html',{cache:'no-store'});if(!r.ok)throw new Error('modèle introuvable');const src=await r.text();
     const v=id=>($(id)?.value||'').trim();
-    const T={start,fn:v('#a-fn'),ln:v('#a-ln'),mail:v('#a-mail'),nom:v('#nom'),sous:v('#sous'),slogan:v('#slogan'),adr:v('#adr'),ville:v('#ville'),tel:v('#tel'),ig:v('#ig'),theme:S.theme,hours:S.hours,cats:S.cats,logo:S.logo,photos:S.photos,sante:$('#a-sante').checked,review:S.review,imported:S.imported};
+    const T={start,about:S.about||'',engage:S.engage||'',fn:v('#a-fn'),ln:v('#a-ln'),mail:v('#a-mail'),nom:v('#nom'),sous:v('#sous'),slogan:v('#slogan'),adr:v('#adr'),ville:v('#ville'),tel:v('#tel'),ig:v('#ig'),theme:S.theme,hours:S.hours,cats:S.cats,logo:S.logo,photos:S.photos,sante:$('#a-sante').checked,review:S.review,imported:S.imported};
     const out=window.KromaBuild.build(src,T);document.open();document.write(out);document.close();scrollTo(0,0);}
   catch(e){m.textContent='Impossible d’ouvrir l’espace pour le moment ('+e.message+'). Réessayez.'}}
 /* fiche Google */
@@ -530,7 +613,7 @@ function render(){
   const hoursHTML=`<table class="s-hours">${S.hours.map((h,i)=>`<tr class="${h.open?'':'cl'} ${i===today?'td':''}"><td>${days[i]}</td><td>${h.open?`${fmtT(h.a)}–${fmtT(h.b)} · ${fmtT(h.c)}–${fmtT(h.d)}`:'Fermé'}</td></tr>`).join('')}</table>`;
   let view='';
   if(S.tab==='accueil')view=`<h2>${esc(nom)}</h2><span class="s-goldbar"></span><p class="s-lead">${esc(v('#slogan'))}</p>
-    <div class="s-arch"></div>
+    <div class="s-arch"></div>${S.about?`<h3>À propos</h3><p style="margin:0 0 12px;line-height:1.55">${esc(S.about)}</p>`:''}
     <div class="s-chips">${S.cats.slice(0,4).map(c=>`<span class="s-chip">${esc(c.t)}</span>`).join('')}</div>
     ${resa?`<span class="s-btn" data-tab="rdv">Prendre rendez-vous</span>`:''}<span class="s-btn gh" data-tab="tarifs">Voir les tarifs</span>
     <h3>Galerie</h3><div class="s-gal">${galHTML}</div>`;
