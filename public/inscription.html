@@ -131,7 +131,7 @@ input[type=text],input[type=number],input[type=tel],input[type=time]{font:16px O
 #lb-f{position:fixed;z-index:61;left:50%;top:60px;transform:translateX(-50%);width:min(94vw,460px);max-height:80vh;overflow:auto;background:#fff;color:#16213e;border-radius:16px;box-shadow:0 12px 40px #0003;padding:16px;font:15px Outfit,system-ui,sans-serif;box-sizing:border-box}.lb-h{margin:4px 0 10px;font-size:13px;color:#5b6478}.lb-r{display:flex;gap:8px;align-items:center;margin:0 0 8px}.lb-r input[type=text]{flex:1;min-width:0;font:inherit;padding:8px 10px;border:1px solid #d6dbe8;border-radius:10px}.lb-r input[type=checkbox]{width:20px;height:20px;flex:none}.lb-r button{flex:none;border:0;background:#f3f4f8;border-radius:999px;width:32px;height:32px;cursor:pointer}.lb-add{border:1px dashed #b9bfd3;background:none;border-radius:10px;padding:8px 12px;width:100%;cursor:pointer;font:inherit;color:#4f46e5}.lb-b{margin-top:12px}.lb-b button{font:600 14px Outfit,sans-serif;border:0;border-radius:999px;padding:8px 14px;margin-right:6px;cursor:pointer;background:#4f46e5;color:#fff}.lb-b button+button{background:#eef0ff;color:#4f46e5}#lb-m{margin:8px 0 0;font-size:13px;color:#555}</style>
 <script>(async()=>{const $=s=>document.getElementById(s);let M=[],tm=null,ix=0,owner=false;
  const norm=j=>Array.isArray(j&&j.msgs)?j.msgs:(j&&j.text?[{text:j.text,on:!!j.on}]:[]);
- try{const r=await fetch('banner.json',{cache:'no-store'});if(r.ok)M=norm(await r.json())}catch{}
+ window.kget=window.kget||(async p=>{try{const r=await fetch('https://firestore.googleapis.com/v1/projects/kroma-beta/databases/(default)/documents/'+p+'?key=AIzaSyAKwlvXrTbHCbSx6_r_XIacGAgN2T0BKVI',{cache:'no-store'});if(!r.ok)return null;const j=await r.json();return j.fields||{}}catch{return null}});try{const c=await kget('config/public');if(c&&c.banner&&c.banner.stringValue!=null)M=JSON.parse(c.banner.stringValue);else{const r=await fetch('banner.json',{cache:'no-store'});if(r.ok)M=norm(await r.json())}}catch{}
  const show=()=>{clearInterval(tm);const act=M.filter(m=>m.on&&m.text);$('lb').hidden=!act.length&&!owner;const t=$('lb-t');
   if(!act.length){t.textContent=owner?'Bandeau masqué (visible par vous seul)':'';return}
   ix=0;t.textContent=act[0].text;if(act.length>1)tm=setInterval(()=>{t.style.opacity=0;setTimeout(()=>{ix=(ix+1)%act.length;t.textContent=act[ix].text;t.style.opacity=1},400)},6000)};show();
@@ -487,7 +487,7 @@ async function realSignup(){const K=window.__K,m=$('#err'),v=id=>($(id)?.value||
     const mail=v('#a-mail').toLowerCase(),pw=$('#a-pw').value;let u=K.auth.currentUser;if(!u||u.isAnonymous||u.email!==mail)u=(await K.createUserWithEmailAndPassword(K.auth,mail,pw)).user;
     const had=await K.getDoc(K.doc(K.db,'pros',u.uid));if(had.exists()){location.href='/pro';return}
     m.textContent='Mise en ligne de votre site…';
-    let base=K.slugify(v('#nom'));if(K.RESERVED.includes(base)||['pro','espace','inscription','tpl-app'].includes(base))base+='-site';let slug=base;for(let i=2;i<60;i++){const d=await K.getDoc(K.doc(K.db,'sites',slug));if(!d.exists())break;slug=base+'-'+i}
+    let base=K.slugify(v('#nom'));if(K.RESERVED.includes(base)||['pro','espace','inscription','tpl-app','console'].includes(base))base+='-site';let slug=base;for(let i=2;i<60;i++){const d=await K.getDoc(K.doc(K.db,'sites',slug));if(!d.exists())break;slug=base+'-'+i}
     const up=async d=>d?await K.saveMedia(u.uid,slug,d):null,logo=await up(S.logo),photos=[];for(const p of S.photos)photos.push(await up(p));
     const cats=[];for(const c of S.cats){const ph=[];for(const p of (c.photos||[]))ph.push(await up(p));cats.push({t:c.t,txt:c.txt||'',photos:ph,l:c.l.map(p=>({n:p.n,d:+p.d||30,p:p.p===''?'':+p.p}))})}
     const cfg={fn:v('#a-fn'),ln:v('#a-ln'),mail,nom:v('#nom')||'Mon activité',sous:v('#sous'),slogan:v('#slogan'),adr:v('#adr'),ville:v('#ville'),tel:v('#tel'),ig:v('#ig'),theme:S.theme,hours:S.hours,cats,logo,photos,sante:$('#a-sante').checked,review:S.review||'',job:S.job,statut:S.statut};
@@ -748,9 +748,9 @@ const KT_SANTE = ${T.sante ? 'true' : 'false'};
 (async()=>{const $=s=>document.querySelector(s),P=new URLSearchParams(location.search);
   const KS=window.KS={set:{signup:false,codes:[]},owner:false,used:new Set(),db:null,
     code(){return ($('#a-inv')?.value||'').trim().toUpperCase()},
-    hcur:'',codeOk(){const c=this.code();return !!c&&(this.set.codes||[]).some(x=>x.on!==false&&((x.code&&String(x.code).toUpperCase()===c)||(x.h&&x.h===this.hcur)))&&!this.used.has(c)},
+    hcur:'',remote:{},codeOk(){const c=this.code();return !!c&&((this.set.codes||[]).some(x=>x.on!==false&&((x.code&&String(x.code).toUpperCase()===c)||(x.h&&x.h===this.hcur)))||this.remote[c]===true)&&!this.used.has(c)},
     async record(){if(!this.db)return;const v=id=>($(id)?.value||'').trim();try{await this.db.collection('signups').add({at:Date.now(),date:new Date().toISOString().slice(0,10),nom:v('#nom'),fn:v('#a-fn'),ln:v('#a-ln'),mail:v('#a-mail'),ville:v('#ville'),job:(window.__JOB||''),code:this.set.signup?'':this.code(),test:this.owner})}catch(e){}}};
-  try{const r=await fetch('settings.json',{cache:'no-store'});if(r.ok)Object.assign(KS.set,await r.json())}catch{}
+  try{const r=await fetch('settings.json',{cache:'no-store'});if(r.ok)Object.assign(KS.set,await r.json())}catch{}window.kget=window.kget||(async p=>{try{const r=await fetch('https://firestore.googleapis.com/v1/projects/kroma-beta/databases/(default)/documents/'+p+'?key=AIzaSyAKwlvXrTbHCbSx6_r_XIacGAgN2T0BKVI',{cache:'no-store'});if(!r.ok)return null;const j=await r.json();return j.fields||{}}catch{return null}});try{const c=await kget('config/public');if(c)KS.set.signup=!!(c.signup&&c.signup.booleanValue)}catch{}
   try{const u=await window.claude?.use?.('user');KS.owner=!!(u&&await u.isOwner())}catch{}
   try{KS.db=await window.claude?.use?.('db');if(KS.db){const sn=await KS.db.collection('signups').get();sn.docs.forEach(d=>{const c=d.data().code;if(c)KS.used.add(String(c).toUpperCase())})}}catch{}
   const box=$('#gateBox');if(KS.set.signup){box.style.display='none';return}
@@ -758,7 +758,7 @@ const KT_SANTE = ${T.sante ? 'true' : 'false'};
   if(KS.owner)$('#gateTxt').textContent='Inscriptions fermées au public (réglage dans la console). Vous êtes le propriétaire : vous pouvez tester sans code.';
   else $('#testBox').style.display='none';
   const chk=()=>{const c=KS.code(),m=$('#invMsg');if(!c){m.textContent='';return}m.textContent=KS.codeOk()?'✓ Code valable : vous pouvez créer votre compte.':KS.used.has(c)?'Ce code a déjà été utilisé.':'Ce code n’est pas valable.';m.style.color=KS.codeOk()?'#15803d':'#b42318'};
-  const hs=async()=>{const c=KS.code();try{KS.hcur=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('kroma:'+c))),x=>x.toString(16).padStart(2,'0')).join('')}catch{KS.hcur=''}chk()};
+  const hs=async()=>{const c=KS.code();try{KS.hcur=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('kroma:'+c))),x=>x.toString(16).padStart(2,'0')).join('')}catch{KS.hcur=''}chk();if(/^KROMA-[A-Z0-9]{6}$/.test(c)&&!(c in KS.remote)){const [cd,iv]=await Promise.all([kget('codes/'+c),kget('invites/'+c)]);KS.remote[c]=!!cd&&!(cd.on&&cd.on.booleanValue===false);if(iv)KS.used.add(c);if(KS.code()===c)chk()}};
   $('#a-inv').addEventListener('input',hs);hs();})();
 </script>
 </body></html>

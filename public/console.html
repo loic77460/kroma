@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Console Kroma</title><meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#16213e;--mut:#5b6478;--acc:#4f46e5;--bg:#f5f6fa;--card:#fff;--line:#e3e6ef;--ok:#15803d;--bad:#b42318}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Outfit,system-ui,sans-serif}
+header{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:12px;padding:12px 18px;background:#fff;border-bottom:1px solid var(--line)}
+header b{font-size:19px}header .sp{flex:1}header small{color:var(--mut);overflow-wrap:anywhere}
+main{max-width:980px;margin:0 auto;padding:18px 14px 60px;display:grid;gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+h2{margin:0 0 4px;font-size:19px}.h{color:var(--mut);font-size:14px;margin:0 0 12px}
+button,.btn{font:inherit;border:0;border-radius:10px;padding:9px 14px;background:var(--acc);color:#fff;font-weight:600;cursor:pointer;text-decoration:none;display:inline-block}
+button.ghost{background:#eef0f7;color:var(--ink)}button.danger{background:#fde8e8;color:var(--bad)}button:disabled{opacity:.5;cursor:default}
+input[type=text],input[type=email],input[type=password]{font:inherit;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+label.sw{display:flex;align-items:center;gap:12px;font-weight:600;cursor:pointer}label.sw input{width:22px;height:22px;accent-color:var(--acc)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.row>input[type=text]{flex:1;min-width:180px}
+table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;padding:9px 6px;border-top:1px solid var(--line);vertical-align:middle}th{color:var(--mut);font-weight:500;font-size:13px;border-top:0}
+td code{font-size:14px;background:#f1f2f8;padding:2px 6px;border-radius:6px}
+.tag{display:inline-block;padding:2px 9px;border-radius:99px;font-size:13px;font-weight:600}.t-free{background:#e7f6ec;color:var(--ok)}.t-used{background:#eef0f7;color:var(--mut)}.t-off{background:#fde8e8;color:var(--bad)}
+.msg{font-size:14px;margin-top:8px;min-height:1.2em}.msg.ok{color:var(--ok)}.msg.bad{color:var(--bad)}
+.ban{display:flex;gap:8px;align-items:center;margin-bottom:8px}.ban input[type=checkbox]{width:20px;height:20px;accent-color:var(--acc)}
+.login{max-width:420px;margin:40px auto;display:grid;gap:10px}
+.scroll{overflow-x:auto}
+@media(max-width:640px){th.m,td.m{display:none}}
+</style></head><body>
+<header><b>Console Kroma</b><span class="sp"></span><small id="who"></small><button class="ghost" id="out" hidden>Déconnexion</button></header>
+
+<section id="vLogin" class="card login" hidden>
+  <h2>Connexion administrateur</h2>
+  <p class="h">Réservé au propriétaire de Kroma (lboschi.masseurkinesitherapeute@gmail.com).</p>
+  <input type="email" id="lm" placeholder="Adresse e-mail" autocomplete="username" value="lboschi.masseurkinesitherapeute@gmail.com">
+  <input type="password" id="lp" placeholder="Mot de passe" autocomplete="current-password">
+  <button id="lgo">Se connecter</button>
+  <div class="row"><button class="ghost" id="lnew">Créer le compte administrateur</button><button class="ghost" id="lreset">Mot de passe oublié</button></div>
+  <div class="msg" id="lmsg"></div>
+</section>
+
+<section id="vNo" class="card login" hidden>
+  <h2>Accès refusé</h2><p class="h" id="noTxt"></p>
+  <div class="row"><button id="reVerif" hidden>Renvoyer l’e-mail de vérification</button><button class="ghost" id="reCheck" hidden>J’ai vérifié mon adresse</button><button class="ghost" id="noOut">Changer de compte</button></div>
+  <div class="msg" id="nmsg"></div>
+</section>
+
+<main id="vMain" hidden>
+  <section class="card">
+    <h2>Ouverture des inscriptions</h2>
+    <p class="h">Fermées : seules les personnes avec un code d’invitation peuvent créer un compte pro. Ouvertes : tout le monde peut s’inscrire sans code.</p>
+    <label class="sw"><input type="checkbox" id="sOpen"> <span id="sTxt">Inscriptions ouvertes à tout le monde</span></label>
+    <div class="msg" id="smsg"></div>
+  </section>
+
+  <section class="card">
+    <h2>Bandeau du site</h2>
+    <p class="h">Affiché en haut de la page de vente et de la page d’inscription. Plusieurs messages cochés défilent l’un après l’autre.</p>
+    <div id="bList"></div>
+    <div class="row"><button class="ghost" id="bAdd">+ Ajouter un message</button><button id="bSave">Enregistrer le bandeau</button></div>
+    <div class="msg" id="bmsg"></div>
+  </section>
+
+  <section class="card">
+    <h2>Codes d’invitation</h2>
+    <p class="h">Chaque code ne sert qu’une seule fois. Envoie le lien à la personne : le code est déjà rempli.</p>
+    <div class="row"><input type="text" id="cLabel" placeholder="Pour qui ? (ex. Sophie, coiffeuse)" maxlength="60"><button id="cNew">Créer un code</button></div>
+    <div class="msg" id="cmsg"></div>
+    <div class="scroll"><table><thead><tr><th>Code</th><th>Pour</th><th>État</th><th></th></tr></thead><tbody id="cList"></tbody></table></div>
+  </section>
+
+  <section class="card">
+    <h2>Comptes pro créés</h2>
+    <p class="h">Bloquer un compte met son site hors ligne pour les clients (il ne peut plus recevoir de réservation).</p>
+    <div class="scroll"><table><thead><tr><th>Activité</th><th class="m">Pro</th><th class="m">Créé le</th><th class="m">Code</th><th></th></tr></thead><tbody id="aList"></tbody></table></div>
+  </section>
+</main>
+
+<script type="module" src="/kb.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LEGACY={'KROMA-3NGPVU':'Amie 1','KROMA-LMRJY9':'Amie 2','KROMA-VW2SNV':'Loïc (test)','KROMA-QA7T2X':'Test technique'};
+const BASE=location.origin;
+let K,ADMIN,CFG={signup:false,banner:[]},CODES={},INV={},SITES=[],PROS={};
+const show=v=>['vLogin','vNo','vMain'].forEach(x=>$(x).hidden=x!==v);
+const say=(id,t,ok)=>{const m=$(id);m.textContent=t;m.className='msg'+(ok===true?' ok':ok===false?' bad':'')};
+const fd=t=>t?new Date(t).toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit',year:'numeric'}):'';
+
+(function wait(){if(!window.__K)return setTimeout(wait,50);K=window.__K;ADMIN=K.ADMIN_EMAIL;start()})();
+
+function start(){
+  K.onAuthStateChanged(K.auth,async u=>{
+    $('out').hidden=!u||u.isAnonymous;$('who').textContent=u&&!u.isAnonymous?u.email:'';
+    if(!u||u.isAnonymous)return show('vLogin');
+    if((u.email||'').toLowerCase()!==ADMIN){$('noTxt').textContent='Ce compte ('+u.email+') n’est pas le compte administrateur.';$('reVerif').hidden=$('reCheck').hidden=true;return show('vNo')}
+    if(!u.emailVerified){$('noTxt').textContent='Ton adresse n’est pas encore vérifiée. Ouvre l’e-mail de Firebase reçu sur '+u.email+', clique sur le lien, puis reviens ici.';$('reVerif').hidden=$('reCheck').hidden=false;return show('vNo')}
+    await u.getIdToken(true);show('vMain');load();
+  });
+  $('lgo').onclick=async()=>{say('lmsg','Connexion…');try{await K.signInWithEmailAndPassword(K.auth,$('lm').value.trim(),$('lp').value);say('lmsg','')}catch(e){say('lmsg',K.errFr(e),false)}};
+  $('lp').onkeydown=e=>{if(e.key==='Enter')$('lgo').click()};
+  $('lnew').onclick=async()=>{const m=$('lm').value.trim().toLowerCase();if(m!==ADMIN)return say('lmsg','Le compte administrateur doit utiliser '+ADMIN+'.',false);if(($('lp').value||'').length<8)return say('lmsg','Choisis d’abord un mot de passe d’au moins 8 caractères.',false);
+    try{const c=await K.createUserWithEmailAndPassword(K.auth,m,$('lp').value);await K.sendEmailVerification(c.user);say('lmsg','Compte créé. Un e-mail de vérification vient de partir.',true)}catch(e){say('lmsg',K.errFr(e),false)}};
+  $('lreset').onclick=async()=>{try{await K.sendPasswordResetEmail(K.auth,$('lm').value.trim());say('lmsg','E-mail de réinitialisation envoyé.',true)}catch(e){say('lmsg',K.errFr(e),false)}};
+  $('out').onclick=$('noOut').onclick=()=>K.signOut(K.auth);
+  $('reVerif').onclick=async()=>{try{await K.sendEmailVerification(K.auth.currentUser);say('nmsg','E-mail renvoyé.',true)}catch(e){say('nmsg',K.errFr(e),false)}};
+  $('reCheck').onclick=async()=>{await K.auth.currentUser.reload();if(K.auth.currentUser.emailVerified){await K.auth.currentUser.getIdToken(true);show('vMain');load()}else say('nmsg','Toujours pas vérifiée : clique bien sur le lien de l’e-mail.',false)};
+  $('sOpen').onchange=saveOpen;$('bAdd').onclick=()=>{CFG.banner.push({text:'',on:true});drawBanner();const l=$('bList').querySelectorAll('input[type=text]');l[l.length-1].focus()};
+  $('bSave').onclick=saveBanner;$('cNew').onclick=newCode;$('cLabel').onkeydown=e=>{if(e.key==='Enter')newCode()};
+}
+
+async function load(){
+  try{
+    const c=await K.getDoc(K.doc(K.db,'config','public'));if(c.exists()){const d=c.data();CFG.signup=!!d.signup;try{CFG.banner=JSON.parse(d.banner||'[]')}catch{CFG.banner=[]}}
+    else{try{const r=await fetch('/banner.json',{cache:'no-store'});const j=await r.json();CFG.banner=j.msgs||[]}catch{}}
+    $('sOpen').checked=CFG.signup;sTxt();drawBanner();
+    const [cs,is,ss,ps]=await Promise.all(['codes','invites','sites','pros'].map(n=>K.getDocs(K.collection(K.db,n))));
+    CODES={};cs.forEach(d=>CODES[d.id]=d.data());INV={};is.forEach(d=>INV[d.id]=d.data());
+    SITES=[];ss.forEach(d=>SITES.push({id:d.id,...d.data()}));PROS={};ps.forEach(d=>PROS[d.id]=d.data());
+    SITES.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));drawCodes();drawSites();
+  }catch(e){console.error(e);say('cmsg','Chargement impossible : '+K.errFr(e),false)}
+}
+
+function sTxt(){$('sTxt').textContent=$('sOpen').checked?'Inscriptions ouvertes à tout le monde':'Inscriptions fermées (code d’invitation obligatoire)'}
+async function saveOpen(){const v=$('sOpen').checked;sTxt();say('smsg','Enregistrement…');
+  try{await K.setDoc(K.doc(K.db,'config','public'),{signup:v,at:Date.now()},{merge:true});CFG.signup=v;say('smsg',v?'C’est ouvert : tout le monde peut créer son compte.':'C’est fermé : il faut un code d’invitation.',true)}
+  catch(e){$('sOpen').checked=!v;sTxt();say('smsg',K.errFr(e),false)}}
+
+function drawBanner(){const L=$('bList');L.innerHTML=CFG.banner.length?'':'<p class="h">Aucun message : le bandeau est masqué.</p>';
+  CFG.banner.forEach((m,i)=>{const r=document.createElement('div');r.className='ban';
+    r.innerHTML='<input type="checkbox" aria-label="Afficher ce message"><input type="text" maxlength="140" placeholder="Ex. Lancement prévu le 1er mars 2027"><button class="danger" aria-label="Supprimer ce message">✕</button>';
+    const [ck,tx,del]=r.children;ck.checked=!!m.on;tx.value=m.text||'';ck.onchange=()=>m.on=ck.checked;tx.oninput=()=>m.text=tx.value;del.onclick=()=>{CFG.banner.splice(i,1);drawBanner()};L.appendChild(r)})}
+async function saveBanner(){const nm=CFG.banner.map(m=>({text:String(m.text||'').trim().slice(0,140),on:!!m.on})).filter(m=>m.text);say('bmsg','Enregistrement…');
+  try{await K.setDoc(K.doc(K.db,'config','public'),{banner:JSON.stringify(nm),at:Date.now()},{merge:true});CFG.banner=nm;drawBanner();say('bmsg','Bandeau enregistré : visible tout de suite sur le site.',true)}catch(e){say('bmsg',K.errFr(e),false)}}
+
+function siteOf(code){const inv=INV[code];if(!inv)return null;return SITES.find(s=>s.owner===inv.uid)||{cfg:{nom:'(compte sans site)'},owner:inv.uid,createdAt:inv.at}}
+function drawCodes(){const all={};Object.keys(LEGACY).forEach(c=>all[c]={label:LEGACY[c],on:true,legacy:true,at:0});Object.entries(CODES).forEach(([c,d])=>all[c]={...d,legacy:!!LEGACY[c]});
+  const rows=Object.entries(all).sort((a,b)=>(b[1].at||0)-(a[1].at||0));
+  $('cList').innerHTML=rows.map(([c,d])=>{const s=siteOf(c);const st=s?`<span class="tag t-used">Utilisé</span> <small>${esc(s.cfg&&s.cfg.nom||'')} · ${fd(INV[c].at)}</small>`:d.on===false?'<span class="tag t-off">Désactivé</span>':'<span class="tag t-free">Libre</span>';
+    const act=s?'':`<button class="ghost" data-copy="${esc(c)}">Copier le lien</button>`+(d.legacy?'':` <button class="ghost" data-tog="${esc(c)}">${d.on===false?'Réactiver':'Désactiver'}</button>`);
+    return `<tr><td><code>${esc(c)}</code></td><td>${esc(d.label||'')}</td><td>${st}</td><td style="white-space:nowrap">${act}</td></tr>`}).join('');
+  $('cList').querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{const u=BASE+'/inscription?code='+b.dataset.copy;try{await navigator.clipboard.writeText(u);say('cmsg','Lien copié : '+u,true)}catch{say('cmsg',u,true)}});
+  $('cList').querySelectorAll('[data-tog]').forEach(b=>b.onclick=async()=>{const c=b.dataset.tog,on=CODES[c].on===false;try{await K.updateDoc(K.doc(K.db,'codes',c),{on});CODES[c].on=on;drawCodes()}catch(e){say('cmsg',K.errFr(e),false)}})}
+async function newCode(){const label=$('cLabel').value.trim();if(!label)return say('cmsg','Indique pour qui est ce code.',false);
+  const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',r=crypto.getRandomValues(new Uint8Array(6));const c='KROMA-'+Array.from(r,x=>A[x%A.length]).join('');
+  try{await K.setDoc(K.doc(K.db,'codes',c),{label,on:true,at:Date.now()});CODES[c]={label,on:true,at:Date.now()};$('cLabel').value='';drawCodes();
+    const u=BASE+'/inscription?code='+c;try{await navigator.clipboard.writeText(u);say('cmsg','Code '+c+' créé. Lien copié : '+u,true)}catch{say('cmsg','Code '+c+' créé. Lien : '+u,true)}}catch(e){say('cmsg',K.errFr(e),false)}}
+
+function drawSites(){$('aList').innerHTML=SITES.length?SITES.map(s=>{const p=PROS[s.owner]||{},c=s.cfg||{};
+  return `<tr><td><a href="/${esc(s.id)}" target="_blank" rel="noopener">${esc(c.nom||s.id)}</a>${s.blocked?' <span class="tag t-off">Bloqué</span>':''}</td><td class="m">${esc([c.fn,c.ln].filter(Boolean).join(' '))}<br><small>${esc(p.email||c.mail||'')}</small></td><td class="m">${fd(s.createdAt)}</td><td class="m">${esc(s.invite||'sans code')}</td><td><button class="${s.blocked?'ghost':'danger'}" data-blk="${esc(s.id)}">${s.blocked?'Débloquer':'Bloquer'}</button></td></tr>`}).join(''):'<tr><td colspan="5" class="h">Aucun compte pro pour l’instant.</td></tr>';
+  $('aList').querySelectorAll('[data-blk]').forEach(b=>b.onclick=async()=>{const s=SITES.find(x=>x.id===b.dataset.blk),v=!s.blocked;if(v&&!confirm('Bloquer « '+((s.cfg||{}).nom||s.id)+' » ? Son site ne pourra plus recevoir de réservation.'))return;
+    try{await K.updateDoc(K.doc(K.db,'sites',s.id),{blocked:v});s.blocked=v;drawSites()}catch(e){alert(K.errFr(e))}})}
+</script>
+</body></html>
