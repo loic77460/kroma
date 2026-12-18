@@ -212,6 +212,7 @@ function support(){const t=S.threads.find(x=>x.id===S.thr);
    <div class="sec">${S.threads.slice().sort((a,b)=>b.msgs.at(-1).at.localeCompare(a.msgs.at(-1).at)).map(t=>{const l=t.msgs.at(-1);return `<div class="msg ${t.unread?'new':''}" data-thr="${t.id}" style="cursor:pointer"><div class="h"><b>${esc(t.inst)}${t.pourLoic?' <span class="st impaye">pour vous</span>':t.unread?' <span class="st essai">nouveau</span>':''}</b><span class="note" style="margin:0">${fdt(l.at)}</span></div><p style="margin:4px 0 0">${l.from==='me'?'Vous : ':l.from==='claude'?'Claude : ':''}${esc(l.txt.slice(0,140))}</p></div>`}).join('')}</div>`}
 const allMsgs=()=>[...(S.live||[]),...S.msgs].sort((a,b)=>(b.at||0)-(a.at||0)||b.date.localeCompare(a.date));
 function nav(){const nm=allMsgs().filter(m=>!m.done).length;$('#nav').innerHTML=[['abonnes','Abonnés'],['support',`Messagerie${unreadThr()?` <b>${unreadThr()}</b>`:''}`],['messages',`Contact site${nm?` <b>${nm}</b>`:''}`],['sante',`État du service${S.health.checks.some(c=>c[1]!=='ok')?' <b class="w">!</b>':''}`],['suivi','Inscriptions'],['annonces','Annonces'],['bandeau','Ouverture et bandeau'],['mails','Mails automatiques'],['veille','Veille fiscale'],['revenus','Revenus'],['macompta','Ma compta'],['factures','Factures'],['codes','Remises et codes'],['tarifs','Tarifs'],['baremes','Barèmes'],['connexions','Connexions'],['rgpd','RGPD'],['profil','Mes infos et thème']].map(([k,l])=>`<button data-v="${k}" aria-current="${S.view===k}">${l}</button>`).join('')}
+{const _nav=nav;nav=function(){const n=document.getElementById('nav'),x=n?n.scrollLeft:0,y=n?n.scrollTop:0,wy=window.scrollY;_nav();if(n){n.scrollLeft=x;n.scrollTop=y}}}
 function abonnes(){
   const live=S.subs.filter(s=>!['resilie'].includes(s.status));
   const mrr=S.subs.reduce((t,s)=>t+priceOf(s),0);
@@ -818,7 +819,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b
   try{const c=await k.signInWithEmailAndPassword(k.auth,document.getElementById('l-mail').value.trim(),document.getElementById('l-pw').value);
    if((c.user.email||'').toLowerCase()!==k.ADMIN_EMAIL){await k.signOut(k.auth);er.textContent='Ce compte n’est pas le compte administrateur.';return}
    await c.user.reload();if(!k.auth.currentUser.emailVerified){await k.sendEmailVerification(k.auth.currentUser).catch(()=>{});er.textContent='Adresse pas encore vérifiée : ouvre l’e-mail de vérification envoyé à '+c.user.email+', clique sur le lien, puis reconnecte-toi.';return}
-   await k.auth.currentUser.getIdToken(true);er.textContent='';S.locked=false;await loadSubs();render()}
+   await k.auth.currentUser.getIdToken(true);er.textContent='';S.locked=false;await loadSubs();render();loadUsers().then(render)}
   catch(x){er.textContent=x&&x.code==='auth/invalid-credential'?'E-mail ou mot de passe incorrect.':k.errFr(x)}},true);
  // lien « mot de passe oublié » et création du compte admin sous le formulaire
  const st=document.createElement('style');st.textContent='.lvo[hidden]{display:block!important}';document.head.appendChild(st);
@@ -837,7 +838,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b
      note:'',log:[[dk(x.createdAt),'Inscription'+(x.invite?' avec le code '+x.invite:'')+' · site : '+location.origin+'/'+d.id]]})});
    L.sort((a,b)=>b.since.localeCompare(a.since));S.subs.length=0;S.subs.push(...L);S.liveErr='';const by={};const t=new Date();for(let m=5;m>=0;m--){const d=new Date(t.getFullYear(),t.getMonth()-m,1);by[d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')]=0}L.forEach(x=>{const k=x.since.slice(0,7);if(k in by)by[k]++});S.funnel={visites:0,essais:L.length,payants:0,resilies:0,mois:Object.entries(by).map(([k,n])=>[k,n,0,0]),raisons:[]}}
   catch(x){S.liveErr='Lecture des comptes impossible : '+(K?K.errFr(x):x)}}
- const _ab=abonnes;abonnes=function(){return _ab().replace(/<p class="note">Abonnés d'exemple[^<]*<\/p>/,`<p class="note">Comptes réels, lus dans la base Kroma.${S.liveErr?' '+esc(S.liveErr):''} Les montants restent à 0 € tant que Stripe n’est pas branché (comptes offerts).</p>`)};
+ const _ab=abonnes;abonnes=function(){return _ab().replace(/<p class="note">Abonnés d'exemple[^<]*<\/p>/,`<p class="note">Comptes réels, lus dans la base Kroma.${S.liveErr?' '+esc(S.liveErr):''} Les montants restent à 0 € tant que Stripe n’est pas branché (comptes offerts).</p>`)+orphansV()};
+ function orphansV(){const L=S.orphans;return `<div class="sec" style="margin-top:16px"><h3>Identifiants de connexion sans compte pro</h3><p class="note" style="margin-top:0">Adresses e-mail inscrites (clientes, ou pros dont le compte a été supprimé). Supprimer l’identifiant libère l’adresse pour une nouvelle inscription.</p>
+  ${S.usersErr?`<p class="note">${esc(S.usersErr)}</p>`:L==null?'<p class="note">Chargement…</p>':L.length?`<div class="scroll"><table class="stack"><thead><tr><th>E-mail</th><th>Créé le</th><th>Dernière connexion</th><th></th></tr></thead><tbody>${L.map(u=>`<tr><td data-l="E-mail">${esc(u.email||'(sans e-mail)')}${u.verified?'':' <small>(non vérifié)</small>'}</td><td data-l="Créé le">${u.created?fd(dk(u.created)):''}</td><td data-l="Dernière connexion">${u.last?fd(dk(u.last)):''}</td><td><button class="btn sm bad" data-orph="${esc(u.uid)}">Supprimer l’identifiant</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="note">Aucun.</p>'}</div>`}
  const _panel=panel;panel=function(s){let h=_panel(s);if(!s.live)return h;
   h=h.replace('<div class="sec"><h3>Note interne</h3>',`<div class="sec"><h3>Site et accès</h3><div class="acts"><a class="btn sm gh" href="/${esc(s.slug)}" target="_blank" rel="noopener" style="text-decoration:none;display:inline-flex;align-items:center">Voir son site</a></div></div>
    <div class="sec" style="border-color:#f3c4c4"><h3>Supprimer le compte</h3><p class="note" style="margin-top:0">Efface son site, son espace pro (agenda, clients, compta), ses réservations et ses photos. ${s.code?`Son code d’invitation ${esc(s.code)} redevient utilisable.`:''} Action définitive.</p>
@@ -852,14 +855,21 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b
      c.nom=g('e-n');c.fn=g('e-who').split(' ')[0];c.tel=g('e-tel');c.adr=g('e-adr');c.ville=g('e-ville');await k.updateDoc(site,{cfg:c});
      Object.assign(s,{n:c.nom,who:g('e-who'),tel:c.tel,adr:c.adr,ville:c.ville});log(s,'Coordonnées modifiées par vous');toast('Coordonnées enregistrées sur son site')}
    else if(a==='delete'){if(S.confirmDel!==s.id){S.confirmDel=s.id;render();return toast('Touche encore le bouton rouge pour confirmer')}
-     S.confirmDel=null;toast('Suppression en cours…');await delAccount(k,s);S.subs.splice(S.subs.indexOf(s),1);S.open=null;toast(`Compte « ${s.n} » supprimé`)}
+     S.confirmDel=null;toast('Suppression en cours…');await delAccount(k,s);S.subs.splice(S.subs.indexOf(s),1);S.open=null;toast(s.authGone?`Compte « ${s.n} » supprimé entièrement : l’adresse e-mail est de nouveau libre`:`Compte « ${s.n} » supprimé. Identifiant de connexion pas effacé : ${S.lastAuthErr||''}`)}
    else return toast('Disponible quand Stripe sera branché');
   }catch(x){toast('Action impossible : '+k.errFr(x))}render()}
+ async function adminFn(action,extra){const k=await ready,t=await k.auth.currentUser.getIdToken();const r=await fetch('/.netlify/functions/admin',{method:'POST',headers:{authorization:'Bearer '+t,'content-type':'application/json'},body:JSON.stringify({action,...(extra||{})})});const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.error||('Erreur '+r.status)),{status:r.status});return j}
+ const KEYHELP='Clé serveur Firebase pas encore ajoutée dans Netlify : console Firebase › Paramètres du projet › Comptes de service › « Générer une nouvelle clé privée », puis colle tout le contenu du fichier dans Netlify, variable FIREBASE_SA.';
+ async function loadUsers(){try{const j=await adminFn('listUsers');const owners=new Set(S.subs.map(x=>x.uid));S.orphans=j.users.filter(u=>!owners.has(u.uid)&&(u.email||'').toLowerCase()!==K.ADMIN_EMAIL);S.usersErr=''}catch(x){S.orphans=null;S.usersErr=x.status===501?KEYHELP:'Liste des identifiants indisponible : '+x.message}}
+ document.addEventListener('click',async e=>{const b=e.target.closest('[data-orph]');if(!b)return;const u=(S.orphans||[]).find(x=>x.uid===b.dataset.orph);if(!u)return;
+  if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Confirmer la suppression';return}b.disabled=true;
+  try{await adminFn('deleteUser',{uid:u.uid});S.orphans=S.orphans.filter(x=>x!==u);toast('Identifiant '+(u.email||u.uid)+' supprimé : l’adresse est de nouveau libre');render()}catch(x){toast(x.status===501?KEYHELP:'Suppression impossible : '+x.message);b.disabled=false}});
  async function delAccount(k,s){const del=async(col,f,v)=>{const q=await k.getDocs(k.query(k.collection(k.db,col),k.where(f,'==',v)));for(const d of q.docs)await k.deleteDoc(d.ref)};
   await del('bookings','owner',s.uid);await del('slots','owner',s.uid);await del('media','owner',s.uid);
   for(const p of [['avail',s.slug],['state',s.uid],['pros',s.uid]])await k.deleteDoc(k.doc(k.db,...p)).catch(()=>{});
   const iv=await k.getDocs(k.query(k.collection(k.db,'invites'),k.where('uid','==',s.uid)));for(const d of iv.docs)await k.deleteDoc(d.ref);
-  await k.deleteDoc(k.doc(k.db,'sites',s.slug))}
+  await k.deleteDoc(k.doc(k.db,'sites',s.slug));
+  try{await adminFn('deleteUser',{uid:s.uid});s.authGone=true}catch(x){s.authGone=false;S.lastAuthErr=x.status===501?KEYHELP:x.message}}
  // 3. Ouverture et bandeau : réglages et codes dans la base
  const _ouv=ouvInit;ouvInit=async function(){const O=S.ouv;if(O.loading)return;O.loading=true;const k=await ready;
   try{const c=await k.getDoc(k.doc(k.db,'config','public'));const d=c.exists()?c.data():{};O.signup=!!d.signup;try{O.msgs=JSON.parse(d.banner||'[]')}catch{O.msgs=[]}
