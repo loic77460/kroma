@@ -835,7 +835,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b
    const L=[];let i=1000;ss.forEach(d=>{const x=d.data(),c=x.cfg||{},p=pros[x.owner]||{};L.push({id:i++,live:true,slug:d.id,uid:x.owner,n:c.nom||d.id,who:[c.fn,c.ln].filter(Boolean).join(' ')||'—',job:JN[c.job]||c.job||'—',ville:c.ville||'—',tel:c.tel||'',adr:c.adr||'',
      plan:'complet',status:x.blocked?'pause':'actif',free:x.free!==false,beta:true,since:dk(x.createdAt),sms:null,smsUsed:0,mail:p.email||c.mail||'',disc:null,sante:!!c.sante,code:x.invite||inv[x.owner]||'',
      note:'',log:[[dk(x.createdAt),'Inscription'+(x.invite?' avec le code '+x.invite:'')+' · site : '+location.origin+'/'+d.id]]})});
-   L.sort((a,b)=>b.since.localeCompare(a.since));S.subs.length=0;S.subs.push(...L);S.liveErr=''}
+   L.sort((a,b)=>b.since.localeCompare(a.since));S.subs.length=0;S.subs.push(...L);S.liveErr='';const by={};const t=new Date();for(let m=5;m>=0;m--){const d=new Date(t.getFullYear(),t.getMonth()-m,1);by[d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')]=0}L.forEach(x=>{const k=x.since.slice(0,7);if(k in by)by[k]++});S.funnel={visites:0,essais:L.length,payants:0,resilies:0,mois:Object.entries(by).map(([k,n])=>[k,n,0,0]),raisons:[]}}
   catch(x){S.liveErr='Lecture des comptes impossible : '+(K?K.errFr(x):x)}}
  const _ab=abonnes;abonnes=function(){return _ab().replace(/<p class="note">Abonnés d'exemple[^<]*<\/p>/,`<p class="note">Comptes réels, lus dans la base Kroma.${S.liveErr?' '+esc(S.liveErr):''} Les montants restent à 0 € tant que Stripe n’est pas branché (comptes offerts).</p>`)};
  const _panel=panel;panel=function(s){let h=_panel(s);if(!s.live)return h;
@@ -875,8 +875,12 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b
   }catch(x){O.msg='Lecture des réglages impossible : '+k.errFr(x)}
   O.loaded=true;O.loading=false;render()};
  const _bv=bandeauV;bandeauV=function(){return _bv().replace('Envoie à ton testeur le lien de la page de vente, bouton « Créer mon compte », avec son code.','Envoie à ton testeur son lien : '+location.origin+'/inscription?code=LE-CODE (le code est déjà rempli).').replace('c’est visible tout de suite sur la page de vente et l’inscription.','c’est en ligne tout de suite sur monkroma.')};
- // déjà connecté (session gardée) : on ouvre directement
- ready.then(k=>k.onAuthStateChanged(k.auth,async u=>{if(u&&!u.isAnonymous&&(u.email||'').toLowerCase()===k.ADMIN_EMAIL&&u.emailVerified&&S.locked){S.locked=false;await loadSubs();render()}}));
+ const _sv=suivi;suivi=function(){return _sv().replace(/(Infinity|NaN|-Infinity)/g,'—').replace('Visites de la page de vente','Visites de la page de vente (pas encore mesurées)')};
+ // mot de passe demandé à chaque ouverture : on ferme la session administrateur gardée par le navigateur
+ ready.then(k=>{let first=true;const un=k.onAuthStateChanged(k.auth,u=>{if(!first)return;first=false;if(u&&(u.email||'').toLowerCase()===k.ADMIN_EMAIL&&S.locked)k.signOut(k.auth).catch(()=>{});try{un&&un()}catch{}})});
+ // plus aucune donnée d'exemple : seulement le vrai
+ S.subs.length=0;S.msgs.length=0;S.threads.length=0;S.codes.length=0;S.annonces.length=0;if(S.rgpd)S.rgpd.demandes.length=0;S.backups=[];S.restores=[];S.live=[];
+ S.health.checks=[['Site et réservations','ok','En ligne sur '+location.host],['E-mails (Brevo)','ok','Branché : confirmations et annulations envoyées automatiquement'],['Paiements Stripe','warn','Pas encore branché : règlement sur place'],['SMS automatiques','warn','Pas encore branchés']];S.health.incidents=[];S.funnel={visites:0,essais:0,payants:0,resilies:0,mois:[[new Date().toISOString().slice(0,7),0,0,0]],raisons:[]};
 })();
 
 }
