@@ -43,7 +43,6 @@ export default async (req) => {
   catch (e) { return json(401, { error: 'Connexion requise' }); }
   let body = {}; try { body = await req.json(); } catch (e) { /* */ }
   const id = String(body.booking || ''), type = String(body.type || '');
-  if (type === 'selftest') { try { await send(process.env.MAIL_FROM, 'Kroma', 'Kroma : test des e-mails', layout('Test réussi', '<p>Les e-mails de Kroma partent bien via Brevo.</p>', 'Kroma')); return json(200, { ok: true }); } catch (e) { return json(500, { error: String(e.message) }); } } // TEMP
   if (!/^[A-Za-z0-9]{10,40}$/.test(id) || !['booking', 'cancel'].includes(type)) return json(400, { error: 'Demande invalide' });
   const b = await readDoc('bookings/' + id, token); // lisible seulement par le client et le pro du rendez-vous
   if (!b) return json(404, { error: 'Rendez-vous introuvable' });
