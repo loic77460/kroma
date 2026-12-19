@@ -1,5 +1,3 @@
 /api/sms-rappels  /.netlify/functions/sms-rappels  200
 /api/mail  /.netlify/functions/mail  200
 /api/admin  /.netlify/functions/admin  200
-/pro           /espace        200
-/*             /espace        200
