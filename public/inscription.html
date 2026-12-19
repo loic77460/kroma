@@ -454,7 +454,15 @@ function writeSite(manual){const L=specList(),j=TXT[S.job]||TXT_DEF,o={ville:($(
   S.about=txtFill(j.about,o);S.engage=j.engage;
   const VAR=[j.cat,'{cat} : chaque prestation est réalisée avec soin, sans se presser, et je vous explique tout avant de commencer. {items}','{cat} : je vous conseille selon vos envies et votre budget, pour un résultat qui vous ressemble. {items}'];S.cats.forEach((c,ci)=>{if(!c.txt||c.auto!==false){c.txt=txtFill(VAR[ci%3],o).replace('{cat}',c.t).replace('{items}',txtItems(c)).trim();c.auto=true}});
   catsUI();render();if(manual)$('#specMsg').textContent=`C’est écrit ! Accueil, présentation et ${S.cats.length} page${S.cats.length>1?'s':''} de prestations remplies${L.length?` avec vos ${L.length} spécialité${L.length>1?'s':''}`:''}. Retouchez ce que vous voulez, puis ajoutez vos photos.`}
-$('#specGo').addEventListener('click',()=>{writeSite(true);S.tab='accueil';render()});
+$('#specGo').addEventListener('click',()=>{writeSite(true);S.tab='accueil';render();iaSite()});
+/* Textes rédigés par l'IA (Gemini, offre gratuite) : seules des infos publiques sont envoyées ; sinon on garde les textes ci-dessus */
+async function iaSite(){const b=$('#specGo'),m=$('#specMsg'),t0=b.textContent;if(b.disabled)return;b.disabled=true;b.textContent='✨ L’IA écrit vos textes…';
+  try{const r=await fetch('/api/ia-site',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({metier:(JOBS[S.job]||{}).n||S.job,nom:$('#nom').value,ville:($('#ville')?.value||''),ans:$('#ans')?.value,specs:specList(),cats:S.cats.map(c=>({t:c.t,items:(c.l||[]).map(x=>x.n)}))})});
+    if(!r.ok)throw 0;const o=await r.json();if(o.about)S.about=o.about;if(o.engage)S.engage=o.engage;if(o.slogan)$('#slogan').value=o.slogan;
+    (o.pages||[]).forEach((x,i)=>{if(x&&S.cats[i]){S.cats[i].txt=x;S.cats[i].auto=true}});catsUI();render();
+    m.textContent='✨ Textes rédigés par l’IA à partir de votre métier et de vos spécialités. Retouchez ce que vous voulez, puis ajoutez vos photos.'}
+  catch(e){/* IA indisponible ou limite du jour : les textes déjà écrits restent */}
+  finally{b.disabled=false;b.textContent=t0}}
 $('#ans').addEventListener('change',()=>writeSite(false));
 setTimeout(()=>{try{specChipsUI();writeSite(false)}catch(e){console.error(e)}},0);
 /* statut */
