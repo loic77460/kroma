@@ -46,6 +46,8 @@
     reRep(/C\.loans = C\.loans \|\| \[\{ id: 'l1'[^\n]*\];/, 'C.loans = C.loans || [];');
     reRep(/C\.prev = C\.prev \|\| \{ y: String\(Number\(t\.slice\(0, 4\)\) - 1\), rec: 31250, dep: 9840,/, 'C.prev = C.prev || { y: String(Number(t.slice(0, 4)) - 1), rec: 0, dep: 0,');
     reRep(/C\.tres = C\.tres \|\| \{ solde: 3000, n: 6 \};/, 'C.tres = C.tres || { solde: 0, n: 6 };');
+    rep("if (!V.odo[yr] && yr === now().date.slice(0, 4) && !V._seeded)", "if (false)"); // pas de compteur kilométrique d'exemple
+    rep("weeks[m] = { l0: 10 + (k % 3), l1: 3, l2: 0, l3: k % 2 ? 2 : 1, l4: 4 };", "void m;"); // pas de semaines de linge d'exemple
       reRep(/\nfunction sitePage\(p\) \{/, '\n' + (T.real && window.__KR_LAYER ? window.__KR_LAYER : '') + 'function sitePage(p) {');
       rep('`https://bella-nails-concept.netlify.app/api/sms-rappels?cle=${A.scKey}`', '`${location.origin}/api/sms-rappels?site=${encodeURIComponent((window.__KRU || {}).slug || "")}&cle=${A.scKey}`');
       rep('@bella-nails-concept`', '@kroma`');
@@ -125,6 +127,7 @@ const KT_PAGES = ${JSON.stringify(pages).replace(/</g, '\\u003c')};
 const KT_SANTE = ${T.sante ? 'true' : 'false'};
 (() => {
   const e = (x) => String(x ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const ktTxt = (p) => { const k = (SITE_EDIT.kedit || {})[p.key]; return k && typeof k.txt === 'string' ? k.txt : p.txt; };
   const paras = (t) => String(t || '').split(/\\n\\s*\\n|\\n/).map((x) => x.trim()).filter(Boolean).map((x) => '<p>' + e(x) + '</p>').join('');
   delete SITE_VIEWS.ongles; delete SITE_VIEWS.pressotherapie;
   SITE_VIEWS.accueil = () => \`<section class="view">\${profilCard()}
@@ -133,16 +136,25 @@ const KT_SANTE = ${T.sante ? 'true' : 'false'};
     <div class="btns"><a class="btn" href="#reserver">Prendre rendez-vous</a><a class="btn ghost" href="#honoraires">Voir les tarifs</a></div></div>
     \${SITE_EDIT.heroImg ? '<figure><img src="' + SITE_EDIT.heroImg + '" alt="Photo de ' + e(SITE_EDIT.heroTitle) + '"></figure>' : ''}</div>
   \${SITE_EDIT.aboutText ? '<div class="block"><div class="two">' + (SITE_EDIT.aboutImg ? '<img src="' + SITE_EDIT.aboutImg + '" alt="Photo à propos">' : '') + '<div style="display:grid;gap:14px"><span class="eyebrow">À propos</span><h2>' + e(SITE_EDIT.aboutTitle) + '</h2><p class="lead">' + e(SITE_EDIT.aboutText) + '</p></div></div></div>' : ''}
-  <div class="block"><span class="eyebrow">Mes prestations</span><h2>Ce que je vous propose</h2><div class="cards">\${KT_PAGES.map((p) => '<a class="card" href="#' + p.key + '" style="text-decoration:none;color:inherit">' + (p.photos[0] ? '<img src="' + p.photos[0] + '" alt="' + e(p.t) + '">' : '') + '<div class="in"><h3>' + e(p.t) + '</h3><p>' + e(String(p.txt || '').slice(0, 140)) + (String(p.txt || '').length > 140 ? '…' : '') + '</p><span class="btn small ghost" style="justify-self:start">Découvrir</span></div></a>').join('')}</div></div>
+  <div class="block"><span class="eyebrow">Mes prestations</span><h2>Ce que je vous propose</h2><div class="cards">\${KT_PAGES.map((p) => '<a class="card" href="#' + p.key + '" style="text-decoration:none;color:inherit">' + (p.photos[0] ? '<img src="' + p.photos[0] + '" alt="' + e(p.t) + '">' : '') + '<div class="in"><h3>' + e(p.t) + '</h3><p>' + e(String(ktTxt(p) || '').slice(0, 140)) + (String(ktTxt(p) || '').length > 140 ? '…' : '') + '</p><span class="btn small ghost" style="justify-self:start">Découvrir</span></div></a>').join('')}</div></div>
   \${(SITE_EDIT.gallery || []).length ? '<div class="block"><span class="eyebrow">Réalisations</span><div class="gallery">' + SITE_EDIT.gallery.map((u, i) => '<img src="' + u + '" alt="Réalisation ' + (i + 1) + '">').join('') + '</div></div>' : ''}
   <div class="block engage"><span class="eyebrow">Mon engagement</span><p class="lead" style="color:var(--ink)">\${e(SITE_EDIT.engage)}</p></div>
 </section>\`;
-  KT_PAGES.forEach((p) => { SITE_VIEWS[p.key] = () => \`<section class="view"><div class="hero"><div class="txt"><span class="eyebrow">\${e(SITE_EDIT.heroTitle)}</span><h1>\${e(p.t)}</h1><span class="bar" aria-hidden="true"></span>\${paras(p.txt) || '<p class="lead">Présentation à compléter dans Plus › Mon site.</p>'}
+  KT_PAGES.forEach((p) => { SITE_VIEWS[p.key] = () => \`<section class="view"><div class="hero"><div class="txt"><span class="eyebrow">\${e(SITE_EDIT.heroTitle)}</span><h1>\${e(p.t)}</h1><span class="bar" aria-hidden="true"></span>\${paras(ktTxt(p)) || '<p class="lead">Présentation à compléter dans Plus › Mon site.</p>'}
     <div class="btns"><a class="btn" href="#reserver">Prendre rendez-vous</a><a class="btn ghost" href="#honoraires">Voir les tarifs</a></div></div>\${p.photos[0] ? '<figure><img src="' + p.photos[0] + '" alt="' + e(p.t) + '"></figure>' : ''}</div>
     \${p.photos.length > 1 ? '<div class="block"><div class="gallery">' + p.photos.slice(1).map((u, i) => '<img src="' + u + '" alt="' + e(p.t) + ' ' + (i + 2) + '">').join('') + '</div></div>' : ''}</section>\`; });
+  // pages ajoutées par le pro dans Plus › Mon site (spécialité, cabinet, offre…)
+  window.ktSync = () => { const xp = (SITE_EDIT.xpages || []).filter((x) => x && String(x.t || '').trim());
+    Object.keys(SITE_VIEWS).filter((k) => /^x\d+$/.test(k)).forEach((k) => delete SITE_VIEWS[k]);
+    xp.forEach((x, i) => { SITE_VIEWS['x' + i] = () => \`<section class="view"><div class="hero"><div class="txt"><span class="eyebrow">\${e(SITE_EDIT.heroTitle)}</span><h1>\${e(x.t)}</h1><span class="bar" aria-hidden="true"></span>\${paras(x.txt) || ''}
+      <div class="btns"><a class="btn" href="#reserver">Prendre rendez-vous</a><a class="btn ghost" href="#honoraires">Voir les tarifs</a></div></div></div></section>\`; });
+    const nav = document.getElementById('nav'); if (!nav) return; nav.querySelectorAll('[data-xp]').forEach((a) => a.remove());
+    const before = nav.querySelector('[data-page="honoraires"]');
+    xp.forEach((x, i) => { const a = document.createElement('a'); a.href = '#x' + i; a.dataset.page = 'x' + i; a.dataset.xp = '1'; a.textContent = String(x.t).slice(0, 40); nav.insertBefore(a, before); }); };
+  try { window.ktSync(); } catch (x) { /* */ }
 })();
 `;
-    reRep(/\nfunction sitePage\(p\) \{/, '\n' + pagesJs + (T.real && window.__KR_LAYER ? window.__KR_LAYER : '') + 'function sitePage(p) {');
+    reRep(/\nfunction sitePage\(p\) \{/, '\n' + pagesJs + (T.real && window.__KR_LAYER ? window.__KR_LAYER : '') + 'function sitePage(p) { try { window.ktSync && window.ktSync(); } catch (x) { /* */ }');
 
     // agenda ouvert en ligne sur tous les horaires dès le départ ; vocabulaire de l'agenda sans « ongles »
     reRep(/settings: \{ autoOpen: false,/, 'settings: { autoOpen: true,');
@@ -165,6 +177,9 @@ const KT_SANTE = ${T.sante ? 'true' : 'false'};
     const review = /^https:\/\//.test(T.review || '') ? T.review : '';
     reRep(/<a class="gbtn" href="https:\/\/search\.google\.com\/local\/writereview\?placeid=[^"]*" target="_blank" rel="noopener">★ Laisser un avis Google<\/a>/, review ? `<a class="gbtn" href="${html(review)}" target="_blank" rel="noopener">★ Laisser un avis Google</a>` : '');
     reRep(/const GOOGLE_PLACE_ID = '[^']*';/, "const GOOGLE_PLACE_ID = '';");
+    // page Contact : réseaux du pro seulement s'ils sont remplis, bouton d'avis seulement si son lien Google est connu
+    rep('<a class="btn ghost" href="https://instagram.com/isabelletouchet" target="_blank" rel="noopener">Instagram</a>', '${[["instagram","Instagram"],["facebook","Facebook"],["tiktok","TikTok"]].map(([k,l]) => { const a = document.querySelector(`[data-social="${k}"]`); return a && !a.hidden && a.href ? `<a class="btn ghost" href="${esc(a.href)}" target="_blank" rel="noopener">${l}</a>` : ""; }).join("")}');
+    rep('<a class="btn ghost" href="https://search.google.com/local/writereview?placeid=ChIJHYz8DceB70cR5yItBJ9JLQE" target="_blank" rel="noopener">★ Laisser un avis</a>', '${GOOGLE_REVIEW_URL ? `<a class="btn ghost" href="${esc(GOOGLE_REVIEW_URL)}" target="_blank" rel="noopener">★ Laisser un avis</a>` : ""}');
     reRep(/let GOOGLE_REVIEW_URL = `[^`]*`;/, 'let GOOGLE_REVIEW_URL = ' + JSON.stringify(review) + ';');
 
     // 5. Nom, prénom, adresse, téléphone, e-mail partout (site, agenda, SMS, e-mails, factures)
@@ -212,6 +227,8 @@ const KT_SANTE = ${T.sante ? 'true' : 'false'};
     reRep(/C\.loans = C\.loans \|\| \[\{ id: 'l1'[^\n]*\];/, 'C.loans = C.loans || [];');
     reRep(/C\.prev = C\.prev \|\| \{ y: String\(Number\(t\.slice\(0, 4\)\) - 1\), rec: 31250, dep: 9840,/, 'C.prev = C.prev || { y: String(Number(t.slice(0, 4)) - 1), rec: 0, dep: 0,');
     reRep(/C\.tres = C\.tres \|\| \{ solde: 3000, n: 6 \};/, 'C.tres = C.tres || { solde: 0, n: 6 };');
+    rep("if (!V.odo[yr] && yr === now().date.slice(0, 4) && !V._seeded)", "if (false)"); // pas de compteur kilométrique d'exemple
+    rep("weeks[m] = { l0: 10 + (k % 3), l1: 3, l2: 0, l3: k % 2 ? 2 : 1, l4: 4 };", "void m;"); // pas de semaines de linge d'exemple
     reRep(/const REVIEWS = \[[^\n]*\];/, 'const REVIEWS = [];');
     reRep(/const DEMO_RATINGS = \{[^\n]*\};/, 'const DEMO_RATINGS = {};');
     if (T.real) {

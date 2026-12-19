@@ -4052,7 +4052,7 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
         ['stats', '📊', 'Statistiques', 'Rendez-vous, chiffre d’affaires, client(e)s, visites du site'],
         ['ouvrir', '🕘', 'Horaires et créneaux en ligne', 'Vos horaires, ouvrir ou fermer des créneaux'],
         ['partage', '🔗', 'Partager mon site', 'Envoyer le lien par SMS, e-mail, WhatsApp ou QR code'],
-        ['ia', '🤖', 'Mon IA (Claude, ChatGPT…)', 'Relevés et emprunts lus pour vous, posts Instagram, réponses aux avis'],
+        ['ia', window.__krIA ? '✨' : '🤖', window.__krIA ? 'IA Kroma' : 'Mon IA (Claude, ChatGPT…)', window.__krIA ? 'Textes du site, posts Instagram et Facebook, visuels, réponses aux avis' : 'Relevés et emprunts lus pour vous, posts Instagram, réponses aux avis'],
         ['affiches', '🎨', 'Affiches et posts', 'Visuels à votre nom pour imprimer ou publier, créés avec votre IA'],
         ['messages', '💬', 'Messages', (() => { msgSeed(); const n = MSGS.filter((m) => !m.read && ((m.thread.startsWith('cl:') && m.who === 'client') || (m.thread.startsWith('team:') && m.who !== ME() && (m.thread === 'team:general' || m.thread.includes(ME()))))).length; return n ? `<b>${n} non lu${n > 1 ? 's' : ''}</b>` : teamOn() ? 'Vos client(e)s et votre équipe' : 'Vos client(e)s qui ont un rendez-vous'; })()],
         ['equipe', '👥', 'Équipe et praticiens', teamOn() ? `${TEAM.length} praticiens · un agenda chacun` : 'Plusieurs praticiens, un seul site'],
@@ -5351,20 +5351,34 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
         <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">${gal.map((u, i) => `<div style="position:relative"><img src="${u}" alt="Réalisation ${i + 1}" style="width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px"><button type="button" class="x" data-grm="${i}" aria-label="Retirer la photo ${i + 1}" style="position:absolute;top:4px;right:4px;background:var(--surface)">✕</button></div>`).join('')}</div>
         ${gal.length ? '' : '<p class="muted">Galerie actuelle : les photos d’exemple du site.</p>'}
         ${gal.length < 12 ? `<label class="btn ghost" for="s-gal" style="display:block;text-align:center;margin-top:8px">＋ Ajouter des photos</label><input type="file" id="s-gal" accept="image/*" multiple hidden>` : ''}</div>
+      ${typeof KT_PAGES !== 'undefined' ? sitePagesCard() : ''}
       <div class="card"><b>Référencement Google</b><p class="muted" style="margin:4px 0 0">Ce que Google affiche quand on cherche votre métier et votre ville.</p>
         <label for="s-st">Titre dans Google (60 caractères max)</label><input id="s-st" data-se="seoTitle" maxlength="70" value="${v('seoTitle', SITE_F[7][2])}">
         <label for="s-sd">Description (155 caractères max)</label><textarea id="s-sd" data-se="seoDesc" rows="2" maxlength="170" style="width:100%">${v('seoDesc', SITE_F[8][2])}</textarea></div>
       <div class="card"><b>Coordonnées affichées</b>
         <label for="s-ad">Adresse</label><input id="s-ad" data-se="adresse" value="${v('adresse', '17 rue de la Chapelle St Sépulcre')}">
         <div class="row2"><div><label for="s-vi">Code postal et ville</label><input id="s-vi" data-se="ville" value="${v('ville', '45200 Paucourt')}"></div><div><label for="s-te">Téléphone</label><input id="s-te" data-se="tel" inputmode="tel" value="${v('tel', '06.69.73.86.73')}"></div></div></div>
-      <button type="button" class="btn" id="s-save" style="position:sticky;bottom:84px">Enregistrer et voir mon site</button>`;
+      ${window.__KRM === 'pro' ? '<div class="btns" style="margin-bottom:8px"><button type="button" class="btn ghost" id="s-share">📤 Partager mon site</button><button type="button" class="btn ghost" id="s-see">👁 Voir mon site</button></div>' : ''}
+      <button type="button" class="btn" id="s-save" style="position:sticky;bottom:84px">${window.__KRM === 'pro' ? 'Enregistrer' : 'Enregistrer et voir mon site'}</button>`;
     root.querySelectorAll('[data-se]').forEach((i) => i.oninput = () => { E[i.dataset.se] = i.value; }); siteIaBind();
+    // pages du site : textes des pages de prestations et pages ajoutées par le pro (ex. une spécialité)
+    root.querySelectorAll('[data-kp]').forEach((t) => t.oninput = () => { E.kedit = E.kedit || {}; E.kedit[t.dataset.kp] = { txt: t.value }; });
+    root.querySelectorAll('[data-xt],[data-xx]').forEach((t) => t.oninput = () => { const i = +(t.dataset.xt ?? t.dataset.xx); E.xpages = E.xpages || []; E.xpages[i] = E.xpages[i] || { t: '', txt: '' }; if (t.dataset.xt != null) E.xpages[i].t = t.value.slice(0, 40); else E.xpages[i].txt = t.value.slice(0, 4000); });
+    root.querySelectorAll('[data-xrm]').forEach((b) => b.onclick = () => { if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Toucher encore pour supprimer'; return; } E.xpages.splice(+b.dataset.xrm, 1); monsite(); });
+    $('#s-xadd')?.addEventListener('click', () => { E.xpages = E.xpages || []; if (E.xpages.length >= 8) return toast('8 pages au maximum'); E.xpages.push({ t: 'Nouvelle page', txt: '' }); monsite(); setTimeout(() => root.querySelector(`[data-xt="${E.xpages.length - 1}"]`)?.select(), 50); });
+    $('#s-share')?.addEventListener('click', () => partage());
+    $('#s-see')?.addEventListener('click', () => window.open('/' + encodeURIComponent((window.__KRU || {}).slug || ''), '_blank', 'noopener'));
     root.querySelectorAll('[data-ph]').forEach((inp) => inp.onchange = async (e) => { const f = e.target.files[0]; if (!f) return; try { E[inp.dataset.ph] = await compressImg(f, 1600, 0.8); monsite(); toast('Photo ajoutée'); } catch { toast('Photo illisible', 'err'); } });
     root.querySelectorAll('[data-phrm]').forEach((b) => b.onclick = () => { delete E[b.dataset.phrm]; monsite(); });
     $('#s-gal')?.addEventListener('change', async (e) => { const fs = [...e.target.files].slice(0, 12 - gal.length); E.gallery = gal.slice(); for (const f of fs) { try { E.gallery.push(await compressImg(f, 1400, 0.8)); } catch {} } monsite(); toast(`${fs.length} photo${fs.length > 1 ? 's' : ''} ajoutée${fs.length > 1 ? 's' : ''}`); });
     root.querySelectorAll('[data-grm]').forEach((b) => b.onclick = () => { E.gallery.splice(+b.dataset.grm, 1); if (!E.gallery.length) delete E.gallery; monsite(); });
     $('#s-save').onclick = () => { toast('Site mis à jour'); document.getElementById('mC')?.click(); setTimeout(() => { try { sitePage('accueil'); } catch {} }, 30); };
   }
+  function sitePagesCard() { const E = SITE_EDIT, ke = E.kedit || {}, xp = E.xpages || [];
+    return `<div class="card"><b>Pages de mon site</b><p class="muted" style="margin:4px 0 0">Le texte de chaque page, visible par vos clients. Ajoutez une page pour présenter une spécialité, votre cabinet, une offre…</p>
+      ${KT_PAGES.map((p) => `<label for="kp-${p.key}">${esc(p.t)}</label><textarea id="kp-${p.key}" data-kp="${p.key}" rows="4" style="width:100%">${esc((ke[p.key] || {}).txt ?? p.txt)}</textarea>`).join('')}
+      ${xp.map((x, i) => `<div style="border-top:1px solid var(--line);margin-top:12px;padding-top:4px"><label for="xt-${i}">Titre de la page (dans le menu)</label><input id="xt-${i}" data-xt="${i}" maxlength="40" value="${esc(x.t)}"><label for="xx-${i}">Texte</label><textarea id="xx-${i}" data-xx="${i}" rows="5" style="width:100%">${esc(x.txt)}</textarea><button type="button" class="btn ghost sm" data-xrm="${i}" style="margin-top:6px">Supprimer cette page</button></div>`).join('')}
+      <button type="button" class="btn ghost" id="s-xadd" style="display:block;width:100%;margin-top:12px">＋ Ajouter une page</button></div>`; }
   const photoSlot = (k, label) => `<label style="margin-top:12px">${label}</label>${SITE_EDIT[k] ? `<div style="position:relative;margin-top:4px"><img src="${SITE_EDIT[k]}" alt="${label}" style="width:100%;max-height:200px;object-fit:cover;border-radius:12px"><button type="button" class="x" data-phrm="${k}" style="position:absolute;top:6px;right:6px;background:var(--surface)">Photo d’origine</button></div>` : '<p class="muted" style="margin:4px 0">Photo d’exemple actuelle.</p>'}
     <label class="btn ghost" for="ph-${k}" style="display:block;text-align:center;margin-top:6px">📷 ${SITE_EDIT[k] ? 'Changer' : 'Choisir'} la photo</label><input type="file" id="ph-${k}" data-ph="${k}" accept="image/*" hidden>`;
 
@@ -5570,12 +5584,72 @@ date;capital;intérêts;assurance;capital restant dû
     const nIa = iaClasser(C); return { n, dup: rlog.length, ia: nIa }; }
   const iaKey = () => A.iaKey || (A.iaKey = Array.from(crypto.getRandomValues(new Uint8Array(18)), (b) => 'abcdefghijkmnpqrstuvwxyz23456789'[b % 32]).join(''));
   const iaUrl = () => `https://europe-west1-kroma-app.cloudfunctions.net/connecteur/pro/${iaKey()}`;
-  function iaBlock(kind) { const doc = kind === 'pret' ? 'tableau d’emprunt' : 'relevé';
+  function iaBlock(kind) { const doc = kind === 'pret' ? 'tableau d’emprunt' : 'relevé'; if (window.__krIA) return '';
     return iaOn() ? `<div class="msg ok" style="margin-top:10px">🤖 <b>${iaApp()[0]} est branché.</b> ${kind === 'pret' ? 'Envoyez-lui le tableau en écrivant « Importe ce tableau d’emprunt dans Kroma » : chaque échéance est ventilée (intérêts et assurance en charges, capital hors 2035). Vérifiez ensuite l’échéancier.' : 'Après chaque import, touchez « Faire classer » : votre IA ventile et classe les opérations. Ensuite, <b>pointez chaque ligne</b> dans Transactions pour valider : une IA peut se tromper.'} ${kind === 'pret' ? '' : '<a href="#" data-gopt>Voir les lignes à pointer</a>'}</div>`
       : `<div class="card iabox" style="margin-top:10px"><b>🤖 Gagner du temps avec votre IA</b><p class="muted" style="margin:4px 0 0">Branchez Claude ou ChatGPT : à chaque ${doc} importé, un bouton lui fait ventiler et classer les lignes. Vous n’avez plus qu’à pointer. <a href="#" data-goia>Brancher mon IA</a></p></div>`; }
   function iaBind(kind, C, again) { root.querySelector('[data-goia]')?.addEventListener('click', (e) => { e.preventDefault(); go('ia'); });
     if (kind === 'releve') root.querySelectorAll('[data-gopt]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); C.opf = 'todo'; A.cpt.view = 'ops'; compta(); })); }
-  function ia() {
+  // ================= IA KROMA (Gemini intégré, rien à brancher) =================
+  function iaKroma() {
+    const nomPro = (window.__KRU || {}).nom || SITE_EDIT.heroTitle || '';
+    $('#view').innerHTML = `<span class="eyebrow">Plus</span><h1>✨ IA Kroma</h1>
+      <p class="lead">Votre assistante est déjà intégrée : rien à brancher, rien à payer en plus. Elle écrit pour vous, vous relisez et vous gardez la main.</p>
+      <div class="card"><b>🌐 Mon site</b><p class="muted" style="margin:4px 0 8px">Elle relit vos textes et propose de meilleurs titres et présentations, pensés pour donner envie et pour Google.</p><button type="button" class="btn" id="ik-site">Améliorer mon site</button></div>
+      <div class="card"><b>📱 Une publication Instagram ou Facebook</b>
+        <label for="ik-pb">De quoi voulez-vous parler ?</label><textarea id="ik-pb" rows="2" placeholder="Ex. : nouvelle prestation, créneaux libres samedi, offre de Noël…"></textarea>
+        <div class="row2"><div><label for="ik-pr">Réseau</label><select id="ik-pr"><option value="instagram">Instagram</option><option value="facebook">Facebook</option></select></div><div><label for="ik-pt">Ton</label><select id="ik-pt"><option>chaleureux</option><option>dynamique</option><option>élégant</option><option>drôle</option></select></div></div>
+        <button type="button" class="btn" id="ik-post" style="margin-top:10px">Écrire la publication</button><div id="ik-po"></div></div>
+      <div class="card"><b>🖼️ Une affiche ou un visuel</b><p class="muted" style="margin:4px 0 8px">Un visuel prêt à publier ou à imprimer, aux couleurs de votre site.</p>
+        <label for="ik-ab">Le message</label><textarea id="ik-ab" rows="2" placeholder="Ex. : -20 % sur les soins du visage en janvier"></textarea>
+        <div class="row2"><div><label for="ik-af">Format</label><select id="ik-af"><option value="post">Post carré (1080 × 1080)</option><option value="story">Story (1080 × 1920)</option><option value="a4">Affiche A4</option></select></div><div></div></div>
+        <button type="button" class="btn" id="ik-aff" style="margin-top:10px">Créer le visuel</button><div id="ik-ao"></div></div>
+      <div class="card"><b>⭐ Répondre à un avis</b>
+        <label for="ik-vt">Collez l’avis</label><textarea id="ik-vt" rows="2"></textarea>
+        <div class="row2"><div><label for="ik-vn">Note</label><select id="ik-vn">${[5, 4, 3, 2, 1].map((n) => `<option value="${n}">${'★'.repeat(n)}</option>`).join('')}</select></div><div></div></div>
+        <button type="button" class="btn" id="ik-avis" style="margin-top:10px">Écrire la réponse</button><div id="ik-vo"></div></div>
+      <div class="card"><b>📒 Compta</b><p class="muted" style="margin:4px 0 0">La lecture automatique des relevés et des tableaux d’emprunt par l’IA arrive bientôt, sur une offre où vos données ne servent jamais à entraîner l’IA. En attendant, Compta › Imports classe déjà vos lignes, et vous pointez pour valider.</p></div>
+      <p class="muted" style="font-size:.85rem">L’IA Kroma utilise Google Gemini. Seuls les textes que vous lui demandez d’écrire lui sont envoyés (jamais vos clients ni votre compta). Relisez toujours avant de publier.</p>`;
+    const busy = (b, on, t) => { b.disabled = on; if (on) { b.dataset.t = b.textContent; b.textContent = t || 'L’IA écrit…'; } else b.textContent = b.dataset.t || b.textContent; };
+    const err = (el, e) => { el.innerHTML = `<div class="msg err">${esc(e.message || e)}</div>`; };
+    const copyBtn = (id) => `<button type="button" class="btn ghost sm" data-ikcp="${id}">Copier</button>`;
+    const bindCopy = (root) => root.querySelectorAll('[data-ikcp]').forEach((b) => b.onclick = async () => { const t = document.getElementById(b.dataset.ikcp).value; try { await navigator.clipboard.writeText(t); toast('Copié'); } catch { toast('Sélectionnez et copiez'); } });
+    $('#ik-site').onclick = async (ev) => { const b = ev.currentTarget; busy(b, true); try { const r = await window.__krIA('site', { prompt: sitePrompt() }); siteDiffSheet(parseSiteJson(r.text || JSON.stringify(r.data || {})), () => {}); } catch (e) { toast(e.message || 'L’IA n’a pas répondu'); } busy(b, false); };
+    $('#ik-post').onclick = async (ev) => { const b = ev.currentTarget, o = $('#ik-po'); if (!$('#ik-pb').value.trim()) return err(o, 'Dites en quelques mots de quoi parler.'); busy(b, true);
+      try { const r = await window.__krIA('post', { brief: $('#ik-pb').value, reseau: $('#ik-pr').value, ton: $('#ik-pt').value, nom: nomPro }); const d = r.data || {};
+        const txt = (d.texte || r.text || '') + (d.hashtags && d.hashtags.length ? '\n\n' + d.hashtags.map((h) => (String(h).startsWith('#') ? h : '#' + h)).join(' ') : '');
+        o.innerHTML = `<textarea id="ik-ptx" rows="8" style="margin-top:10px">${esc(txt)}</textarea><div class="btns" style="margin-top:6px">${copyBtn('ik-ptx')}${navigator.share ? '<button type="button" class="btn ghost sm" id="ik-psh">Partager…</button>' : ''}</div>`; bindCopy(o);
+        $('#ik-psh')?.addEventListener('click', () => navigator.share({ text: $('#ik-ptx').value }).catch(() => {})); } catch (e) { err(o, e); } busy(b, false); };
+    $('#ik-avis').onclick = async (ev) => { const b = ev.currentTarget, o = $('#ik-vo'); if (!$('#ik-vt').value.trim()) return err(o, 'Collez d’abord l’avis.'); busy(b, true);
+      try { const r = await window.__krIA('avis', { avis: $('#ik-vt').value, note: $('#ik-vn').value, nom: nomPro }); o.innerHTML = `<textarea id="ik-vtx" rows="5" style="margin-top:10px">${esc((r.data || {}).reponse || r.text || '')}</textarea><div class="btns" style="margin-top:6px">${copyBtn('ik-vtx')}</div>`; bindCopy(o); } catch (e) { err(o, e); } busy(b, false); };
+    $('#ik-aff').onclick = async (ev) => { const b = ev.currentTarget, o = $('#ik-ao'); if (!$('#ik-ab').value.trim()) return err(o, 'Écrivez le message de votre visuel.'); busy(b, true);
+      try { const r = await window.__krIA('affiche', { brief: $('#ik-ab').value, nom: nomPro }); const d = r.data || {}; const fmt = $('#ik-af').value;
+        const cv = krPoster(fmt, { titre: d.titre || $('#ik-ab').value, sous: d.sous_titre || '', points: (d.points || []).slice(0, 3), appel: d.appel || 'Réservez en ligne', nom: nomPro, url: SITE_URL.replace(/^https?:\/\//, '').replace(/#.*$/, '') });
+        o.innerHTML = ''; cv.style.cssText = 'width:100%;max-width:360px;display:block;margin:12px auto;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.15)'; o.appendChild(cv);
+        const bt = document.createElement('div'); bt.className = 'btns'; bt.innerHTML = '<button type="button" class="btn sm" id="ik-adl">Télécharger l’image</button><button type="button" class="btn ghost sm" id="ik-ash">Partager…</button><button type="button" class="btn ghost sm" id="ik-are">Autre version</button>'; o.appendChild(bt);
+        const blob = () => new Promise((res) => cv.toBlob(res, 'image/png'));
+        $('#ik-adl').onclick = async () => { const u = URL.createObjectURL(await blob()); const a = document.createElement('a'); a.href = u; a.download = 'visuel-kroma.png'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000); };
+        $('#ik-ash').onclick = async () => { const f = new File([await blob()], 'visuel.png', { type: 'image/png' }); if (navigator.canShare && navigator.canShare({ files: [f] })) navigator.share({ files: [f] }).catch(() => {}); else $('#ik-adl').click(); };
+        $('#ik-are').onclick = () => $('#ik-aff').click(); } catch (e) { err(o, e); } busy(b, false); };
+  }
+  function krPoster(fmt, d) {
+    const W = 1080, H = fmt === 'story' ? 1920 : fmt === 'a4' ? 1528 : 1080, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d');
+    const cs = getComputedStyle(document.documentElement), c1 = (cs.getPropertyValue('--plum') || '#4f46e5').trim() || '#4f46e5', c2 = (cs.getPropertyValue('--gold') || '#ec4899').trim() || '#ec4899';
+    const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, c1); g.addColorStop(1, c2); x.fillStyle = g; x.fillRect(0, 0, W, H);
+    x.fillStyle = 'rgba(255,255,255,.08)'; x.beginPath(); x.arc(W * .85, H * .12, 260, 0, 7); x.fill(); x.beginPath(); x.arc(W * .1, H * .92, 320, 0, 7); x.fill();
+    const font = (w, s) => `${w} ${s}px Outfit, system-ui, -apple-system, sans-serif`;
+    const wrap = (t, size, w, maxL) => { x.font = font(800, size); const words = String(t).split(/\s+/), L = []; let l = ''; words.forEach((m) => { const n = l ? l + ' ' + m : m; if (x.measureText(n).width > w && l) { L.push(l); l = m; } else l = n; }); if (l) L.push(l); return L.slice(0, maxL); };
+    x.fillStyle = '#fff'; x.textAlign = 'center'; let y = H * (fmt === 'story' ? .26 : .2);
+    x.font = font(600, 40); x.globalAlpha = .9; x.fillText(String(d.nom || '').toUpperCase().slice(0, 40), W / 2, y); x.globalAlpha = 1; y += 90;
+    let ts = 104; let TL = wrap(d.titre, ts, W - 160, 4); while (TL.length > 3 && ts > 70) { ts -= 8; TL = wrap(d.titre, ts, W - 160, 4); }
+    x.font = font(800, ts); TL.forEach((l) => { x.fillText(l, W / 2, y); y += ts * 1.08; }); y += 20;
+    if (d.sous) { x.font = font(500, 44); wrap(d.sous, 44, W - 200, 2).forEach((l) => { x.font = font(500, 44); x.fillText(l, W / 2, y); y += 58; }); y += 20; }
+    (d.points || []).forEach((p) => { x.font = font(600, 40); x.fillText('✓  ' + String(p).slice(0, 40), W / 2, y); y += 60; });
+    const bw = Math.min(W - 240, 40 + (x.measureText(d.appel).width || 400) + 120), by = Math.max(y + 40, H * (fmt === 'post' ? .78 : .74));
+    x.fillStyle = '#fff'; x.beginPath(); if (x.roundRect) x.roundRect((W - bw) / 2, by, bw, 110, 55); else x.rect((W - bw) / 2, by, bw, 110); x.fill();
+    x.fillStyle = c1; x.font = font(700, 46); x.fillText(String(d.appel).slice(0, 34), W / 2, by + 72);
+    x.fillStyle = '#fff'; x.font = font(500, 34); x.globalAlpha = .9; x.fillText(String(d.url || '').slice(0, 50), W / 2, H - 70); x.globalAlpha = 1;
+    return cv; }
+  function ia() { if (window.__krIA) return iaKroma();
     const url = iaUrl(), demo = true;
     $('#view').innerHTML = `<span class="eyebrow">Plus</span><h1>Mon IA</h1>
       <p class="lead">Votre propre IA, Claude ou ChatGPT, lit vos relevés bancaires et vos tableaux d’emprunt et les range dans votre compta. Elle écrit et améliore votre site, et vous crée des affiches et des posts pour les réseaux, à votre nom. Avec votre abonnement à vous : rien de plus à payer chez Kroma.</p>
@@ -6363,14 +6437,16 @@ Réponds UNIQUEMENT avec un objet JSON dont les clés sont ${SITE_F.map((f) => f
       ${L.length ? '<button type="button" class="btn" data-ok style="margin-top:10px">Mettre sur mon site</button>' : ''}`, (o) => {
       o.querySelector('[data-ok]')?.addEventListener('click', () => { let n = 0; o.querySelectorAll('[data-sf]').forEach((c) => { if (c.checked) { SITE_EDIT[c.dataset.sf] = d.champs[c.dataset.sf]; n++; } });
         closeSheet(); toast(`${n} texte${n > 1 ? 's' : ''} mis sur votre site`); after?.(); }); }); }
-  function siteIaCard() { return `<div class="card" id="sx-card" style="border:2px solid var(--plum);background:color-mix(in srgb,var(--plum) 7%,var(--surface))"><b style="font-size:1.1rem">🤖 Améliorer mon site avec mon IA</b>
+  function siteIaCard() { if (window.__krIA) return `<div class="card" id="sx-card" style="border:2px solid var(--plum);background:color-mix(in srgb,var(--plum) 7%,var(--surface))"><b style="font-size:1.1rem">✨ Améliorer mon site avec l’IA Kroma</b><p class="muted" style="margin:6px 0 8px">L’IA intégrée relit vos textes et propose de meilleurs titres et présentations, pensés pour donner envie et pour Google. Vous choisissez ce que vous gardez.</p><button type="button" class="btn" id="sx-big" style="width:100%">Améliorer mon site avec l’IA</button></div>`;
+    return `<div class="card" id="sx-card" style="border:2px solid var(--plum);background:color-mix(in srgb,var(--plum) 7%,var(--surface))"><b style="font-size:1.1rem">🤖 Améliorer mon site avec mon IA</b>
       <p class="muted" style="margin:6px 0 8px">Votre IA branchée (Plus › Mon IA) relit votre site et propose de meilleurs textes, pensés pour donner envie et pour Google. Demandez-lui : <b>« Améliore mon site Kroma »</b> ou <b>« Écris mon site Kroma, je suis coiffeuse à Nemours »</b>. La proposition arrive dans Mon IA, vous choisissez ce que vous gardez.</p>
       <button type="button" class="btn" id="sx-big" style="width:100%;margin-bottom:8px">Améliorer mon site avec mon IA</button><details id="sx-det"><summary style="cursor:pointer">Sans connecteur : par copier-coller</summary>
         <ol style="padding-left:20px;line-height:1.6;margin:8px 0"><li>Copiez la demande et collez-la dans Claude ou ChatGPT.</li><li>Collez sa réponse ci-dessous.</li></ol>
         <button type="button" class="btn ghost sm" id="sx-cp">Copier la demande</button>
         <textarea id="sx-t" rows="4" style="width:100%;margin-top:8px" placeholder="Collez ici la réponse de votre IA"></textarea><div id="sx-err"></div>
         <button type="button" class="btn sm" id="sx-go" style="margin-top:6px">Voir les changements</button></details></div>`; }
-  function siteIaBind() { $('#sx-big')?.addEventListener('click', async () => { $('#sx-det').open = true; try { await navigator.clipboard.writeText(sitePrompt()); toast('Demande copiée : collez-la dans Claude ou ChatGPT, puis collez sa réponse ici'); } catch { toast('Touchez « Copier la demande »'); } $('#sx-t')?.focus(); }); $('#sx-cp')?.addEventListener('click', async () => { try { await navigator.clipboard.writeText(sitePrompt()); toast('Demande copiée : collez-la dans votre IA'); } catch { toast('Copie impossible', 'err'); } });
+  function siteIaBind() { if (window.__krIA) { $('#sx-big')?.addEventListener('click', async (ev) => { const b = ev.currentTarget; b.disabled = true; b.textContent = 'L’IA relit votre site…'; try { const r = await window.__krIA('site', { prompt: sitePrompt() }); siteDiffSheet(parseSiteJson(r.text || JSON.stringify(r.data || {})), () => monsite()); } catch (e) { toast(e.message || 'L’IA n’a pas répondu'); } b.disabled = false; b.textContent = 'Améliorer mon site avec l’IA'; }); return; }
+    $('#sx-big')?.addEventListener('click', async () => { $('#sx-det').open = true; try { await navigator.clipboard.writeText(sitePrompt()); toast('Demande copiée : collez-la dans Claude ou ChatGPT, puis collez sa réponse ici'); } catch { toast('Touchez « Copier la demande »'); } $('#sx-t')?.focus(); }); $('#sx-cp')?.addEventListener('click', async () => { try { await navigator.clipboard.writeText(sitePrompt()); toast('Demande copiée : collez-la dans votre IA'); } catch { toast('Copie impossible', 'err'); } });
     $('#sx-go')?.addEventListener('click', () => { try { siteDiffSheet(parseSiteJson($('#sx-t').value), () => monsite()); $('#sx-err').innerHTML = ''; } catch (e) { $('#sx-err').innerHTML = `<div class="msg err">${esc(e.message)}</div>`; } }); }
 
   // ---------- Immobilisations ----------

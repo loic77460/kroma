@@ -226,3 +226,27 @@ if (KRM === 'site' && KK) {
     el.innerHTML = act.map((a) => `<div><b>${esc(a.t || '')}</b> · ${esc(a.m || '')}</div>`).join('');
     const host = document.querySelector('#site') || document.querySelector('#phone') || document.body; host.prepend(el); }).catch(() => {});
 }
+// Appli installée sur l'écran d'accueil : plus de bandeaux, ça ressemble à une vraie appli
+(() => { const sa = (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+  const st = document.createElement('style');
+  st.textContent = '#mD{display:none!important}' + (sa ? '.kband,.demo-switch{display:none!important}' : '');
+  document.head.appendChild(st);
+  if (sa) document.documentElement.classList.add('kr-app'); })();
+// Espace pro : « Mon site client » ouvre le vrai site (avec vraies réservations et vrais comptes), jamais un aperçu de démonstration
+if (KRM === 'pro') {
+  const siteHref = '/' + encodeURIComponent(KRU.slug || '');
+  setTimeout(() => { const mc = document.getElementById('mC');
+    // (un clic du pro ouvre son site ; les clics automatiques du programme, après « Enregistrer », n'ouvrent rien)
+    if (mc) mc.onclick = (e) => { e.preventDefault(); if (e.isTrusted) window.open(siteHref, '_blank', 'noopener'); };
+    try { if (document.getElementById('phone')?.classList.contains('mode-client')) document.getElementById('mA')?.click(); } catch (e) { /* */ } }, 0);
+}
+// IA Kroma (Gemini intégré) : appel du serveur avec la connexion du pro
+if (KRM === 'pro' && KK) {
+  window.__krIA = async (kind, data) => {
+    const u = KK.auth.currentUser; if (!u) throw new Error('Reconnectez-vous pour utiliser l’IA.');
+    const r = await fetch('/api/ia-pro', { method: 'POST', headers: { 'content-type': 'application/json', Authorization: 'Bearer ' + await u.getIdToken() }, body: JSON.stringify({ kind, ...data }) });
+    let j = {}; try { j = await r.json(); } catch (e) { /* */ }
+    if (!r.ok) throw new Error(j.error || 'L’IA n’a pas répondu, réessayez.');
+    return j;
+  };
+}

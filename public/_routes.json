@@ -32,6 +32,7 @@
   "/tpl-app",
   "/favicon.ico",
   "/favicon.png",
-  "/favicon.svg"
+  "/favicon.svg",
+  "/manifest-client.webmanifest"
  ]
 }

@@ -31,9 +31,9 @@ input{font:inherit;width:100%;padding:11px 12px;border:1px solid var(--line);bor
 .auth{max-width:440px;margin:20px auto}.switch{display:flex;gap:4px;background:var(--soft);border-radius:12px;padding:4px;margin-bottom:6px}.switch button{flex:1;font:600 15px Outfit,sans-serif;border:0;background:transparent;padding:9px;border-radius:9px;color:var(--mute);cursor:pointer}.switch button[aria-pressed="true"]{background:#fff;color:var(--acc)}
 .chk{display:flex;gap:10px;align-items:flex-start;font-weight:400;font-size:14px}.chk input{width:20px;height:20px;flex:none;margin-top:2px;accent-color:var(--acc)}
 @media(max-width:560px){.tabs button{font-size:11px}.row{grid-template-columns:1fr}h1{font-size:24px}}
-</style></head><body>
+</style><link rel="manifest" href="/manifest-client.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Kroma"><meta name="theme-color" content="#4f46e5"></head><body>
 <div class="band"></div>
-<header><a class="logo" href="/"><svg viewBox="0 0 64 56" aria-hidden="true"><g stroke="#fff" stroke-width="1.2" stroke-linejoin="round"><path d="M2 20L14 4L17 20Z" fill="#06b6d4"/><path d="M14 4L26 4L17 20Z" fill="#3b82f6"/><path d="M17 20L26 4L32 20Z" fill="#4f46e5"/><path d="M26 4L38 4L32 20Z" fill="#7c3aed"/><path d="M32 20L38 4L47 20Z" fill="#a855f7"/><path d="M38 4L50 4L47 20Z" fill="#ec4899"/><path d="M47 20L50 4L62 20Z" fill="#f97316"/><path d="M2 20L17 20L32 54Z" fill="#0891b2"/><path d="M17 20L32 20L32 54Z" fill="#4338ca"/><path d="M32 20L47 20L32 54Z" fill="#9333ea"/><path d="M47 20L62 20L32 54Z" fill="#db2777"/></g></svg>Kroma <span style="font:800 10px/1 system-ui,sans-serif;letter-spacing:.07em;text-transform:uppercase;padding:4px 8px;border-radius:999px;background:#ede9fe;color:#4f46e5;vertical-align:middle">Client</span></a><span class="sp"></span><small id="who"></small></header>
+<header><a class="logo" href="/"><svg viewBox="0 0 64 56" aria-hidden="true"><g stroke="#fff" stroke-width="1.2" stroke-linejoin="round"><path d="M2 20L14 4L17 20Z" fill="#06b6d4"/><path d="M14 4L26 4L17 20Z" fill="#3b82f6"/><path d="M17 20L26 4L32 20Z" fill="#4f46e5"/><path d="M26 4L38 4L32 20Z" fill="#7c3aed"/><path d="M32 20L38 4L47 20Z" fill="#a855f7"/><path d="M38 4L50 4L47 20Z" fill="#ec4899"/><path d="M47 20L50 4L62 20Z" fill="#f97316"/><path d="M2 20L17 20L32 54Z" fill="#0891b2"/><path d="M17 20L32 20L32 54Z" fill="#4338ca"/><path d="M32 20L47 20L32 54Z" fill="#9333ea"/><path d="M47 20L62 20L32 54Z" fill="#db2777"/></g></svg>Kroma <span style="font:800 10px/1 system-ui,sans-serif;letter-spacing:.07em;text-transform:uppercase;padding:4px 8px;border-radius:999px;background:#ede9fe;color:#4f46e5;vertical-align:middle">Client</span></a><span class="sp"></span><button type="button" id="inst" hidden style="margin-right:10px;background:none;border:1px solid currentColor;border-radius:10px;padding:6px 10px;font:inherit;font-size:13px;font-weight:600;color:#4f46e5;cursor:pointer">⤓ Installer l’appli</button><small id="who"></small></header>
 <main>
   <section id="vLoad"><p class="mut">Chargement…</p></section>
 
@@ -152,5 +152,12 @@ function paneMe(){P(`<h2>Mon profil</h2><form id="fMe" class="card"><div class="
   $('fMe').onsubmit=async e=>{e.preventDefault();const v={};Object.entries(f).forEach(([id,k])=>v[k]=$(id).value.trim());v.optIn=$('m-o').checked;v.email=U.email;
     try{await K.setDoc(K.doc(K.db,'clients',U.uid),v,{merge:true});Object.assign(ME,v);$('hello').textContent='Bonjour'+(ME.first?' '+ME.first:'')+' !';$('mMsg').className='msg ok';$('mMsg').textContent='Profil enregistré.'}catch(x){$('mMsg').className='msg bad';$('mMsg').textContent=K.errFr(x)}};
   $('pw').onclick=async()=>{try{await K.sendPasswordResetEmail(K.auth,U.email,{url:location.origin+'/compte'});$('pw').textContent='Lien envoyé ✓'}catch(x){$('pw').textContent=K.errFr(x)}}}
+</script>
+<script>
+/* Installer l'appli cliente sur l'écran d'accueil (bouton caché une fois installée) */
+(()=>{const b=document.getElementById('inst');const sa=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;if(sa||!b)return;let ev=null;
+ const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;b.hidden=false});if(ios)b.hidden=false;
+ b.onclick=async()=>{if(ev){ev.prompt();try{await ev.userChoice}catch(x){}ev=null;b.hidden=true;return}
+  alert('Sur iPhone : touchez le bouton Partager (le carré avec une flèche), puis « Sur l’écran d’accueil ». Kroma s’ouvrira ensuite comme une appli.')}})();
 </script>
 </body></html>
