@@ -813,19 +813,21 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b
  const sc=document.createElement('script');sc.type='module';sc.src='/kb.js';document.head.appendChild(sc);
  const ready=new Promise(r=>{(function w(){window.__K?r(window.__K):setTimeout(w,50)})()});
  let K=null;ready.then(k=>{K=k;window.__KC=k});
+ // adresse administrateur jamais écrite en clair dans la page : on compare son empreinte
+ const ADMIN_H='13f5f0431f0963da296a189f3be98a9c541c74326281148c4dfe619528dbfcb7';const isAdm=async m=>{try{const d=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(String(m||'').trim().toLowerCase()));return [...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,'0')).join('')===ADMIN_H}catch{return false}};
  const dk=t=>{const d=new Date(t||Date.now());return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
  // 1. Connexion : compte administrateur Firebase
  window.addEventListener('submit',async e=>{if(e.target.id!=='login')return;e.preventDefault();e.stopImmediatePropagation();
   const er=document.getElementById('l-err');er.textContent='Connexion…';const k=await ready;
   try{const c=await k.signInWithEmailAndPassword(k.auth,document.getElementById('l-mail').value.trim(),document.getElementById('l-pw').value);
-   if((c.user.email||'').toLowerCase()!==k.ADMIN_EMAIL){await k.signOut(k.auth);er.textContent='Ce compte n’est pas le compte administrateur.';return}
+   if(!(await isAdm(c.user.email))){await k.signOut(k.auth);er.textContent='Ce compte n’est pas le compte administrateur.';return}
    await c.user.reload();if(!k.auth.currentUser.emailVerified){await k.sendEmailVerification(k.auth.currentUser,{url:location.origin+'/console'}).catch(()=>{});er.textContent='Adresse pas encore vérifiée : ouvre l’e-mail de vérification envoyé à '+c.user.email+', clique sur le lien, puis reconnecte-toi.';return}
    try{if(document.getElementById('l-keep')?.checked){localStorage.setItem('krKeep','1');localStorage.setItem('krSeen',String(Date.now()))}else localStorage.removeItem('krKeep')}catch{}er.textContent='';await unlockLive(k)}
   catch(x){er.textContent=x&&x.code==='auth/invalid-credential'?'E-mail ou mot de passe incorrect.':k.errFr(x)}},true);
  // lien « mot de passe oublié » et création du compte admin sous le formulaire
  const st=document.createElement('style');st.textContent='.lvo[hidden]{display:block!important}';document.head.appendChild(st);
  document.addEventListener('click',async e=>{const id=e.target.id;if(id!=='l-reset'&&id!=='l-new')return;e.preventDefault();const k=await ready,m=document.getElementById('l-mail').value.trim().toLowerCase(),er=document.getElementById('l-err');
-  if(m!==k.ADMIN_EMAIL){er.textContent='Indique d’abord l’adresse administrateur : '+k.ADMIN_EMAIL;return}
+  if(!(await isAdm(m))){er.textContent='Indique d’abord l’adresse e-mail du compte administrateur.';return}
   try{if(id==='l-reset'){await k.sendPasswordResetEmail(k.auth,m,{url:location.origin+'/console'});er.textContent='E-mail envoyé pour choisir un nouveau mot de passe.'}
    else{const pw=document.getElementById('l-pw').value;if(pw.length<8){er.textContent='Choisis un mot de passe d’au moins 8 caractères, puis touche à nouveau « Créer le compte administrateur ».';return}
     const c=await k.createUserWithEmailAndPassword(k.auth,m,pw);await k.sendEmailVerification(c.user,{url:location.origin+'/console'});await k.signOut(k.auth);er.textContent='Compte créé. Clique sur le lien de l’e-mail de vérification, puis connecte-toi.'}}
@@ -879,7 +881,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b
   k.onSnapshot(k.query(k.collection(k.db,'messages')),snap=>{S.dbState='';S.live=snap.docs.map(d=>{const x=d.data();return{id:d.id,live:true,from:x.mail,mail:x.mail,job:x.job||'',date:x.date||'',at:x.at||0,text:x.text||'',done:!!x.done}}).sort((a,b)=>(b.at||0)-(a.at||0));if(S.view==='messages'&&!S.locked)render();else if(!S.locked)nav()},e=>{S.dbState='Les questions reçues ne sont pas joignables pour le moment.';render()})}
  async function adminFn(action,extra){const k=await ready,t=await k.auth.currentUser.getIdToken();const r=await fetch('/api/admin',{method:'POST',headers:{authorization:'Bearer '+t,'content-type':'application/json'},body:JSON.stringify({action,...(extra||{})})});const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.error||('Erreur '+r.status)),{status:r.status});return j}
  const KEYHELP='Clé serveur Firebase pas encore ajoutée dans Netlify : console Firebase › Paramètres du projet › Comptes de service › « Générer une nouvelle clé privée », puis colle tout le contenu du fichier dans Netlify, variable FIREBASE_SA.';
- async function loadUsers(){try{const j=await adminFn('listUsers');const owners=new Set(S.subs.map(x=>x.uid));S.orphans=j.users.filter(u=>!owners.has(u.uid)&&(u.email||'').toLowerCase()!==K.ADMIN_EMAIL);S.usersErr=''}catch(x){S.orphans=null;S.usersErr=x.status===501?KEYHELP:'Liste des identifiants indisponible : '+x.message}}
+ async function loadUsers(){try{const j=await adminFn('listUsers');const owners=new Set(S.subs.map(x=>x.uid));S.orphans=j.users.filter(u=>!owners.has(u.uid)&&(u.email||'').toLowerCase()!==String((K.auth.currentUser||{}).email||'').toLowerCase());S.usersErr=''}catch(x){S.orphans=null;S.usersErr=x.status===501?KEYHELP:'Liste des identifiants indisponible : '+x.message}}
  document.addEventListener('click',async e=>{const b=e.target.closest('[data-orph]');if(!b)return;const u=(S.orphans||[]).find(x=>x.uid===b.dataset.orph);if(!u)return;
   if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Confirmer la suppression';return}b.disabled=true;
   try{await adminFn('deleteUser',{uid:u.uid});S.orphans=S.orphans.filter(x=>x!==u);toast('Identifiant '+(u.email||u.uid)+' supprimé : l’adresse est de nouveau libre');render()}catch(x){toast(x.status===501?KEYHELP:'Suppression impossible : '+x.message);b.disabled=false}});
@@ -920,7 +922,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b
  ['click','keydown','scroll','touchstart'].forEach(ev=>addEventListener(ev,()=>{if(!S.locked)seen()},{passive:true}));
  setInterval(()=>{if(!S.locked&&localStorage.getItem('krKeep')==='1'&&!kept()&&K){K.signOut(K.auth).finally(()=>location.reload())}},60000);
  ready.then(k=>{let first=true;const un=k.onAuthStateChanged(k.auth,async u=>{if(!first)return;first=false;try{un&&un()}catch{}
-   if(!(u&&(u.email||'').toLowerCase()===k.ADMIN_EMAIL&&S.locked))return;
+   if(!(u&&S.locked&&(await isAdm(u.email))))return;
    if(kept()){try{await u.reload();if(k.auth.currentUser&&k.auth.currentUser.emailVerified){seen();await unlockLive(k);return}}catch(e){}}
    k.signOut(k.auth).catch(()=>{})})});
  // plus aucune donnée d'exemple : seulement le vrai
