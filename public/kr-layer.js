@@ -45,7 +45,7 @@ if (KRM === 'site' && window.__KRP) {
   if (P.profil) PROFIL = P.profil;
 }
 // E-mails (Brevo, côté serveur) : confirmation, nouvelle réservation, annulation
-const krMail = async (type, id) => { try { const u = KK && KK.auth.currentUser; if (!u || !id) return; const t = await u.getIdToken(); await fetch('/.netlify/functions/mail', { method: 'POST', headers: { 'content-type': 'application/json', Authorization: 'Bearer ' + t }, body: JSON.stringify({ type, booking: id }) }); } catch (e) { /* l'e-mail ne bloque jamais la réservation */ } };
+const krMail = async (type, id) => { try { const u = KK && KK.auth.currentUser; if (!u || !id) return; const t = await u.getIdToken(); await fetch('/api/mail', { method: 'POST', headers: { 'content-type': 'application/json', Authorization: 'Bearer ' + t }, body: JSON.stringify({ type, booking: id }) }); } catch (e) { /* l'e-mail ne bloque jamais la réservation */ } };
 // Réservation d'un client : enregistrée dans la base, le créneau est bloqué pour les autres
 window.__KRbook = async (body) => {
   if (KRM !== 'site' || !KK) return { ok: true };

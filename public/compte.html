@@ -109,7 +109,7 @@ async function paneRdv(){if(!RDV){P('<p class="mut">Chargement de vos rendez-vou
     ${past.length?`<h2 style="margin-top:22px">Historique</h2>${past.slice(0,30).map(b=>card(b,false)).join('')}`:''}`);
   document.querySelectorAll('[data-cx]').forEach(x=>x.onclick=async()=>{if(x.dataset.sure!=='1'){x.dataset.sure='1';x.textContent='Touchez encore pour confirmer';return}x.disabled=true;const b=RDV.find(y=>y.id===x.dataset.cx);
     try{await K.updateDoc(K.doc(K.db,'bookings',b.id),{status:'cancelled',cancelledBy:'client',cancelledAt:Date.now()});if(b.slot)K.deleteDoc(K.doc(K.db,'slots',b.slot)).catch(()=>{});b.status='cancelled';
-      try{const tk=await U.getIdToken();fetch('/.netlify/functions/mail',{method:'POST',headers:{authorization:'Bearer '+tk,'content-type':'application/json'},body:JSON.stringify({type:'cancel',booking:b.id})})}catch{}paneRdv()}
+      try{const tk=await U.getIdToken();fetch('/api/mail',{method:'POST',headers:{authorization:'Bearer '+tk,'content-type':'application/json'},body:JSON.stringify({type:'cancel',booking:b.id})})}catch{}paneRdv()}
     catch(e){x.disabled=false;x.textContent='Annulation impossible, réessayez'}})}
 
 async function paneFind(){P(`<h2>Trouver un pro</h2><form id="fq" role="search" onsubmit="return false" style="display:flex;gap:8px"><input id="q" type="search" placeholder="Nom, métier ou ville" aria-label="Rechercher un pro"><button class="btn">Rechercher</button></form><div id="fr" class="res" style="margin-top:12px"></div>`);
