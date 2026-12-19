@@ -38,7 +38,7 @@ input[type=text],input[type=number],input[type=tel],input[type=time]{font:16px O
 .logo-row{display:flex;gap:14px;align-items:center;margin-bottom:14px}
 .logo-box{width:72px;height:72px;border-radius:14px;border:2px dashed var(--line);display:grid;place-items:center;overflow:hidden;background:var(--bg);flex:none;color:var(--mute);font-size:12px;text-align:center}
 .logo-box img{width:100%;height:100%;object-fit:contain}
-.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:8px;margin-top:10px}
+.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:8px;margin-top:10px;align-items:start}.photos .ph{aspect-ratio:3/4}.photos .ph-hero{grid-column:span 2;aspect-ratio:1;border-radius:120px 120px 10px 10px}.photos .ph-about{grid-column:span 2;aspect-ratio:4/3}.photos .ph-hero button[data-i]{top:auto;bottom:6px;right:auto;left:6px}
 .ph{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;background:var(--line)}
 .ph img{width:100%;height:100%;object-fit:cover;display:block}
 .ph button{position:absolute;top:4px;right:4px;width:26px;height:26px;border-radius:50%;border:0;background:#000a;color:#fff;cursor:pointer;font-size:15px;line-height:1}
@@ -239,7 +239,7 @@ input[type=text],input[type=number],input[type=tel],input[type=time]{font:16px O
 
       <section class="step">
         <h2><span>6</span>Vos photos</h2>
-        <p class="h">La première va dans l'arche de l'accueil, les suivantes dans la galerie. Changez l'ordre avec les flèches ◀ ▶ (ou en les faisant glisser sur ordinateur).</p>
+        <p class="h">Chaque photo est montrée ici avec le cadrage exact qu’elle aura sur votre site : la 1<sup>re</sup> dans l’arche de l’accueil, la 2<sup>e</sup> dans « À propos », les suivantes dans la galerie. Changez l'ordre avec les flèches ◀ ▶ (ou en les faisant glisser sur ordinateur).</p>
         <label class="drop" for="file">Ajouter des photos<br><small>Touchez ou glissez vos images ici</small></label>
         <input type="file" id="file" accept="image/*" multiple hidden>
         <div class="photos" id="photos"></div>
@@ -521,7 +521,7 @@ $('#hrs').addEventListener('input',e=>{const t=e.target,i=t.dataset.i,k=t.datase
 function themesUI(){$('#themes').innerHTML=themes.map(t=>`<button class="opt" data-t="${t.id}" aria-pressed="${t.id===S.theme}"><div class="sw"><i style="background:${t.bg}"></i><i style="background:${t.acc}"></i><i style="background:${t.gold}"></i><i style="background:${t.ink}"></i></div><b style="font-family:${t.disp.replace(/"/g,"'")};font-weight:500">${t.n}</b></button>`).join('')}
 $('#themes').addEventListener('click',e=>{const b=e.target.closest('.opt');if(b){S.theme=b.dataset.t;themesUI();render()}});
 /* photos */
-function photosUI(){const n=S.photos.length;$('#photos').innerHTML=S.photos.map((p,i)=>`<div class="ph" draggable="true" data-pi="${i}"><img src="${p}" alt="Photo ${i+1}"><button data-i="${i}" aria-label="Retirer">×</button>${i>0?`<button class="mv l" data-mv="${i}" data-d="-1" aria-label="Avancer la photo ${i+1}">◀</button>`:''}${i<n-1?`<button class="mv r" data-mv="${i}" data-d="1" aria-label="Reculer la photo ${i+1}">▶</button>`:''}${i===0?'<span class="cov">Accueil</span>':''}</div>`).join('')}
+function photosUI(){const n=S.photos.length;$('#photos').innerHTML=S.photos.map((p,i)=>`<div class="ph${i===0?' ph-hero':i===1?' ph-about':''}" draggable="true" data-pi="${i}"><img src="${p}" alt="Photo ${i+1}"><button data-i="${i}" aria-label="Retirer">×</button>${i>0?`<button class="mv l" data-mv="${i}" data-d="-1" aria-label="Avancer la photo ${i+1}">◀</button>`:''}${i<n-1?`<button class="mv r" data-mv="${i}" data-d="1" aria-label="Reculer la photo ${i+1}">▶</button>`:''}<span class="cov">${i===0?'Accueil':i===1?'À propos':'Galerie'}</span></div>`).join('')}
 const movePh=(L,i,j)=>{if(j<0||j>=L.length||i===j)return;const [x]=L.splice(i,1);L.splice(j,0,x)};
 (()=>{let from=null;const box=document.getElementById('photos');box.addEventListener('dragstart',e=>{const t=e.target.closest('[data-pi]');if(!t)return;from=+t.dataset.pi;t.classList.add('drag');e.dataTransfer.effectAllowed='move'});box.addEventListener('dragover',e=>{if(from!=null)e.preventDefault()});box.addEventListener('drop',e=>{e.preventDefault();const t=e.target.closest('[data-pi]');if(t&&from!=null){movePh(S.photos,from,+t.dataset.pi);photosUI();render()}from=null});box.addEventListener('dragend',()=>{from=null;box.querySelectorAll('.drag').forEach(x=>x.classList.remove('drag'))})})();
 $('#photos').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.mv!=null){const i=+b.dataset.mv;movePh(S.photos,i,i+(+b.dataset.d))}else S.photos.splice(+b.dataset.i,1);photosUI();render()});
@@ -664,11 +664,17 @@ function render(){
   const galHTML=(gal.length?gal.map(p=>`<div style="background-image:url('${p}')"></div>`):[0,1,2].map(i=>`<div style="background:${t.hero};opacity:${1-i*.2}"></div>`)).join('');
   const hoursHTML=`<table class="s-hours">${S.hours.map((h,i)=>`<tr class="${h.open?'':'cl'} ${i===today?'td':''}"><td>${days[i]}</td><td>${h.open?`${fmtT(h.a)}–${fmtT(h.b)} · ${fmtT(h.c)}–${fmtT(h.d)}`:'Fermé'}</td></tr>`).join('')}</table>`;
   let view='';
-  if(S.tab==='accueil')view=`<h2>${esc(nom)}</h2><span class="s-goldbar"></span><p class="s-lead">${esc(v('#slogan'))}</p>
-    <div class="s-arch"></div>${S.about?`<h3>À propos</h3><p style="margin:0 0 12px;line-height:1.55">${esc(S.about)}</p>`:''}
-    <div class="s-chips">${S.cats.slice(0,4).map(c=>`<span class="s-chip">${esc(c.t)}</span>`).join('')}</div>
-    ${resa?`<span class="s-btn" data-tab="rdv">Prendre rendez-vous</span>`:''}<span class="s-btn gh" data-tab="tarifs">Voir les tarifs</span>
-    <h3>Galerie</h3><div class="s-gal">${galHTML}</div>`;
+  if(S.tab==='accueil'){const job=(JOBS[S.job]||{}).n||'',vil=String(($('#ville')||{}).value||'').replace(/^\d{5}\s*/,''),eb=[job,vil].filter(Boolean).join(' · '),
+    chips=[...specList(),...S.cats.map(c=>c.t)].filter((x,i,a)=>x&&a.indexOf(x)===i).slice(0,5),aImg=S.photos[1],gal2=S.photos.slice(2,8);
+    view=`${eb?`<div style="font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--s-gold);margin-bottom:6px">${esc(eb)}</div>`:''}<h2>${esc(nom)}</h2><span class="s-goldbar"></span><p class="s-lead">${esc(v('#slogan'))}</p>
+    <div class="s-chips" style="margin-bottom:12px">${chips.map(c=>`<span class="s-chip">${esc(c)}</span>`).join('')}</div>
+    <div style="display:flex;gap:8px;margin-bottom:14px">${resa?`<span class="s-btn" data-tab="rdv" style="flex:1">Prendre rendez-vous</span>`:''}<span class="s-btn gh" data-tab="tarifs" style="flex:1">Voir les tarifs</span></div>
+    <div class="s-arch"></div>
+    ${S.about?`<div style="margin-top:18px">${aImg?`<div style="aspect-ratio:4/3;border-radius:12px;background:url('${aImg}') center/cover;margin-bottom:10px"></div>`:''}<div style="font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--s-gold)">À propos</div><p style="margin:4px 0 12px;line-height:1.55">${esc(S.about)}</p></div>`:''}
+    <div style="font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--s-gold);margin-top:6px">Mes prestations</div>
+    ${S.cats.map((c,i)=>`<div class="s-box" data-tab="cat${i}" style="padding:0;overflow:hidden;margin-top:8px">${(c.photos||[])[0]?`<div style="aspect-ratio:16/10;background:url('${c.photos[0]}') center/cover"></div>`:''}<div style="padding:10px 12px"><b>${esc(c.t)}</b><p style="margin:4px 0 0;font-size:12px;opacity:.8">${esc(String(c.txt||'').slice(0,110))}${String(c.txt||'').length>110?'…':''}</p></div></div>`).join('')}
+    ${gal2.length?`<div style="font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--s-gold);margin-top:16px">Réalisations</div><div class="s-gal" style="margin-top:6px">${gal2.map(p=>`<div style="background-image:url('${p}')"></div>`).join('')}</div>`:''}
+    ${S.engage?`<div style="margin-top:16px;padding:12px;border-radius:12px;border:1px solid var(--s-line)"><div style="font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--s-gold)">Mon engagement</div><p style="margin:4px 0 0">${esc(S.engage)}</p></div>`:''}`;}
   if(S.tab==='tarifs')view=`<h2>Tarifs</h2><span class="s-goldbar"></span>${ac&&resa?'<p class="s-lead">Un acompte de 5 € est demandé à la réservation en ligne.</p>':''}
     ${S.cats.map(c=>`<div class="s-box"><h3 style="margin-bottom:4px">${esc(c.t)}</h3>${c.l.map(p=>`<div class="s-tr"><span>${esc(p.n)}<small>${dur(p.d)}</small></span><b>${prix(p.p)}</b></div>`).join('')}</div>`).join('')}`;
   if(/^cat\d+$/.test(S.tab)){const c=S.cats[+S.tab.slice(3)];if(c){const ph=c.photos||[];view=`<h2>${esc(c.t)}</h2><span class="s-goldbar"></span>${ph[0]?`<div class="s-arch" style="aspect-ratio:16/10;border-radius:14px;background-image:url('${ph[0]}')"></div>`:''}${(c.txt||'').trim()?(c.txt||'').split(/\n+/).filter(x=>x.trim()).map(x=>`<p class="s-lead" style="color:var(--s-ink)">${esc(x)}</p>`).join(''):'<p class="s-lead">Présentez ici cette partie de votre activité (texte et photos, à l’étape 7). Les prix sont dans la page Tarifs.</p>'}${ph.length>1?`<div class="s-gal">${ph.slice(1).map(u=>`<div style="background-image:url('${u}')"></div>`).join('')}</div>`:''}${resa?`<span class="s-btn" data-tab="rdv">Prendre rendez-vous</span>`:''}<span class="s-btn gh" data-tab="tarifs">Voir les tarifs</span>`;}}
