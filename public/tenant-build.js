@@ -37,6 +37,7 @@
       s = s.split('\n').filter((l) => !l.includes("cat: 'Exemple d’un autre métier · ménage à domicile'") && !l.includes('exemple de la démo : vernis des pieds à domicile')).join('\n');
       reRep(/openings: \[\{ id: id\(\), date: biz\[0\][^\n]*\],/, 'openings: [],');
       reRep(/closures: \[\{ id: biz\[8\][^\n]*\],/, 'closures: [],');
+      reRep(/const REVIEWS = \[[^\n]*\];/, 'const REVIEWS = [];'); reRep(/const DEMO_RATINGS = \{[^\n]*\};/, 'const DEMO_RATINGS = {};'); // pas de faux avis
       reRep(/bookings: \[\n[\s\S]*?\n    \],\n  \};/, 'bookings: [],\n  };');
       reRep(/\/\/ Historique fictif sur 4 mois pour les statistiques\n  \(\(\) => \{/, '// Historique : repris depuis sa base\n  (() => { return;');
     // 6 bis. Nouveau compte : aucune donnée d'exemple (compta, avis, notes de frais, prêts…)

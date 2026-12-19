@@ -250,3 +250,12 @@ if (KRM === 'pro' && KK) {
     return j;
   };
 }
+// Avis vérifiés : laissés par les clientes après un vrai rendez-vous (onglet Mes RDV de leur compte), affichés sur le site et dans l'espace pro
+if ((KRM === 'site' || KRM === 'pro') && KK) {
+  setTimeout(async () => { try { if (typeof REVIEWS === 'undefined') return;
+    const q = KRM === 'site' ? KK.where('site', '==', KRU.slug || '') : KK.where('owner', '==', KRU.uid || '');
+    const s = await KK.getDocs(KK.query(KK.collection(KK.db, 'reviews'), q));
+    s.docs.forEach((d) => { const r = d.data(); if (REVIEWS.some((x) => x.id === 'fb_' + d.id)) return;
+      REVIEWS.push({ id: 'fb_' + d.id, pro: 'bella', stars: Math.max(1, Math.min(5, +r.stars || 5)), text: String(r.text || ''), name: String(r.name || 'Client(e)'), svc: String(r.svc || ''), date: String(r.date || ''), reply: r.reply || '', hidden: !!r.hidden, fb: d.id }); });
+  } catch (e) { /* pas d'avis lisibles : rien à afficher */ } }, 0);
+}

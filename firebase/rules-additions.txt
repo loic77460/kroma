@@ -51,3 +51,17 @@
     //  sites create : (isAdmin() && request.resource.data.free == true) || (conditions actuelles avec owner == me())
     //  pros create  : isAdmin() || (signed() && me() == uid && request.resource.data.free == true)
     //  state write  : isAdmin() || (signed() && me() == uid && exists(pros/uid))
+
+    // Avis vérifiés : une cliente peut noter un rendez-vous qu'elle a vraiment eu (un avis par rendez-vous)
+    match /reviews/{bid} {
+      allow read: if true;
+      allow create: if signed() && request.resource.data.client == me()
+        && exists(/databases/$(database)/documents/bookings/$(bid))
+        && get(/databases/$(database)/documents/bookings/$(bid)).data.client == me()
+        && get(/databases/$(database)/documents/bookings/$(bid)).data.owner == request.resource.data.owner
+        && get(/databases/$(database)/documents/bookings/$(bid)).data.site == request.resource.data.site
+        && request.resource.data.stars is int && request.resource.data.stars >= 1 && request.resource.data.stars <= 5
+        && request.resource.data.text is string && request.resource.data.text.size() <= 800;
+      allow update: if signed() && resource.data.owner == me() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reply', 'hidden']);
+      allow delete: if isAdmin() || (signed() && resource.data.client == me());
+    }
