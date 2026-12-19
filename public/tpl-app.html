@@ -3323,7 +3323,7 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
     tabs.innerHTML = TABS.filter(([k]) => tabOk(k)).map(([k, l]) => `<button type="button" class="${cur === k ? 'on' : ''}" data-t="${k}" style="position:relative">${k === 'plus' && pend && A.data.settings.reminderMode !== 'auto' ? `<i class="badge">${pend}</i>` : ''}${k === 'encaisser' && A.data && unpaidList().length ? `<i class="badge">${unpaidList().length}</i>` : ''}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICONS[k]}</svg>${l}</button>`).join('');
     tabs.querySelectorAll('[data-t]').forEach((b) => b.onclick = () => go(b.dataset.t, b.dataset.t === 'ajout' ? { add: {} } : {}));
     if (!A.data) { $('#view').innerHTML = '<p class="muted">Chargement…</p>'; return; }
-    ({ jour, liste, ajout, ouvrir, clientes, compta, abonnement, apparence, avis, reseaux, plus, rappels, tarifs, sms, stats, notifs, support, monsite, paiements: encaisser, encaisser, partage, ia, options, donnees, equipe, qui, paie, attente, parrain, forfaits, collectifs, messages, affiches, lieux, ressources, profil, fiscal, agenda })[A.tab]();
+    ({ jour, liste, ajout, ouvrir, clientes, compta, abonnement, apparence, avis, reseaux, plus, rappels, tarifs, sms, stats, notifs, support, monsite, paiements: encaisser, encaisser, partage, ia, infos, options, donnees, equipe, qui, paie, attente, parrain, forfaits, collectifs, messages, affiches, lieux, ressources, profil, fiscal, agenda })[A.tab]();
   }
 
   // ---------------- feuilles (bas d'écran) ----------------
@@ -4053,6 +4053,7 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
         ['ouvrir', '🕘', 'Horaires et créneaux en ligne', 'Vos horaires, ouvrir ou fermer des créneaux'],
         ['partage', '🔗', 'Partager mon site', 'Envoyer le lien par SMS, e-mail, WhatsApp ou QR code'],
         ['ia', window.__krIA ? '✨' : '🤖', window.__krIA ? 'IA Kroma' : 'Mon IA (Claude, ChatGPT…)', window.__krIA ? 'Textes du site, posts Instagram et Facebook, visuels, réponses aux avis' : 'Relevés et emprunts lus pour vous, posts Instagram, réponses aux avis'],
+        ['infos', '📣', 'Infos et nouveautés', 'Ce qui arrive bientôt dans Kroma'],
         ['affiches', '🎨', 'Affiches et posts', 'Visuels à votre nom pour imprimer ou publier, créés avec votre IA'],
         ['messages', '💬', 'Messages', (() => { msgSeed(); const n = MSGS.filter((m) => !m.read && ((m.thread.startsWith('cl:') && m.who === 'client') || (m.thread.startsWith('team:') && m.who !== ME() && (m.thread === 'team:general' || m.thread.includes(ME()))))).length; return n ? `<b>${n} non lu${n > 1 ? 's' : ''}</b>` : teamOn() ? 'Vos client(e)s et votre équipe' : 'Vos client(e)s qui ont un rendez-vous'; })()],
         ['equipe', '👥', 'Équipe et praticiens', teamOn() ? `${TEAM.length} praticiens · un agenda chacun` : 'Plusieurs praticiens, un seul site'],
@@ -5593,6 +5594,17 @@ date;capital;intérêts;assurance;capital restant dû
       : `<div class="card iabox" style="margin-top:10px"><b>🤖 Gagner du temps avec votre IA</b><p class="muted" style="margin:4px 0 0">Branchez Claude ou ChatGPT : à chaque ${doc} importé, un bouton lui fait ventiler et classer les lignes. Vous n’avez plus qu’à pointer. <a href="#" data-goia>Brancher mon IA</a></p></div>`; }
   function iaBind(kind, C, again) { root.querySelector('[data-goia]')?.addEventListener('click', (e) => { e.preventDefault(); go('ia'); });
     if (kind === 'releve') root.querySelectorAll('[data-gopt]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); C.opf = 'todo'; A.cpt.view = 'ops'; compta(); })); }
+  // ================= INFOS ET NOUVEAUTÉS =================
+  function infos() {
+    const L = [['📱', 'L’appli Kroma sur l’App Store et Google Play', 'Une vraie appli à télécharger, pour vous et pour vos clients, avec des notifications à chaque réservation.'],
+      ['💳', 'Tap to Pay : encaisser avec votre téléphone', 'Votre client pose sa carte bancaire ou son téléphone sur le vôtre : vous encaissez sans terminal de paiement.'],
+      ['🧾', 'Factures électroniques', 'Émettre et recevoir vos factures électroniques, comme la loi va l’imposer, grâce à une plateforme agréée par l’État reliée à Kroma.'],
+      ['🗺️', 'Réserver avec Google', 'Le bouton « Réserver » directement dans Google et Google Maps, relié à votre agenda Kroma.']];
+    $('#view').innerHTML = `<span class="eyebrow">Plus</span><h1>Infos et nouveautés</h1>
+      <p class="lead">Les prochaines grandes nouveautés de Kroma.</p>
+      <div class="msg" style="margin-bottom:12px">🚀 <b>Prochaine mise à jour</b> dès que le nombre de pros inscrits sera suffisant. Merci de faire partie des premiers !</div>
+      ${L.map(([i, t, d]) => `<div class="card"><b>${i} ${t}</b><p class="muted" style="margin:4px 0 0">${d}</p></div>`).join('')}
+      <p class="muted" style="font-size:.85rem">Une idée, un besoin ? Écrivez-nous depuis Plus › Messages : chaque message est lu.</p>`; }
   // ================= IA KROMA (Gemini intégré, rien à brancher) =================
   function iaKroma() {
     const nomPro = (window.__KRU || {}).nom || SITE_EDIT.heroTitle || '';
