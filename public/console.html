@@ -600,7 +600,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.open){S.open=null
 S.locked=true;
 const gate=()=>`<div class="gate"><form id="login"><div class="logo" style="margin-bottom:10px"><svg viewBox="0 0 64 56" aria-hidden="true" style="width:28px;height:25px;display:block;flex:none"><g stroke="var(--bg)" stroke-width="1.2" stroke-linejoin="round"><path d="M2 20L14 4L17 20Z" fill="#06b6d4"/><path d="M14 4L26 4L17 20Z" fill="#3b82f6"/><path d="M17 20L26 4L32 20Z" fill="#4f46e5"/><path d="M26 4L38 4L32 20Z" fill="#7c3aed"/><path d="M32 20L38 4L47 20Z" fill="#a855f7"/><path d="M38 4L50 4L47 20Z" fill="#ec4899"/><path d="M47 20L50 4L62 20Z" fill="#f97316"/><path d="M2 20L17 20L32 54Z" fill="#0891b2"/><path d="M17 20L32 20L32 54Z" fill="#4338ca"/><path d="M32 20L47 20L32 54Z" fill="#9333ea"/><path d="M47 20L62 20L32 54Z" fill="#db2777"/></g></svg>Kroma <small>Espace éditeur</small></div><h1>Connexion</h1><p class="sub" style="margin:0 0 6px">Réservé à l'éditeur de Kroma.</p>
   <label for="l-mail">E-mail</label><input id="l-mail" type="email" autocomplete="username" required><label for="l-pw">Mot de passe</label><input id="l-pw" type="password" autocomplete="current-password" required>
-  <div class="err" id="l-err"></div><p class="lvo" hidden style="margin:6px 0 10px;font-size:13px"><a href="#" id="l-reset">Mot de passe oublié</a> · <a href="#" id="l-new">Créer le compte administrateur</a></p><button class="btn">Se connecter</button></form></div>`;
+  <label style="display:flex;align-items:center;gap:8px;margin:10px 0 2px;font-size:14px;font-weight:500;cursor:pointer"><input id="l-keep" type="checkbox" checked style="width:auto;margin:0"> Rester connecté sur cet appareil</label><div class="err" id="l-err"></div><p class="lvo" hidden style="margin:6px 0 10px;font-size:13px"><a href="#" id="l-reset">Mot de passe oublié</a> · <a href="#" id="l-new">Créer le compte administrateur</a></p><button class="btn">Se connecter</button></form></div>`;
 const _render=render;render=function(){if(S.locked){$('#nav').innerHTML='';$('#main').innerHTML=gate();return}_render()};
 document.addEventListener('submit',async e=>{if(e.target.id!=='login')return;e.preventDefault();e.stopImmediatePropagation();
   let ok=false;try{const u=await window.claude?.use?.('user');ok=!!(u&&(await u.canEdit()))}catch{}
@@ -820,7 +820,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b
   try{const c=await k.signInWithEmailAndPassword(k.auth,document.getElementById('l-mail').value.trim(),document.getElementById('l-pw').value);
    if((c.user.email||'').toLowerCase()!==k.ADMIN_EMAIL){await k.signOut(k.auth);er.textContent='Ce compte n’est pas le compte administrateur.';return}
    await c.user.reload();if(!k.auth.currentUser.emailVerified){await k.sendEmailVerification(k.auth.currentUser,{url:location.origin+'/console'}).catch(()=>{});er.textContent='Adresse pas encore vérifiée : ouvre l’e-mail de vérification envoyé à '+c.user.email+', clique sur le lien, puis reconnecte-toi.';return}
-   await k.auth.currentUser.getIdToken(true);er.textContent='';S.locked=false;await loadSubs();render();loadUsers().then(render);liveMsgs(k);loadMails(k);liveSupport(k);loadAnn(k).then(()=>{if(S.view==='annonces')render()})}
+   try{if(document.getElementById('l-keep')?.checked){localStorage.setItem('krKeep','1');localStorage.setItem('krSeen',String(Date.now()))}else localStorage.removeItem('krKeep')}catch{}er.textContent='';await unlockLive(k)}
   catch(x){er.textContent=x&&x.code==='auth/invalid-credential'?'E-mail ou mot de passe incorrect.':k.errFr(x)}},true);
  // lien « mot de passe oublié » et création du compte admin sous le formulaire
  const st=document.createElement('style');st.textContent='.lvo[hidden]{display:block!important}';document.head.appendChild(st);
@@ -906,7 +906,23 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b
  const _bv=bandeauV;bandeauV=function(){return _bv().replace('Envoie à ton testeur le lien de la page de vente, bouton « Créer mon compte », avec son code.','Envoie à ton testeur son lien : '+location.origin+'/inscription?code=LE-CODE (le code est déjà rempli).').replace('c’est visible tout de suite sur la page de vente et l’inscription.','c’est en ligne tout de suite sur monkroma.')};
  const _sv=suivi;suivi=function(){return _sv().replace(/(Infinity|NaN|-Infinity)/g,'—').replace('Visites de la page de vente','Visites de la page de vente (pas encore mesurées)')};
  // mot de passe demandé à chaque ouverture : on ferme la session administrateur gardée par le navigateur
- ready.then(k=>{let first=true;const un=k.onAuthStateChanged(k.auth,u=>{if(!first)return;first=false;if(u&&(u.email||'').toLowerCase()===k.ADMIN_EMAIL&&S.locked)k.signOut(k.auth).catch(()=>{});try{un&&un()}catch{}})});
+ // Ouverture de la console après connexion (ou session gardée sur cet appareil)
+ async function unlockLive(k){await k.auth.currentUser.getIdToken(true);S.locked=false;await loadSubs();render();loadUsers().then(render);liveMsgs(k);loadMails(k);liveSupport(k);loadAnn(k).then(()=>{if(S.view==='annonces')render()})}
+ // Bouton « Se déconnecter » en haut à droite
+ const outB=document.createElement('button');outB.type='button';outB.textContent='Se déconnecter';outB.hidden=true;
+ outB.style.cssText='margin-left:auto;flex:none;background:none;border:1px solid currentColor;border-radius:10px;padding:7px 12px;font:inherit;font-size:13px;font-weight:600;color:inherit;opacity:.8;cursor:pointer';
+ outB.onclick=async()=>{try{localStorage.removeItem('krKeep')}catch{}const k=await ready;await k.signOut(k.auth).catch(()=>{});location.reload()};
+ document.querySelector('header .in')?.appendChild(outB);
+ const _r2=render;render=function(){outB.hidden=!!S.locked;return _r2.apply(this,arguments)};
+ // « Rester connecté » : la session reste ouverte au rechargement, mais se ferme après 8 h sans aucune action
+ const IDLE=8*3600e3,kept=()=>{try{return localStorage.getItem('krKeep')==='1'&&Date.now()-(+localStorage.getItem('krSeen')||0)<IDLE}catch{return false}};
+ let lastSeen=0;const seen=()=>{const t=Date.now();if(t-lastSeen<30000)return;lastSeen=t;try{localStorage.setItem('krSeen',String(t))}catch{}};
+ ['click','keydown','scroll','touchstart'].forEach(ev=>addEventListener(ev,()=>{if(!S.locked)seen()},{passive:true}));
+ setInterval(()=>{if(!S.locked&&localStorage.getItem('krKeep')==='1'&&!kept()&&K){K.signOut(K.auth).finally(()=>location.reload())}},60000);
+ ready.then(k=>{let first=true;const un=k.onAuthStateChanged(k.auth,async u=>{if(!first)return;first=false;try{un&&un()}catch{}
+   if(!(u&&(u.email||'').toLowerCase()===k.ADMIN_EMAIL&&S.locked))return;
+   if(kept()){try{await u.reload();if(k.auth.currentUser&&k.auth.currentUser.emailVerified){seen();await unlockLive(k);return}}catch(e){}}
+   k.signOut(k.auth).catch(()=>{})})});
  // plus aucune donnée d'exemple : seulement le vrai
  S.subs.length=0;S.msgs.length=0;S.threads.length=0;S.codes.length=0;S.annonces.length=0;if(S.rgpd)S.rgpd.demandes.length=0;S.backups=[];S.restores=[];S.live=[];
  S.health.checks=[['Site et réservations','ok','En ligne sur '+location.host],['E-mails (Brevo)','ok','Branché : confirmations et annulations envoyées automatiquement'],['Paiements Stripe','warn','Pas encore branché : règlement sur place'],['SMS automatiques','warn','Pas encore branchés']];S.health.incidents=[];S.funnel={visites:0,essais:0,payants:0,resilies:0,mois:[[new Date().toISOString().slice(0,7),0,0,0]],raisons:[]};
