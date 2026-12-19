@@ -129,6 +129,7 @@ const KT_SANTE = ${T.sante ? 'true' : 'false'};
 (() => {
   const e = (x) => String(x ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const ktTxt = (p) => { const k = (SITE_EDIT.kedit || {})[p.key]; return k && typeof k.txt === 'string' ? k.txt : p.txt; };
+  const ktPh = (p) => { const k = (SITE_EDIT.kedit || {})[p.key]; return k && k.img ? [k.img].concat((p.photos || []).slice(1)) : (p.photos || []); };
   const paras = (t) => String(t || '').split(/\\n\\s*\\n|\\n/).map((x) => x.trim()).filter(Boolean).map((x) => '<p>' + e(x) + '</p>').join('');
   delete SITE_VIEWS.ongles; delete SITE_VIEWS.pressotherapie;
   SITE_VIEWS.accueil = () => \`<section class="view">\${profilCard()}
@@ -137,13 +138,13 @@ const KT_SANTE = ${T.sante ? 'true' : 'false'};
     <div class="btns"><a class="btn" href="#reserver">Prendre rendez-vous</a><a class="btn ghost" href="#honoraires">Voir les tarifs</a></div></div>
     \${SITE_EDIT.heroImg ? '<figure><img src="' + SITE_EDIT.heroImg + '" alt="Photo de ' + e(SITE_EDIT.heroTitle) + '"></figure>' : ''}</div>
   \${SITE_EDIT.aboutText ? '<div class="block"><div class="two">' + (SITE_EDIT.aboutImg ? '<img src="' + SITE_EDIT.aboutImg + '" alt="Photo à propos">' : '') + '<div style="display:grid;gap:14px"><span class="eyebrow">À propos</span><h2>' + e(SITE_EDIT.aboutTitle) + '</h2><p class="lead">' + e(SITE_EDIT.aboutText) + '</p></div></div></div>' : ''}
-  <div class="block"><span class="eyebrow">Mes prestations</span><h2>Ce que je vous propose</h2><div class="cards">\${KT_PAGES.map((p) => '<a class="card" href="#' + p.key + '" style="text-decoration:none;color:inherit">' + (p.photos[0] ? '<img src="' + p.photos[0] + '" alt="' + e(p.t) + '">' : '') + '<div class="in"><h3>' + e(p.t) + '</h3><p>' + e(String(ktTxt(p) || '').slice(0, 140)) + (String(ktTxt(p) || '').length > 140 ? '…' : '') + '</p><span class="btn small ghost" style="justify-self:start">Découvrir</span></div></a>').join('')}</div></div>
+  <div class="block"><span class="eyebrow">Mes prestations</span><h2>Ce que je vous propose</h2><div class="cards">\${KT_PAGES.map((p) => '<a class="card" href="#' + p.key + '" style="text-decoration:none;color:inherit">' + (ktPh(p)[0] ? '<img src="' + ktPh(p)[0] + '" alt="' + e(p.t) + '">' : '') + '<div class="in"><h3>' + e(p.t) + '</h3><p>' + e(String(ktTxt(p) || '').slice(0, 140)) + (String(ktTxt(p) || '').length > 140 ? '…' : '') + '</p><span class="btn small ghost" style="justify-self:start">Découvrir</span></div></a>').join('')}</div></div>
   \${(SITE_EDIT.gallery || []).length ? '<div class="block"><span class="eyebrow">Réalisations</span><div class="gallery">' + SITE_EDIT.gallery.map((u, i) => '<img src="' + u + '" alt="Réalisation ' + (i + 1) + '">').join('') + '</div></div>' : ''}
   <div class="block engage"><span class="eyebrow">Mon engagement</span><p class="lead" style="color:var(--ink)">\${e(SITE_EDIT.engage)}</p></div>
 </section>\`;
   KT_PAGES.forEach((p) => { SITE_VIEWS[p.key] = () => \`<section class="view"><div class="hero"><div class="txt"><span class="eyebrow">\${e(SITE_EDIT.heroTitle)}</span><h1>\${e(p.t)}</h1><span class="bar" aria-hidden="true"></span>\${paras(ktTxt(p)) || '<p class="lead">Présentation à compléter dans Plus › Mon site.</p>'}
-    <div class="btns"><a class="btn" href="#reserver">Prendre rendez-vous</a><a class="btn ghost" href="#honoraires">Voir les tarifs</a></div></div>\${p.photos[0] ? '<figure><img src="' + p.photos[0] + '" alt="' + e(p.t) + '"></figure>' : ''}</div>
-    \${p.photos.length > 1 ? '<div class="block"><div class="gallery">' + p.photos.slice(1).map((u, i) => '<img src="' + u + '" alt="' + e(p.t) + ' ' + (i + 2) + '">').join('') + '</div></div>' : ''}</section>\`; });
+    <div class="btns"><a class="btn" href="#reserver">Prendre rendez-vous</a><a class="btn ghost" href="#honoraires">Voir les tarifs</a></div></div>\${ktPh(p)[0] ? '<figure><img src="' + ktPh(p)[0] + '" alt="' + e(p.t) + '"></figure>' : ''}</div>
+    \${ktPh(p).length > 1 ? '<div class="block"><div class="gallery">' + ktPh(p).slice(1).map((u, i) => '<img src="' + u + '" alt="' + e(p.t) + ' ' + (i + 2) + '">').join('') + '</div></div>' : ''}</section>\`; });
   // pages ajoutées par le pro dans Plus › Mon site (spécialité, cabinet, offre…)
   window.ktSync = () => { const xp = (SITE_EDIT.xpages || []).filter((x) => x && String(x.t || '').trim());
     Object.keys(SITE_VIEWS).filter((k) => /^x\d+$/.test(k)).forEach((k) => delete SITE_VIEWS[k]);

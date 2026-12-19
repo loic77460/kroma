@@ -259,3 +259,8 @@ if ((KRM === 'site' || KRM === 'pro') && KK) {
       REVIEWS.push({ id: 'fb_' + d.id, pro: 'bella', stars: Math.max(1, Math.min(5, +r.stars || 5)), text: String(r.text || ''), name: String(r.name || 'Client(e)'), svc: String(r.svc || ''), date: String(r.date || ''), reply: r.reply || '', hidden: !!r.hidden, fb: d.id }); });
   } catch (e) { /* pas d'avis lisibles : rien à afficher */ } }, 0);
 }
+// Bandeau Kroma : le logo et le nom ramènent à la page de vente
+setTimeout(() => { document.querySelectorAll('.kband').forEach((k) => { [k.querySelector('svg'), k.querySelector('b')].forEach((el) => { if (!el) return;
+  el.style.cursor = 'pointer'; el.setAttribute('role', 'link'); el.setAttribute('title', 'Kroma : la page de vente'); el.tabIndex = 0;
+  const go = (e) => { e.preventDefault(); e.stopPropagation(); if (KRM === 'pro') window.open('/', '_blank', 'noopener'); else location.href = '/'; };
+  el.addEventListener('click', go); el.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(e); }); }); }); }, 0);
