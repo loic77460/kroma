@@ -36,7 +36,7 @@ p.h{color:#5b6478;font-size:14px}
 import '/kb.js';
 const K = window.__K, $ = (s) => document.querySelector(s);
 const path = decodeURIComponent(location.pathname.replace(/^\/+|\/+$/g, '').split('/')[0] || '');
-const tpl = fetch('/tpl-app.html').then((r) => r.text()), layer = fetch('/kr-layer.js').then((r) => r.text());
+const tpl = fetch('/tpl-app.html', { cache: 'no-store' }).then((r) => r.text()), layer = fetch('/kr-layer.js', { cache: 'no-store' }).then((r) => r.text());
 let opened = false;
 // Images rangées à part : on remet leur contenu à la place des références
 async function unpack(str) { const refs = [...new Set(str.match(/kmedia:(?:media|pmedia)\/[A-Za-z0-9]+/g) || [])], M = window.__KM || (window.__KM = new Map()), got = {};
