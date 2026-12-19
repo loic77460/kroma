@@ -84,12 +84,12 @@ if (KRM === 'site' && KK) {
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) return err('Indiquez votre adresse e-mail.');
       try { const c = await KK.signInWithEmailAndPassword(KK.auth, v, q1('#mo-w').value); onDone(await prof(c.user)); } catch (x) { err(KK.errFr(x)); } });
     q1('#mo-fg')?.addEventListener('click', async () => { const v = q1('#mo-i').value.trim(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) return err('Indiquez d’abord votre e-mail.');
-      try { await KK.sendPasswordResetEmail(KK.auth, v); err('E-mail envoyé : suivez le lien pour choisir un nouveau mot de passe (pensez aux indésirables).', true); } catch (x) { err(KK.errFr(x)); } });
+      try { await KK.sendPasswordResetEmail(KK.auth, v, {url: location.origin + location.pathname}); err('E-mail envoyé : suivez le lien pour choisir un nouveau mot de passe (pensez aux indésirables).', true); } catch (x) { err(KK.errFr(x)); } });
     q1('#mo-up')?.addEventListener('submit', async (e) => { e.preventDefault(); const f = q1('#mu-f').value.trim(), l = q1('#mu-l').value.trim(), bd = q1('#mu-b')?.value || '', v = q1('#mu-i').value.trim(), w = q1('#mu-w').value;
       if (!f || !l) return err('Prénom et nom, s’il vous plaît.'); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) return err('Indiquez une adresse e-mail valide.');
       if (w.length < 8) return err('Le mot de passe doit faire au moins 8 caractères.'); if (q1('#mu-w2') && w !== q1('#mu-w2').value) return err('Les deux mots de passe ne sont pas identiques.'); if (q1('#mu-c') && !q1('#mu-c').checked) return err('Cochez la case pour créer votre compte.');
       try { const c = await KK.createUserWithEmailAndPassword(KK.auth, v, w); const a = { first: f, last: l, birth: bd, email: v, phone: '', optIn: false, at: Date.now() };
-        await KK.setDoc(KK.doc(KK.db, 'clients', c.user.uid), a); KK.sendEmailVerification(c.user).catch(() => {}); onDone({ id: c.user.uid, ...a, verified: true }); } catch (x) { err(KK.errFr(x)); } }); };
+        await KK.setDoc(KK.doc(KK.db, 'clients', c.user.uid), a); KK.sendEmailVerification(c.user, {url: location.origin + location.pathname}).catch(() => {}); onDone({ id: c.user.uid, ...a, verified: true }); } catch (x) { err(KK.errFr(x)); } }); };
   moiList = function () { moiPage(); };
 }
 // « Mes RDV » côté client : ses rendez-vous chez tous les pros Kroma

@@ -593,7 +593,7 @@ async function realSignup(){const K=window.__K,m=$('#err'),v=id=>($(id)?.value||
     try{await wb.commit()}catch(x){if(x.code==='permission-denied')throw{m:'Ce code d’invitation n’est pas valable.'};throw x}
     await K.setDoc(K.doc(K.db,'pros',u.uid),{email:mail,fn:cfg.fn,ln:cfg.ln,slug,siret:v('#a-siret').replace(/\D/g,''),statut:S.statut,job:S.job,code:code||'',beta:true,free:true,createdAt:Date.now()});
     if((S.imported||[]).length)await K.setDoc(K.doc(K.db,'state',u.uid),{json:JSON.stringify({imported:S.imported}),at:Date.now()});
-    K.sendEmailVerification(u).catch(()=>{});m.textContent='C’est prêt ! Ouverture de votre espace pro…';location.href='/pro';
+    K.sendEmailVerification(u,{url:location.origin+'/pro'}).catch(()=>{});m.textContent='C’est prêt ! Ouverture de votre espace pro…';location.href='/pro';
   }catch(e){console.error(e);m.style.color='';m.textContent=e&&e.m?e.m:K.errFr(e);go.disabled=false}}
 /* construit et ouvre l'application complète du pro (modèle app.html + vos réponses) */
 async function openApp(start){const m=$('#finMsg');m.textContent='Préparation de votre espace…';

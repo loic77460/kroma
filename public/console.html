@@ -819,16 +819,16 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b
   const er=document.getElementById('l-err');er.textContent='Connexion…';const k=await ready;
   try{const c=await k.signInWithEmailAndPassword(k.auth,document.getElementById('l-mail').value.trim(),document.getElementById('l-pw').value);
    if((c.user.email||'').toLowerCase()!==k.ADMIN_EMAIL){await k.signOut(k.auth);er.textContent='Ce compte n’est pas le compte administrateur.';return}
-   await c.user.reload();if(!k.auth.currentUser.emailVerified){await k.sendEmailVerification(k.auth.currentUser).catch(()=>{});er.textContent='Adresse pas encore vérifiée : ouvre l’e-mail de vérification envoyé à '+c.user.email+', clique sur le lien, puis reconnecte-toi.';return}
+   await c.user.reload();if(!k.auth.currentUser.emailVerified){await k.sendEmailVerification(k.auth.currentUser,{url:location.origin+'/console'}).catch(()=>{});er.textContent='Adresse pas encore vérifiée : ouvre l’e-mail de vérification envoyé à '+c.user.email+', clique sur le lien, puis reconnecte-toi.';return}
    await k.auth.currentUser.getIdToken(true);er.textContent='';S.locked=false;await loadSubs();render();loadUsers().then(render);liveMsgs(k);loadMails(k);liveSupport(k);loadAnn(k).then(()=>{if(S.view==='annonces')render()})}
   catch(x){er.textContent=x&&x.code==='auth/invalid-credential'?'E-mail ou mot de passe incorrect.':k.errFr(x)}},true);
  // lien « mot de passe oublié » et création du compte admin sous le formulaire
  const st=document.createElement('style');st.textContent='.lvo[hidden]{display:block!important}';document.head.appendChild(st);
  document.addEventListener('click',async e=>{const id=e.target.id;if(id!=='l-reset'&&id!=='l-new')return;e.preventDefault();const k=await ready,m=document.getElementById('l-mail').value.trim().toLowerCase(),er=document.getElementById('l-err');
   if(m!==k.ADMIN_EMAIL){er.textContent='Indique d’abord l’adresse administrateur : '+k.ADMIN_EMAIL;return}
-  try{if(id==='l-reset'){await k.sendPasswordResetEmail(k.auth,m);er.textContent='E-mail envoyé pour choisir un nouveau mot de passe.'}
+  try{if(id==='l-reset'){await k.sendPasswordResetEmail(k.auth,m,{url:location.origin+'/console'});er.textContent='E-mail envoyé pour choisir un nouveau mot de passe.'}
    else{const pw=document.getElementById('l-pw').value;if(pw.length<8){er.textContent='Choisis un mot de passe d’au moins 8 caractères, puis touche à nouveau « Créer le compte administrateur ».';return}
-    const c=await k.createUserWithEmailAndPassword(k.auth,m,pw);await k.sendEmailVerification(c.user);await k.signOut(k.auth);er.textContent='Compte créé. Clique sur le lien de l’e-mail de vérification, puis connecte-toi.'}}
+    const c=await k.createUserWithEmailAndPassword(k.auth,m,pw);await k.sendEmailVerification(c.user,{url:location.origin+'/console'});await k.signOut(k.auth);er.textContent='Compte créé. Clique sur le lien de l’e-mail de vérification, puis connecte-toi.'}}
   catch(x){er.textContent=k.errFr(x)}});
  // 2. Abonnés : les vrais comptes pro
  async function loadSubs(){const k=await ready;try{
@@ -851,7 +851,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b
   try{
    if(a==='pause'||a==='cancel'){await k.updateDoc(site,{blocked:true});s.status='pause';log(s,'Compte bloqué : son site ne prend plus de réservation');toast('Compte bloqué')}
    else if(a==='resume'){await k.updateDoc(site,{blocked:false});s.status='actif';log(s,'Compte débloqué');toast('Compte débloqué')}
-   else if(a==='pwd'){if(!s.mail)return toast('Pas d’e-mail pour ce compte');await k.sendPasswordResetEmail(k.auth,s.mail);log(s,'Lien de nouveau mot de passe envoyé à '+s.mail);toast('Lien envoyé à '+s.mail)}
+   else if(a==='pwd'){if(!s.mail)return toast('Pas d’e-mail pour ce compte');await k.sendPasswordResetEmail(k.auth,s.mail,{url:location.origin+'/pro'});log(s,'Lien de nouveau mot de passe envoyé à '+s.mail);toast('Lien envoyé à '+s.mail)}
    else if(a==='coords'){const g=id=>document.getElementById(id).value.trim(),cur=(await k.getDoc(site)).data()||{},c={...(cur.cfg||{})};
      c.nom=g('e-n');c.fn=g('e-who').split(' ')[0];c.tel=g('e-tel');c.adr=g('e-adr');c.ville=g('e-ville');await k.updateDoc(site,{cfg:c});
      Object.assign(s,{n:c.nom,who:g('e-who'),tel:c.tel,adr:c.adr,ville:c.ville});log(s,'Coordonnées modifiées par vous');toast('Coordonnées enregistrées sur son site')}

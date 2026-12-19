@@ -68,7 +68,7 @@ function login() {
   const m = (t, ok) => { $('#lm').textContent = t; $('#lm').className = 'msg' + (ok ? ' ok' : ''); };
   $('#lfg').onclick = (e) => { e.preventDefault(); mode = mode === 'in' ? 'fg' : 'in'; $('#lt').textContent = mode === 'in' ? 'Me connecter' : 'Mot de passe oublié'; $('#lpw').hidden = mode !== 'in'; $('#lb').textContent = mode === 'in' ? 'Me connecter' : 'Recevoir le lien'; $('#lfg').textContent = mode === 'in' ? 'Mot de passe oublié ?' : '‹ Retour'; m(''); };
   $('#lf').onsubmit = async (e) => { e.preventDefault(); $('#lb').disabled = true;
-    try { if (mode === 'in') await K.signInWithEmailAndPassword(K.auth, $('#le').value.trim(), $('#lp').value); else { await K.sendPasswordResetEmail(K.auth, $('#le').value.trim()); m('E-mail envoyé : suivez le lien pour choisir un nouveau mot de passe.', true); } }
+    try { if (mode === 'in') await K.signInWithEmailAndPassword(K.auth, $('#le').value.trim(), $('#lp').value); else { await K.sendPasswordResetEmail(K.auth, $('#le').value.trim(), {url: location.origin + location.pathname}); m('E-mail envoyé : suivez le lien pour choisir un nouveau mot de passe.', true); } }
     catch (x) { m(K.errFr(x)); } $('#lb').disabled = false; };
 }
 async function proFlow() {

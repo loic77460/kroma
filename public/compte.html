@@ -91,9 +91,9 @@ function start(){
   document.addEventListener('click',async e=>{if(e.target.id==='out'){e.preventDefault();await K.signOut(K.auth)}});
   document.querySelectorAll('.switch [data-m]').forEach(b=>b.onclick=()=>{document.querySelectorAll('.switch [data-m]').forEach(x=>x.setAttribute('aria-pressed',x===b));$('fIn').hidden=b.dataset.m!=='in';$('fUp').hidden=b.dataset.m!=='up';say('')});
   $('fIn').onsubmit=async e=>{e.preventDefault();say('Connexion…',true);try{await K.signInWithEmailAndPassword(K.auth,$('i-m').value.trim(),$('i-w').value);say('',true)}catch(x){say(x&&x.code==='auth/invalid-credential'?'E-mail ou mot de passe incorrect.':K.errFr(x))}};
-  $('fg').onclick=async()=>{const m=$('i-m').value.trim();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m))return say('Indiquez d’abord votre e-mail.');try{await K.sendPasswordResetEmail(K.auth,m);say('E-mail envoyé : suivez le lien pour choisir un nouveau mot de passe (pensez aux indésirables).',true)}catch(x){say(K.errFr(x))}};
+  $('fg').onclick=async()=>{const m=$('i-m').value.trim();if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m))return say('Indiquez d’abord votre e-mail.');try{await K.sendPasswordResetEmail(K.auth,m,{url:location.origin+'/compte'});say('E-mail envoyé : suivez le lien pour choisir un nouveau mot de passe (pensez aux indésirables).',true)}catch(x){say(K.errFr(x))}};
   $('fUp').onsubmit=async e=>{e.preventDefault();const f=$('u-f').value.trim(),l=$('u-l').value.trim(),m=$('u-m').value.trim(),w=$('u-w').value;if(w.length<8)return say('Le mot de passe doit faire au moins 8 caractères.');
-    try{const c=await K.createUserWithEmailAndPassword(K.auth,m,w);await K.setDoc(K.doc(K.db,'clients',c.user.uid),{first:f,last:l,email:m,phone:'',optIn:false,at:Date.now()});K.sendEmailVerification(c.user).catch(()=>{});ME={first:f,last:l,email:m};$('hello').textContent='Bonjour '+f+' !'}catch(x){say(K.errFr(x))}};
+    try{const c=await K.createUserWithEmailAndPassword(K.auth,m,w);await K.setDoc(K.doc(K.db,'clients',c.user.uid),{first:f,last:l,email:m,phone:'',optIn:false,at:Date.now()});K.sendEmailVerification(c.user,{url:location.origin+'/compte'}).catch(()=>{});ME={first:f,last:l,email:m};$('hello').textContent='Bonjour '+f+' !'}catch(x){say(K.errFr(x))}};
   document.querySelectorAll('.tabs [data-t]').forEach(b=>b.onclick=()=>tab(b.dataset.t));
 }
 function tab(t){TAB=t;history.replaceState(null,'','#'+t);document.querySelectorAll('.tabs [data-t]').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));
@@ -151,6 +151,6 @@ function paneMe(){P(`<h2>Mon profil</h2><form id="fMe" class="card"><div class="
   const f={'m-f':'first','m-l':'last','m-p':'phone','m-a':'address','m-z':'zip','m-c':'city'};Object.entries(f).forEach(([id,k])=>$(id).value=ME[k]||'');$('m-o').checked=!!ME.optIn;
   $('fMe').onsubmit=async e=>{e.preventDefault();const v={};Object.entries(f).forEach(([id,k])=>v[k]=$(id).value.trim());v.optIn=$('m-o').checked;v.email=U.email;
     try{await K.setDoc(K.doc(K.db,'clients',U.uid),v,{merge:true});Object.assign(ME,v);$('hello').textContent='Bonjour'+(ME.first?' '+ME.first:'')+' !';$('mMsg').className='msg ok';$('mMsg').textContent='Profil enregistré.'}catch(x){$('mMsg').className='msg bad';$('mMsg').textContent=K.errFr(x)}};
-  $('pw').onclick=async()=>{try{await K.sendPasswordResetEmail(K.auth,U.email);$('pw').textContent='Lien envoyé ✓'}catch(x){$('pw').textContent=K.errFr(x)}}}
+  $('pw').onclick=async()=>{try{await K.sendPasswordResetEmail(K.auth,U.email,{url:location.origin+'/compte'});$('pw').textContent='Lien envoyé ✓'}catch(x){$('pw').textContent=K.errFr(x)}}}
 </script>
 </body></html>
