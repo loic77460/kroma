@@ -46,3 +46,8 @@
       allow delete: if isAdmin() || (signed() && me() == uid);
     }
     // + pros create : ajouter isAdmin() ; state write : ajouter isAdmin() (migration d'Isabelle)
+
+    // Reprise d'un compte par l'admin (Isabelle) :
+    //  sites create : (isAdmin() && request.resource.data.free == true) || (conditions actuelles avec owner == me())
+    //  pros create  : isAdmin() || (signed() && me() == uid && request.resource.data.free == true)
+    //  state write  : isAdmin() || (signed() && me() == uid && exists(pros/uid))

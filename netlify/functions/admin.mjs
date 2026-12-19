@@ -42,6 +42,12 @@ export default async (req) => {
         next = j.nextPageToken; if (!next) break; }
       return json(200, { users });
     }
+    if (body.action === 'createUser') {
+      const email = String(body.email || '').trim().toLowerCase(); if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return json(400, { error: 'E-mail invalide' });
+      const ex = await idt('/accounts:lookup', { email: [email] }).catch(() => ({}));
+      if (ex.users && ex.users[0]) return json(200, { uid: ex.users[0].localId, existed: true });
+      const j = await idt('/accounts', { email, emailVerified: false }); return json(200, { uid: j.localId, existed: false });
+    }
     if (body.action === 'deleteUser') {
       const uid = String(body.uid || ''); if (!/^[A-Za-z0-9]{10,128}$/.test(uid)) return json(400, { error: 'Identifiant invalide' });
       if (uid === claims.sub) return json(400, { error: 'Impossible de supprimer ton propre compte administrateur' });

@@ -51,6 +51,7 @@ input{font:inherit;width:100%;padding:11px 12px;border:1px solid var(--line);bor
     </div>
   </section>
 
+  <div id="annC" hidden style="background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin:10px 0;font-size:15px" role="status"></div>
   <section id="vMain" hidden>
     <h1 id="hello">Bonjour</h1><p class="mut">Vos rendez-vous chez tous vos pros Kroma.</p>
     <nav class="tabs" role="tablist" aria-label="Mon espace client">
@@ -79,6 +80,8 @@ let K,U=null,ME={},RDV=null,SITES=null,TAB=(location.hash||'').slice(1)||'rdv';
 const show=v=>['vLoad','vAuth','vMain'].forEach(x=>$(x).hidden=x!==v);
 const say=(t,ok)=>{const m=$('aMsg');m.textContent=t;m.className='msg'+(ok?' ok':' bad')};
 (function w(){if(!window.__K)return setTimeout(w,40);K=window.__K;start()})();
+(async function ann(){try{const r=await fetch('https://firestore.googleapis.com/v1/projects/kroma-beta/databases/(default)/documents/config/annonces?key=AIzaSyAKwlvXrTbHCbSx6_r_XIacGAgN2T0BKVI',{cache:'no-store'});if(!r.ok)return;const j=await r.json();const L=JSON.parse(j.fields?.list?.stringValue||'[]'),t=today();
+  const a=L.filter(x=>(!x.fin||x.fin>=t)&&(x.ou==='client'||x.ou==='tous'));if(!a.length)return;const el=$('annC');el.innerHTML=a.map(x=>`<div><b>${esc(x.t)}</b> · ${esc(x.m)}</div>`).join('');el.hidden=false}catch{}})();
 
 function start(){
   K.onAuthStateChanged(K.auth,async u=>{U=u&&!u.isAnonymous?u:null;$('who').innerHTML=U?esc(U.email)+' · <a href="#" id="out">Déconnexion</a>':'';

@@ -172,7 +172,7 @@ if (KRM === 'pro' && KK) {
   window.__KRsupSend = async (S) => { try { await KK.setDoc(sref, supDoc(S, { unreadAdmin: true, seenPro: S.seen }), { merge: true }); } catch (e) { console.error('Kroma : message non envoyé', e); try { toast('Message non envoyé : vérifiez votre connexion', 'err'); } catch (x) { /* */ } } };
   window.__KRsupOpen = (S) => { if (supSeen !== S.seen && S.msgs.length > 1) { supSeen = S.seen; KK.setDoc(sref, { owner: KRU.uid, seenPro: S.seen }, { merge: true }).catch(() => {}); } };
   // Annonces publiées depuis la console
-  const showAnn = (list) => { const t = parisNow().date, act = (list || []).filter((a) => !a.fin || a.fin >= t), id = 'krAnn'; let el = document.getElementById(id);
+  const showAnn = (list) => { const t = parisNow().date, act = (list || []).filter((a) => (!a.fin || a.fin >= t) && (!a.ou || a.ou === 'pro' || a.ou === 'tous')), id = 'krAnn'; let el = document.getElementById(id);
     if (!act.length) { if (el) el.remove(); return; } const host = document.querySelector('#admin'); if (!host) return;
     if (!el) { el = document.createElement('div'); el.id = id; el.style.cssText = 'padding:8px 14px;font-size:.88rem;display:grid;gap:4px;background:color-mix(in srgb,var(--plum) 10%,var(--surface));border-bottom:1px solid var(--line)'; const kb = host.querySelector('.kband'); kb ? kb.after(el) : host.prepend(el); }
     const C = { info: '#2b7bbf', nouveaute: '#7c3aed', maintenance: '#b7791f', panne: '#b42318' };
@@ -215,4 +215,14 @@ if (KRM === 'pro' && KK) {
 // Pendant une reprise (ex. Isabelle avant la bascule) : la réservation renvoie vers son site actuel
 if (KRM === 'site' && window.__KRREDIR && /^https:\/\//.test(window.__KRREDIR)) {
   document.addEventListener('click', (e) => { const a = e.target.closest('a[href="#reserver"],a[href="#rdv"],[data-page="rdv"],[data-page="moi"]'); if (!a) return; e.preventDefault(); e.stopPropagation(); location.href = window.__KRREDIR; }, true);
+}
+
+// Annonces de Kroma destinées aux clientes : bandeau en haut du site du pro
+if (KRM === 'site' && KK) {
+  KK.getDoc(KK.doc(KK.db, 'config', 'annonces')).then((d) => { let L = []; try { L = d.exists() ? JSON.parse(d.data().list || '[]') : []; } catch (e) { L = []; }
+    const t = parisNow().date, act = L.filter((a) => (!a.fin || a.fin >= t) && (a.ou === 'client' || a.ou === 'tous')); if (!act.length) return;
+    const el = document.createElement('div'); el.id = 'krAnnC'; el.setAttribute('role', 'status');
+    el.style.cssText = 'padding:8px 14px;font-size:.88rem;text-align:center;background:color-mix(in srgb,var(--plum) 12%,var(--surface));color:var(--ink);border-bottom:1px solid var(--line)';
+    el.innerHTML = act.map((a) => `<div><b>${esc(a.t || '')}</b> · ${esc(a.m || '')}</div>`).join('');
+    const host = document.querySelector('#site') || document.querySelector('#phone') || document.body; host.prepend(el); }).catch(() => {});
 }
