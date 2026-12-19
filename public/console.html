@@ -437,7 +437,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-x]')
   if(a==='saveconn'){return toast('Connexions enregistrées')}
   if(a==='saveme'){const si=$('#me-si').value.replace(/\s/g,'');if(si&&!/^\d{14}$/.test(si))return toast('Le SIRET compte 14 chiffres');const m=$('#me-m').value.trim();if(m&&!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m))return toast('E-mail invalide');
     Object.assign(S.me,{nom:$('#me-n').value.trim()||S.me.nom,statut:$('#me-s').value,adr:$('#me-a').value.trim(),siret:si,mail:m,tva:$('#me-t').value,tvaNum:$('#me-tn').value.trim()});return toast('Vos informations sont enregistrées')}
-  if(a==='pwdme'){return toast('Lien envoyé à '+(S.me.mail||'votre e-mail'))}});
+  if(a==='pwdme'){const KC=window.__KC;if(KC&&KC.auth&&KC.auth.currentUser){KC.sendPasswordResetEmail(KC.auth,KC.auth.currentUser.email,{url:location.origin+'/console'}).then(()=>toast('Lien envoyé à '+KC.auth.currentUser.email+' (pensez aux indésirables)')).catch(()=>toast('Envoi impossible, réessayez'));return}return toast('Lien envoyé à '+(S.me.mail||'votre e-mail'))}});
 
 // ================= ÉTAT DU SERVICE, SAUVEGARDES, ANNONCES, SUIVI, RGPD =================
 S.health={checks:[['Site et réservations','ok','Réponse en 320 ms · 99,98 % sur 30 jours'],['Paiements Stripe','ok','Dernier événement reçu il y a 4 min'],['SMS Brevo','warn','98,9 % délivrés aujourd’hui · 3 échecs (numéros invalides)'],['E-mails','ok','Tous envoyés'],['Connecteur Claude','ok','Dernière réponse aux messages à 19 h 00'],['Sauvegarde de la nuit','ok','Faite à 3 h 02 · 412 Mo']],
@@ -812,7 +812,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b
  const LEGACY=['KROMA-3NGPVU','KROMA-LMRJY9','KROMA-VW2SNV','KROMA-QA7T2X'];
  const sc=document.createElement('script');sc.type='module';sc.src='/kb.js';document.head.appendChild(sc);
  const ready=new Promise(r=>{(function w(){window.__K?r(window.__K):setTimeout(w,50)})()});
- let K=null;ready.then(k=>K=k);
+ let K=null;ready.then(k=>{K=k;window.__KC=k});
  const dk=t=>{const d=new Date(t||Date.now());return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
  // 1. Connexion : compte administrateur Firebase
  window.addEventListener('submit',async e=>{if(e.target.id!=='login')return;e.preventDefault();e.stopImmediatePropagation();

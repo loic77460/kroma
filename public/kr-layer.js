@@ -264,3 +264,12 @@ setTimeout(() => { document.querySelectorAll('.kband').forEach((k) => { [k.query
   el.style.cursor = 'pointer'; el.setAttribute('role', 'link'); el.setAttribute('title', 'Kroma : la page de vente'); el.tabIndex = 0;
   const go = (e) => { e.preventDefault(); e.stopPropagation(); if (KRM === 'pro') window.open('/', '_blank', 'noopener'); else location.href = '/'; };
   el.addEventListener('click', go); el.addEventListener('keydown', (e) => { if (e.key === 'Enter') go(e); }); }); }); }, 0);
+// Espace pro : mon compte (mot de passe, déconnexion) — aussi dans Plus, car le bandeau est caché dans l'appli installée
+if (KRM === 'pro' && KK) {
+  window.__krAccount = {
+    email: () => (KK.auth.currentUser && KK.auth.currentUser.email) || KRU.email || '',
+    url: location.origin + '/' + (KRU.slug || ''),
+    pw: () => KK.sendPasswordResetEmail(KK.auth, (KK.auth.currentUser && KK.auth.currentUser.email) || KRU.email, { url: location.origin + '/pro' }),
+    out: async () => { try { await (window.__Ksave ? window.__Ksave() : null); } catch (e) { /* */ } await KK.signOut(KK.auth); location.href = '/pro'; },
+  };
+}

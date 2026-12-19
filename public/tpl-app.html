@@ -3323,7 +3323,7 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
     tabs.innerHTML = TABS.filter(([k]) => tabOk(k)).map(([k, l]) => `<button type="button" class="${cur === k ? 'on' : ''}" data-t="${k}" style="position:relative">${k === 'plus' && pend && A.data.settings.reminderMode !== 'auto' ? `<i class="badge">${pend}</i>` : ''}${k === 'encaisser' && A.data && unpaidList().length ? `<i class="badge">${unpaidList().length}</i>` : ''}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICONS[k]}</svg>${l}</button>`).join('');
     tabs.querySelectorAll('[data-t]').forEach((b) => b.onclick = () => go(b.dataset.t, b.dataset.t === 'ajout' ? { add: {} } : {}));
     if (!A.data) { $('#view').innerHTML = '<p class="muted">Chargement…</p>'; return; }
-    ({ jour, liste, ajout, ouvrir, clientes, compta, abonnement, apparence, avis, reseaux, plus, rappels, tarifs, sms, stats, notifs, support, monsite, paiements: encaisser, encaisser, partage, ia, infos, options, donnees, equipe, qui, paie, attente, parrain, forfaits, collectifs, messages, affiches, lieux, ressources, profil, fiscal, agenda })[A.tab]();
+    ({ jour, liste, ajout, ouvrir, clientes, compta, abonnement, apparence, avis, reseaux, plus, rappels, tarifs, sms, stats, notifs, support, monsite, paiements: encaisser, encaisser, partage, ia, infos, compte, options, donnees, equipe, qui, paie, attente, parrain, forfaits, collectifs, messages, affiches, lieux, ressources, profil, fiscal, agenda })[A.tab]();
   }
 
   // ---------------- feuilles (bas d'écran) ----------------
@@ -4053,6 +4053,7 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
         ['ouvrir', '🕘', 'Horaires et créneaux en ligne', 'Vos horaires, ouvrir ou fermer des créneaux'],
         ['partage', '🔗', 'Partager mon site', 'Envoyer le lien par SMS, e-mail, WhatsApp ou QR code'],
         ['ia', window.__krIA ? '✨' : '🤖', window.__krIA ? 'IA Kroma' : 'Mon IA (Claude, ChatGPT…)', window.__krIA ? 'Textes du site, posts Instagram et Facebook, visuels, réponses aux avis' : 'Relevés et emprunts lus pour vous, posts Instagram, réponses aux avis'],
+        ...(window.__krAccount ? [['compte', '🔐', 'Mon compte', 'E-mail de connexion, mot de passe, déconnexion']] : []),
         ['infos', '📣', 'Infos et nouveautés', 'Ce qui arrive bientôt dans Kroma'],
         ['affiches', '🎨', 'Affiches et posts', 'Visuels à votre nom pour imprimer ou publier, créés avec votre IA'],
         ['messages', '💬', 'Messages', (() => { msgSeed(); const n = MSGS.filter((m) => !m.read && ((m.thread.startsWith('cl:') && m.who === 'client') || (m.thread.startsWith('team:') && m.who !== ME() && (m.thread === 'team:general' || m.thread.includes(ME()))))).length; return n ? `<b>${n} non lu${n > 1 ? 's' : ''}</b>` : teamOn() ? 'Vos client(e)s et votre équipe' : 'Vos client(e)s qui ont un rendez-vous'; })()],
@@ -5594,6 +5595,16 @@ date;capital;intérêts;assurance;capital restant dû
       : `<div class="card iabox" style="margin-top:10px"><b>🤖 Gagner du temps avec votre IA</b><p class="muted" style="margin:4px 0 0">Branchez Claude ou ChatGPT : à chaque ${doc} importé, un bouton lui fait ventiler et classer les lignes. Vous n’avez plus qu’à pointer. <a href="#" data-goia>Brancher mon IA</a></p></div>`; }
   function iaBind(kind, C, again) { root.querySelector('[data-goia]')?.addEventListener('click', (e) => { e.preventDefault(); go('ia'); });
     if (kind === 'releve') root.querySelectorAll('[data-gopt]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); C.opf = 'todo'; A.cpt.view = 'ops'; compta(); })); }
+  // ================= MON COMPTE (espace pro réel) =================
+  function compte() { const K = window.__krAccount; if (!K) return go('plus');
+    $('#view').innerHTML = `<span class="eyebrow">Plus</span><h1>Mon compte</h1>
+      <div class="card"><b>E-mail de connexion</b><p style="margin:6px 0 0">${esc(K.email())}</p></div>
+      <div class="card"><b>Lien de mon site</b><div style="display:flex;gap:8px;margin-top:6px"><input value="${esc(K.url)}" readonly style="flex:1;min-width:0"><button type="button" class="btn sm" id="ac-cp">Copier</button></div></div>
+      <div class="card"><b>Mot de passe</b><p class="muted" style="margin:6px 0 10px">Un lien pour choisir un nouveau mot de passe vous est envoyé par e-mail (pensez aux indésirables).</p><button type="button" class="btn ghost" id="ac-pw">Changer mon mot de passe</button></div>
+      <button type="button" class="btn ghost" id="ac-out" style="width:100%;margin-top:6px">Se déconnecter</button>`;
+    $('#ac-cp').onclick = () => navigator.clipboard?.writeText(K.url).then(() => toast('Lien copié'));
+    $('#ac-pw').onclick = async () => { try { await K.pw(); toast('E-mail envoyé à ' + K.email()); } catch (e) { toast('Envoi impossible, réessayez'); } };
+    $('#ac-out').onclick = () => K.out(); }
   // ================= INFOS ET NOUVEAUTÉS =================
   function infos() {
     const L = [['📱', 'L’appli Kroma sur l’App Store et Google Play', 'Une vraie appli à télécharger, pour vous et pour vos clients, avec des notifications à chaque réservation.'],
