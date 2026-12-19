@@ -369,7 +369,7 @@ S.job='institut';const CATS0=JSON.parse(JSON.stringify(S.cats));
 function jobsUI(){$('#jobs').innerHTML=Object.entries(JOBS).map(([k,j])=>`<button data-j="${k}" aria-pressed="${k===S.job}">${esc(j.n)}</button>`).join('');
   const j=JOBS[S.job],h=$('#jobHint'),cesu=S.statut==='cesu'?'':' Pas de SIRET ? <a href="#statut" id="toCesu" style="color:var(--acc)">Choisissez « payé(e) en CESU »</a> à l’étape 2.';
   h.hidden=!(S.job==='menage'||j.jeune||j.home);h.innerHTML=S.job==='menage'?`À domicile : vos clients donnent leur surface, Kroma estime la durée et le prix, et compte vos trajets entre deux clients.${cesu}`:j.jeune?`Étudiant(e) ou lycéen(ne) ? Chez les particuliers, ces petits jobs se paient souvent en CESU : vos clients vous déclarent et ont 50 % de crédit d’impôt.${cesu} Moins de 18 ans : cochez la case à l’étape 1.`:j.home?`Prestations à domicile : l’adresse du client est demandée avant le créneau et vos trajets sont comptés.`:'';}
-$('#jobs').addEventListener('click',e=>{const b=e.target.closest('[data-j]');if(!b)return;S.job=b.dataset.j;const j=JOBS[S.job];$('#nom').value=j.nom;$('#sous').value=j.sous;$('#slogan').value=j.slogan;S.cats=JSON.parse(JSON.stringify(j.cats||CATS0));S.theme=j.theme;S.tab='accueil';if(j.sante)$('#a-sante').checked=true;jobsUI();themesUI();$('#spec').value='';specChipsUI();writeSite(false)});
+$('#jobs').addEventListener('click',e=>{const b=e.target.closest('[data-j]');if(!b)return;if(b.dataset.j===S.job)return;if(S.touched&&!confirm('Changer de métier remplace vos prestations, vos spécialités et vos textes par l’exemple du nouveau métier. Continuer ?'))return;S.touched=false;S.job=b.dataset.j;const j=JOBS[S.job];$('#nom').value=j.nom;$('#sous').value=j.sous;$('#slogan').value=j.slogan;S.cats=JSON.parse(JSON.stringify(j.cats||CATS0));S.theme=j.theme;S.tab='accueil';if(j.sante)$('#a-sante').checked=true;jobsUI();themesUI();$('#spec').value='';specChipsUI();writeSite(false)});
 document.addEventListener('click',e=>{if(e.target.id==='toCesu'){e.preventDefault();S.statut='cesu';seg();jobsUI();$('#statut').scrollIntoView({behavior:'smooth',block:'center'})}});
 /* spécialités */
 const specList=()=>$('#spec').value.split(/[,;\n]+/).map(x=>x.trim()).filter(x=>x.length>1).slice(0,8);
@@ -448,22 +448,43 @@ function txtItems(c){const n=(c.l||[]).map(x=>x.n).filter(Boolean);if(!n.length)
 
 function specChipsUI(){const j=TXT[S.job]||{sp:[]},L=specList().map(x=>x.toLowerCase());$('#specChips').innerHTML=j.sp.map(x=>`<button type="button" data-sp="${esc(x)}" aria-pressed="${L.includes(x.toLowerCase())}">${esc(x)}</button>`).join('')}
 $('#specChips').addEventListener('click',e=>{const b=e.target.closest('[data-sp]');if(!b)return;const x=b.dataset.sp;let L=specList();const i=L.findIndex(y=>y.toLowerCase()===x.toLowerCase());if(i>=0)L.splice(i,1);else L.push(x);$('#spec').value=L.join(', ');specChipsUI()});
-$('#spec').addEventListener('input',specChipsUI);
-function writeSite(manual){const L=specList(),j=TXT[S.job]||TXT_DEF,o={ville:($('#ville')?.value||'').trim(),ans:$('#ans')?.value};
+$('#spec').addEventListener('input',()=>{S.touched=true;specChipsUI()});
+$('#slogan').addEventListener('input',()=>{S.sloganMine=true;S.touched=true});
+function snapTexts(){return JSON.stringify({cats:S.cats.map(c=>({...c,photos:undefined})),about:S.about,engage:S.engage,slogan:$('#slogan').value})}
+function undoTexts(){if(!S.undo)return;const o=JSON.parse(S.undo),ph=S.cats.map(c=>c.photos);S.cats=o.cats.map(c=>{const old=ph.shift();return old?{...c,photos:old}:c});S.about=o.about;S.engage=o.engage;$('#slogan').value=o.slogan;S.undo=null;catsUI();render();$('#specMsg').textContent='Vos textes d’avant sont revenus.'}
+function writeSite(manual){if(manual){S.undo=snapTexts();S.touched=true}const L=specList(),j=TXT[S.job]||TXT_DEF,o={ville:($('#ville')?.value||'').trim(),ans:$('#ans')?.value};
   if(manual&&L.length){const all=S.cats.flatMap(c=>c.l),pm=all.length?Math.round(all.reduce((a,x)=>a+(+x.p||0),0)/all.length):40,dm=all.length?Math.round(all.reduce((a,x)=>a+(+x.d||0),0)/all.length/15)*15:60;
     const have=new Set(all.map(x=>x.n.toLowerCase())),nw=L.filter(n=>!have.has(n.toLowerCase()));
     S.cats=S.cats.filter(c=>c.t!=='Spécialités');if(nw.length)S.cats.unshift({t:'Spécialités',auto:true,l:nw.map(n=>({n:n[0].toUpperCase()+n.slice(1),d:dm||60,p:pm}))});
-    const base=$('#slogan').value.replace(/\s*Spécialités\s*:.*$/,'').trim();$('#slogan').value=(base?base.replace(/\.?$/,'.')+' ':'')+'Spécialités : '+L.join(', ').toLowerCase()+'.'}
+    const base=$('#slogan').value.replace(/\s*Spécialités\s*:.*$/,'').trim();if(!S.sloganMine)$('#slogan').value=(base?base.replace(/\.?$/,'.')+' ':'')+'Spécialités : '+L.join(', ').toLowerCase()+'.'}
   S.about=txtFill(j.about,o);S.engage=j.engage;
   const VAR=[j.cat,'{cat} : chaque prestation est réalisée avec soin, sans se presser, et je vous explique tout avant de commencer. {items}','{cat} : je vous conseille selon vos envies et votre budget, pour un résultat qui vous ressemble. {items}'];S.cats.forEach((c,ci)=>{if(!c.txt||c.auto!==false){c.txt=txtFill(VAR[ci%3],o).replace('{cat}',c.t).replace('{items}',txtItems(c)).trim();c.auto=true}});
-  catsUI();render();if(manual)$('#specMsg').textContent=`C’est écrit ! Accueil, présentation et ${S.cats.length} page${S.cats.length>1?'s':''} de prestations remplies${L.length?` avec vos ${L.length} spécialité${L.length>1?'s':''}`:''}. Retouchez ce que vous voulez, puis ajoutez vos photos.`}
+  catsUI();render();if(manual)$('#specMsg').innerHTML=`C’est écrit ! Accueil, présentation et ${S.cats.length} page${S.cats.length>1?'s':''} de prestations remplies${L.length?` avec vos ${L.length} spécialité${L.length>1?'s':''}`:''}. Retouchez ce que vous voulez. <a href="#" id="specUndo" style="color:var(--acc)">↩ Revenir aux textes d’avant</a>`}
 $('#specGo').addEventListener('click',()=>{writeSite(true);S.tab='accueil';render();iaSite()});
+document.addEventListener('click',e=>{if(e.target.id==='specUndo'){e.preventDefault();undoTexts()}});
+/* Brouillon : tout ce qui est saisi est gardé sur cet appareil (sauf mot de passe et photos), pour ne rien perdre en rechargeant la page */
+(()=>{const KEY='krDraft',skip=el=>!el.id||el.type==='password'||el.type==='file'||/^(ct|ctx|c\d)/.test(el.id);
+ const fields=()=>[...document.querySelectorAll('input,textarea,select')].filter(el=>!skip(el));
+ let t=null;const save=()=>{clearTimeout(t);t=setTimeout(()=>{try{const v={};fields().forEach(el=>{v[el.id]=el.type==='checkbox'||el.type==='radio'?el.checked:el.value});
+   const d={at:Date.now(),v,S:{job:S.job,theme:S.theme,hours:S.hours,about:S.about,engage:S.engage,touched:S.touched,sloganMine:S.sloganMine,cats:S.cats.map(c=>({...c,photos:undefined}))}};
+   localStorage.setItem(KEY,JSON.stringify(d))}catch(e){}},600)};
+ addEventListener('input',save,true);addEventListener('change',save,true);addEventListener('click',()=>setTimeout(save,50),true);
+ setTimeout(()=>{let d=null;try{d=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}if(!d||Date.now()-d.at>14*864e5||!d.S)return;
+   try{Object.assign(S,{job:d.S.job||S.job,theme:d.S.theme||S.theme,hours:d.S.hours||S.hours,about:d.S.about||S.about,engage:d.S.engage||S.engage,touched:!!d.S.touched,sloganMine:!!d.S.sloganMine});if(Array.isArray(d.S.cats)&&d.S.cats.length)S.cats=d.S.cats;
+     Object.entries(d.v||{}).forEach(([id,val])=>{const el=document.getElementById(id);if(!el||skip(el))return;if(el.type==='checkbox'||el.type==='radio')el.checked=!!val;else el.value=val});
+     jobsUI();themesUI();hrsUI();catsUI();specChipsUI();render();
+     const n=document.createElement('div');n.style.cssText='position:sticky;top:0;z-index:50;background:#ede9fe;color:#3730a3;font-size:14px;padding:9px 14px;text-align:center';
+     n.innerHTML='Votre saisie précédente a été reprise. <a href="#" style="color:inherit;font-weight:700">Recommencer à zéro</a>';n.querySelector('a').onclick=e=>{e.preventDefault();try{localStorage.removeItem(KEY)}catch(x){}location.reload()};
+     document.body.prepend(n)}catch(e){console.error(e)}},60)})();
 /* Textes rédigés par l'IA (Gemini, offre gratuite) : seules des infos publiques sont envoyées ; sinon on garde les textes ci-dessus */
 async function iaSite(){const b=$('#specGo'),m=$('#specMsg'),t0=b.textContent;if(b.disabled)return;b.disabled=true;b.textContent='✨ L’IA écrit vos textes…';
   try{const r=await fetch('/api/ia-site',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({metier:(JOBS[S.job]||{}).n||S.job,nom:$('#nom').value,ville:($('#ville')?.value||''),ans:$('#ans')?.value,specs:specList(),cats:S.cats.map(c=>({t:c.t,items:(c.l||[]).map(x=>x.n)}))})});
-    if(!r.ok)throw 0;const o=await r.json();if(o.about)S.about=o.about;if(o.engage)S.engage=o.engage;if(o.slogan)$('#slogan').value=o.slogan;
-    (o.pages||[]).forEach((x,i)=>{if(x&&S.cats[i]){S.cats[i].txt=x;S.cats[i].auto=true}});catsUI();render();
-    m.textContent='✨ Textes rédigés par l’IA à partir de votre métier et de vos spécialités. Retouchez ce que vous voulez, puis ajoutez vos photos.'}
+    if(!r.ok)throw 0;const o=await r.json();if(o.about)S.about=o.about;if(o.engage)S.engage=o.engage;if(o.slogan&&!S.sloganMine)$('#slogan').value=o.slogan;
+    (o.pages||[]).forEach((x,i)=>{if(x&&S.cats[i]&&S.cats[i].auto!==false){S.cats[i].txt=x;S.cats[i].auto=true}});
+    /* explication de chaque spécialité : dans la page qui contient cette prestation, sinon dans la page Spécialités */
+    (o.specialites||[]).forEach(sp=>{const n=sp.nom.toLowerCase();let c=S.cats.find(c=>c.t!=='Spécialités'&&(c.l||[]).some(x=>(x.n||'').toLowerCase()===n))||S.cats.find(c=>c.t==='Spécialités'&&(c.l||[]).some(x=>(x.n||'').toLowerCase()===n))||S.cats.find(c=>c.t==='Spécialités');
+      if(!c||c.auto===false)return;const par=sp.nom[0].toUpperCase()+sp.nom.slice(1)+' : '+sp.texte;if(!(c.txt||'').includes(par))c.txt=((c.txt||'').trim()+'\n\n'+par).trim();c.auto=true});catsUI();render();
+    m.innerHTML='✨ Textes rédigés par l’IA à partir de votre métier, de vos spécialités et de vos prestations. Retouchez ce que vous voulez. <a href="#" id="specUndo" style="color:var(--acc)">↩ Revenir aux textes d’avant</a>'}
   catch(e){/* IA indisponible ou limite du jour : les textes déjà écrits restent */}
   finally{b.disabled=false;b.textContent=t0}}
 $('#ans').addEventListener('change',()=>writeSite(false));
@@ -502,7 +523,7 @@ function catsUI(){$('#cats').innerHTML=S.cats.map((c,ci)=>`<div class="cat"><div
 <label class="f" style="margin:4px 0 8px">Présentation de la page « ${esc(c.t)} » (sans les prix)<textarea id="ctx${ci}" data-c="${ci}" data-k="txt" rows="3" placeholder="Ce que vous faites, votre méthode, les produits utilisés, pour qui c’est adapté…" style="font:15px Outfit,sans-serif;width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);margin-top:4px;resize:vertical">${esc(c.txt||'')}</textarea></label>
 <div class="cph">${(c.photos||[]).map((u,k,A)=>`<div class="ph"><img src="${u}" alt=""><button data-c="${ci}" data-delph="${k}" aria-label="Retirer la photo">×</button>${k>0?`<button class="mv l" data-c="${ci}" data-cmv="${k}" data-d="-1" aria-label="Avancer la photo">◀</button>`:''}${k<A.length-1?`<button class="mv r" data-c="${ci}" data-cmv="${k}" data-d="1" aria-label="Reculer la photo">▶</button>`:''}</div>`).join('')}${(c.photos||[]).length<3?`<label class="btn ghost" style="display:inline-flex;align-items:center;min-height:38px">+ Photo<input type="file" accept="image/*" data-catph="${ci}" hidden></label>`:''}</div>
 <div class="row rh" aria-hidden="true"><span>Prestation</span><span>Durée</span><span>Prix</span><span></span></div>${c.l.map((p,i)=>`<div class="row"><input type="text" id="c${ci}n${i}" data-c="${ci}" data-i="${i}" data-k="n" value="${esc(p.n)}" aria-label="Prestation"><span class="u"><input type="number" id="c${ci}d${i}" data-c="${ci}" data-i="${i}" data-k="d" value="${p.d}" min="5" step="5" aria-label="Durée en minutes"><i>min</i></span><span class="u"><input type="number" id="c${ci}p${i}" data-c="${ci}" data-i="${i}" data-k="p" value="${p.p}" min="0" step="0.5" aria-label="Prix en euros"><i>€</i></span><button class="x" data-c="${ci}" data-del="${i}" aria-label="Supprimer">×</button></div>`).join('')}<button class="btn ghost" data-add="${ci}">+ Prestation</button></div>`).join('')}
-$('#cats').addEventListener('input',e=>{const t=e.target,c=t.dataset.c,k=t.dataset.k;if(c==null||!k)return;if(k==='t')S.cats[c].t=t.value;else if(k==='txt'){S.cats[c].txt=t.value;S.cats[c].auto=false}else S.cats[c].l[t.dataset.i][k]=k==='n'?t.value:t.value;render()});
+$('#cats').addEventListener('input',e=>{const t=e.target,c=t.dataset.c,k=t.dataset.k;if(c==null||!k)return;S.touched=true;if(k==='t')S.cats[c].t=t.value;else if(k==='txt'){S.cats[c].txt=t.value;S.cats[c].auto=false}else S.cats[c].l[t.dataset.i][k]=k==='n'?t.value:t.value;render()});
 $('#cats').addEventListener('change',e=>{const t=e.target;if(t.dataset.catph==null)return;const ci=+t.dataset.catph,f=t.files[0];if(!f)return;readImg(f,d=>{(S.cats[ci].photos=S.cats[ci].photos||[]).push(d);catsUI();render()})});
 $('#cats').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.cmv!=null){const L=S.cats[d.c].photos,i=+d.cmv,j=i+(+d.d);if(j>=0&&j<L.length){const [x]=L.splice(i,1);L.splice(j,0,x)}}else if(d.delph!=null){S.cats[d.c].photos.splice(+d.delph,1)}else if(d.delcat!=null)S.cats.splice(+d.delcat,1);else if(d.del!=null)S.cats[d.c].l.splice(+d.del,1);else if(d.add!=null)S.cats[d.add].l.push({n:'Nouvelle prestation',d:30,p:20});else return;catsUI();render()});
@@ -585,7 +606,7 @@ async function realSignup(){const K=window.__K,m=$('#err'),v=id=>($(id)?.value||
   try{const KS=window.KS||{set:{signup:false},code:()=>''},open=!!KS.set.signup,code=open?'':KS.code();
     if(!open){if(!code)throw{m:'Indiquez votre code d’invitation, tout en haut.'};const ex=await K.getDoc(K.doc(K.db,'invites',code));if(ex.exists()&&(!K.auth.currentUser||ex.data().uid!==K.auth.currentUser.uid))throw{m:'Ce code d’invitation a déjà été utilisé.'}}
     const mail=v('#a-mail').toLowerCase(),pw=$('#a-pw').value;let u=K.auth.currentUser;if(!u||u.isAnonymous||u.email!==mail){try{u=(await K.createUserWithEmailAndPassword(K.auth,mail,pw)).user}catch(x){if(x&&x.code==='auth/email-already-in-use'){try{u=(await K.signInWithEmailAndPassword(K.auth,mail,pw)).user}catch(y){throw{m:'Cette adresse e-mail a déjà un compte Kroma. Indiquez son mot de passe, ou utilisez « mot de passe oublié » sur la page de connexion.'}}}else throw x}}
-    const had=await K.getDoc(K.doc(K.db,'pros',u.uid));if(had.exists()){location.href='/pro';return}
+    const had=await K.getDoc(K.doc(K.db,'pros',u.uid));if(had.exists()){(()=>{try{localStorage.removeItem('krDraft')}catch(e){}location.href='/pro'})();return}
     m.textContent='Mise en ligne de votre site…';
     let base=K.slugify(v('#nom'));if(K.RESERVED.includes(base)||['pro','espace','inscription','tpl-app','console'].includes(base))base+='-site';let slug=base;for(let i=2;i<60;i++){const d=await K.getDoc(K.doc(K.db,'sites',slug));if(!d.exists())break;slug=base+'-'+i}
     const shrink=d=>new Promise(res=>{if(!d||d.length<800000)return res(d);const img=new Image();img.onload=()=>{const k=Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight));const c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*k);c.height=Math.round(img.naturalHeight*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);let q=.85,o=c.toDataURL('image/jpeg',q);while(o.length>800000&&q>.4){q-=.1;o=c.toDataURL('image/jpeg',q)}res(o)};img.onerror=()=>res(null);img.src=d});
@@ -596,7 +617,7 @@ async function realSignup(){const K=window.__K,m=$('#err'),v=id=>($(id)?.value||
     try{await wb.commit()}catch(x){if(x.code==='permission-denied')throw{m:'Ce code d’invitation n’est pas valable.'};throw x}
     await K.setDoc(K.doc(K.db,'pros',u.uid),{email:mail,fn:cfg.fn,ln:cfg.ln,slug,siret:v('#a-siret').replace(/\D/g,''),statut:S.statut,job:S.job,code:code||'',beta:true,free:true,createdAt:Date.now()});
     if((S.imported||[]).length)await K.setDoc(K.doc(K.db,'state',u.uid),{json:JSON.stringify({imported:S.imported}),at:Date.now()});
-    K.sendEmailVerification(u,{url:location.origin+'/pro'}).catch(()=>{});m.textContent='C’est prêt ! Ouverture de votre espace pro…';location.href='/pro';
+    K.sendEmailVerification(u,{url:location.origin+'/pro'}).catch(()=>{});m.textContent='C’est prêt ! Ouverture de votre espace pro…';(()=>{try{localStorage.removeItem('krDraft')}catch(e){}location.href='/pro'})();
   }catch(e){console.error(e);m.style.color='';m.textContent=e&&e.m?e.m:K.errFr(e);go.disabled=false}}
 /* construit et ouvre l'application complète du pro (modèle app.html + vos réponses) */
 async function openApp(start){const m=$('#finMsg');m.textContent='Préparation de votre espace…';
