@@ -1,0 +1,48 @@
+    // Pièces privées du pro (justificatifs, images de la compta) : lisibles par lui seul
+    match /pmedia/{id} {
+      allow read, delete: if isAdmin() || (signed() && resource.data.owner == me());
+      allow create: if signed() && request.resource.data.owner == me()
+        && request.resource.data.data is string && request.resource.data.data.size() < 900000
+        && request.resource.data.data.matches('^data:(image/(png|jpeg|webp)|application/pdf);base64,.*');
+    }
+
+    // Questions envoyées depuis la page de vente : tout le monde peut écrire, seul l'admin lit
+    match /messages/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['mail', 'job', 'text', 'date', 'at', 'done'])
+        && request.resource.data.mail is string && request.resource.data.mail.size() < 200
+        && request.resource.data.text is string && request.resource.data.text.size() < 2100
+        && request.resource.data.job is string && request.resource.data.job.size() < 100
+        && request.resource.data.done == false;
+      allow read, update, delete: if isAdmin();
+    }
+
+    // Messagerie pro ↔ équipe Kroma
+    match /support/{uid} {
+      allow read: if isAdmin() || (signed() && me() == uid);
+      allow create, update: if isAdmin() || (signed() && me() == uid && request.resource.data.owner == me());
+      allow delete: if isAdmin();
+    }
+
+    // Messages cliente ↔ pro
+    match /cmsg/{id} {
+      allow read: if isAdmin() || (signed() && (resource.data.owner == me() || resource.data.client == me()));
+      allow create: if signed() && request.resource.data.client == me() && request.resource.data.owner == siteDoc(request.resource.data.site).owner;
+      allow update: if signed() && (resource.data.owner == me() || resource.data.client == me())
+        && request.resource.data.owner == resource.data.owner && request.resource.data.client == resource.data.client;
+      allow delete: if isAdmin() || (signed() && resource.data.owner == me());
+    }
+
+    // Forfaits vendus : écrits par le pro, lus par la cliente (même e-mail)
+    match /packs/{id} {
+      allow read: if isAdmin() || (signed() && (resource.data.owner == me() || resource.data.email == request.auth.token.email.lower()));
+      allow create, update: if signed() && request.resource.data.owner == me();
+      allow delete: if isAdmin() || (signed() && resource.data.owner == me());
+    }
+    // state : écrire seulement si le compte pro existe encore -> remplacer 'allow read, write: if signed() && me() == uid;' par 'allow read: if signed() && me() == uid; allow write: if signed() && me() == uid && exists(/databases/$(database)/documents/pros/$(uid));' ATTENTION : à l'inscription, state est écrit APRÈS pros (ok).
+
+    // File des rappels SMS du raccourci iPhone : privée (lue par le serveur avec la clé de service)
+    match /smsq/{uid} {
+      allow read, write: if signed() && me() == uid;
+      allow delete: if isAdmin() || (signed() && me() == uid);
+    }
+    // + pros create : ajouter isAdmin() ; state write : ajouter isAdmin() (migration d'Isabelle)

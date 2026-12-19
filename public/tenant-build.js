@@ -31,6 +31,50 @@
     const rep = (a, b) => { s = s.split(a).join(b); };
     const reRep = (re, b) => { if (!re.test(s)) console.warn('Kroma build : motif absent', re); s = s.replace(re, () => b); };
 
+
+    // Mode « reprise » (Isabelle) : on garde tout son site et son agenda tels quels, on branche seulement la version en ligne
+    if (T.keep) {
+      s = s.split('\n').filter((l) => !l.includes("cat: 'Exemple d’un autre métier · ménage à domicile'") && !l.includes('exemple de la démo : vernis des pieds à domicile')).join('\n');
+      reRep(/openings: \[\{ id: id\(\), date: biz\[0\][^\n]*\],/, 'openings: [],');
+      reRep(/closures: \[\{ id: biz\[8\][^\n]*\],/, 'closures: [],');
+      reRep(/bookings: \[\n[\s\S]*?\n    \],\n  \};/, 'bookings: [],\n  };');
+      reRep(/\/\/ Historique fictif sur 4 mois pour les statistiques\n  \(\(\) => \{/, '// Historique : repris depuis sa base\n  (() => { return;');
+    // 6 bis. Nouveau compte : aucune donnée d'exemple (compta, avis, notes de frais, prêts…)
+    reRep(/immos: \[\{ id: 'im1'[^\n]*?\], charges: \[ch\(3, [^\n]*?'Logiciel, abonnement \(agenda, site\)'\)\] \};/, "immos: [], charges: [] };");
+    reRep(/C\.ndf = C\.ndf \|\| \[\{ id: 'n1'[^\n]*\];/, 'C.ndf = C.ndf || [];');
+    reRep(/C\.veh = C\.veh \|\| \{ cv: 4, mode: 'bareme', trips: \[[^\n]*\] \};/, "C.veh = C.veh || { cv: 4, mode: 'bareme', trips: [] };");
+    reRep(/C\.loans = C\.loans \|\| \[\{ id: 'l1'[^\n]*\];/, 'C.loans = C.loans || [];');
+    reRep(/C\.prev = C\.prev \|\| \{ y: String\(Number\(t\.slice\(0, 4\)\) - 1\), rec: 31250, dep: 9840,/, 'C.prev = C.prev || { y: String(Number(t.slice(0, 4)) - 1), rec: 0, dep: 0,');
+    reRep(/C\.tres = C\.tres \|\| \{ solde: 3000, n: 6 \};/, 'C.tres = C.tres || { solde: 0, n: 6 };');
+      reRep(/\nfunction sitePage\(p\) \{/, '\n' + (T.real && window.__KR_LAYER ? window.__KR_LAYER : '') + 'function sitePage(p) {');
+      rep('`https://bella-nails-concept.netlify.app/api/sms-rappels?cle=${A.scKey}`', '`${location.origin}/api/sms-rappels?site=${encodeURIComponent((window.__KRU || {}).slug || "")}&cle=${A.scKey}`');
+      rep('@bella-nails-concept`', '@kroma`');
+      reRep(/const IAT = \(\) => A\.iaTexts \|\| \(A\.iaTexts = \[[^\n]*\]\);/, 'const IAT = () => A.iaTexts || (A.iaTexts = []);');
+      rep('<button type="button" id="mC" class="on">Site · Réserver</button>', '<button type="button" id="mC" class="on">🌐 Mon site client</button>');
+      if (T.real) {
+        // Hooks de la version en ligne (données enregistrées)
+        reRep(/  const A = \{ tab: 'jour', day: now\(\)\.date, services: \[\], data: null, add: \{\}, openDay: null \};/, "  const A = { tab: 'jour', day: now().date, services: [], data: null, add: {}, openDay: null };\n  if (window.__KRS && window.__KRS.A) Object.assign(A, window.__KRS.A); window.__KA = A;");
+        reRep(/  \/\/ Barre des jours : on garde la position/, '  window.__Krefresh = refresh;\n  // Barre des jours : on garde la position');
+        reRep(/    o\.querySelectorAll\('\[data-p\]'\)\.forEach\(\(b\) => b\.onclick = \(\) => \{\n      o\.remove\(\);\n      if \(!DEMO\.booking\.free\(body\)\) return resolve\(\{ error: 'Ce créneau vient d’être pris, merci d’en choisir un autre\.', status: 409 \}\);\n      DEMO\.booking\.create\(body\); resolve\(\{\}\);/,
+          "    o.querySelectorAll('[data-p]').forEach((b) => b.onclick = async () => {\n      b.disabled = true; b.textContent = 'Enregistrement…';\n      const kr = window.__KRbook ? await window.__KRbook(body) : { ok: true };\n      o.remove();\n      if (!kr.ok) return resolve({ error: kr.error, status: 409 });\n      DEMO.booking.create(body); resolve({});");
+        rep('<h3>Paiement sécurisé</h3><p class="muted">Simulation de la page Stripe : aucun débit dans la démo. Reçu envoyé à ${esc(body.email)}.</p>', '<h3>Confirmer votre rendez-vous</h3>');
+        rep('<div class="pay"><button class="ap" data-p>Apple Pay</button><button data-p>Google Pay</button><button data-p>Carte bancaire</button><button data-p>Wero</button></div>', '<div class="pay"><button class="ap" data-p>Confirmer le rendez-vous</button></div>');
+        rep('<div class="recap" style="margin:8px 0"><b>Acompte – ${esc(s.name)}</b><br>${fmtEur(depOfSvc(s))}<br><span class="muted">${esc(depositLine({ price: body.price }))}</span></div>', '<div class="recap" style="margin:8px 0"><b>${esc(s.name)}</b><br>${capFirst(longDate(body.date))} à ${hhmm(body.start)}<br><span class="muted">Règlement sur place</span></div>');
+        rep('${body.packId ? "part" : "et le reçu Stripe partent"}', '${body.packId ? "part" : "part"}');
+        reRep(/const DEPOSIT = \d+;/, 'const DEPOSIT = 0;');
+        // Installation sur le téléphone (vraie appli : écran d'accueil iPhone, invite d'installation Android)
+        rep("phone.querySelectorAll('[data-install]').forEach((btn) => btn.onclick = () => {", "phone.querySelectorAll('[data-install]').forEach((btn) => btn.onclick = async () => { if (window.__bip) { const e = window.__bip; window.__bip = null; e.prompt(); try { await e.userChoice; } catch (x) { /* */ } return; }");
+        rep(' Dans cette démo l’installation n’est pas possible : elle marchera une fois en ligne sur le site.', '');
+        rep('</head>', `<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="${html(nom).slice(0, 20)}"><link rel="apple-touch-icon" href="/icon-180.png"><link rel="icon" href="/icon-192.png">${T.start === 'pro' ? '<link rel="manifest" href="/manifest-pro.webmanifest">' : ''}<script>addEventListener('beforeinstallprompt',(e)=>{e.preventDefault();window.__bip=e});if('serviceWorker' in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{});<\/script>\n</head>`);
+        rep('Choisissez votre prestation puis votre créneau. Un acompte réglé par carte, Apple Pay ou Google Pay confirme la réservation ; il est déduit du prix.', 'Choisissez votre prestation puis votre créneau. Le règlement se fait sur place.');
+        rep('<br><span class="muted">À régler maintenant : acompte de ${DEPOSIT} €</span>', '');
+      }
+    // 7. Ouvre directement l'espace pro après la création du compte
+      if (T.start === 'site') rep('</body>', `<style>#mA,.demo-switch{display:none!important}</style>\n</body>`);
+      if (T.start === 'pro') rep('</body>', `<script>addEventListener('load',()=>setTimeout(()=>{const b=document.getElementById('mA');if(b)b.click();const p=document.getElementById('dl-p'),f=document.getElementById('dlogin');if(p&&f){p.value='kroma';f.requestSubmit()}},350))<\/script>\n</body>`);
+      return s;
+    }
+
     // 1. Prestations, couleurs, horaires, tarifs, données de démonstration
     const svcs = [];
     cats.forEach((c, ci) => (c.l || []).forEach((p, i) => svcs.push({ id: `c${ci}-${i}`, cat: c.t, name: p.n, tarif: p.n, duration: Math.max(5, +p.d || 30), price: eur(p.p), info: durTxt(+p.d || 30), desc: p.desc || `${p.n}. Comptez environ ${durTxt(+p.d || 30)}.` })));
@@ -68,7 +112,7 @@
     const P = T.photos || [], firstCat = cats[0] || { t: 'Mes prestations' };
     const siteEdit = { heroEyebrow: sous || cityOnly, heroTitle: nom, heroLead: T.slogan || '', chips: cats.map((c) => c.t).join(', '),
       aboutTitle: T.aboutTitle || `À propos`, aboutText: T.about || T.slogan || '', engage: T.engage || 'Un accueil attentif, des produits de qualité et le respect strict des règles d’hygiène.',
-      adresse: adr, ville, tel };
+      adresse: adr, ville, tel, seoTitle: [nom, sous || cityOnly].filter(Boolean).join(' · '), seoDesc: ((T.slogan || '') + ' Réservation en ligne 24 h/24.').trim() };
     if (P[0]) siteEdit.heroImg = P[0];
     if (P[1]) siteEdit.aboutImg = P[1];
     if (P.length > 2) siteEdit.gallery = P.slice(2);
@@ -132,6 +176,17 @@ const KT_SANTE = ${T.sante ? 'true' : 'false'};
     rep('Bella Nails Concept', js(nom));
     rep('Bella Nails', js(nom));
     rep('bella-nails.concept@hotmail.com', js(mail));
+    // liens et réglages propres à chaque pro (jamais ceux d'Isabelle)
+    rep('bella-nails-concept.netlify.app/rdv', js(T.siteUrl || 'mon site Kroma'));
+    rep('`https://bella-nails-concept.netlify.app/api/sms-rappels?cle=${A.scKey}`', '`${location.origin}/api/sms-rappels?site=${encodeURIComponent((window.__KRU || {}).slug || "")}&cle=${A.scKey}`');
+    rep('@bella-nails-concept`', '@kroma`');
+    rep('<p class="maj">À moins de 10 minutes en voiture de Montargis.</p>', '');
+    rep('Ouvrir un créneau ongles', 'Ouvrir un créneau en ligne');
+    rep('Par défaut, les ongles sont fermés en ligne.', 'Par défaut, ces créneaux sont fermés en ligne.');
+    rep('rien n’est réservable en ligne pour les ongles.', 'rien n’est réservable en ligne.');
+    rep('Aucune réservation en ligne ce jour-là, pressothérapie comprise.', 'Aucune réservation en ligne ce jour-là.');
+    reRep(/const IAT = \(\) => A\.iaTexts \|\| \(A\.iaTexts = \[[^\n]*\]\);/, 'const IAT = () => A.iaTexts || (A.iaTexts = []);');
+    reRep(/let RES = \[\{ id: 'r1', n: 'Cabine 1', q: 1 \}, \{ id: 'r2', n: 'Cabine 2', q: 1 \}, \{ id: 'r3', n: 'Bottes de pressothérapie Normatec', q: 1 \}\];/, 'let RES = ' + JSON.stringify(Array.isArray(T.res) ? T.res : []).replace(/</g, '\\u003c') + ';');
     rep("d'Isabelle", vowel(fn) ? `d'${js(fn)}` : `de ${js(fn)}`);
     rep('Isabelle', js(fn));
     rep('17 rue de la Chapelle Saint-Sépulcre, 45200 Paucourt', js([adr, ville].filter(Boolean).join(', ')));

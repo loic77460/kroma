@@ -1,3 +1,4 @@
+/api/sms-rappels  /.netlify/functions/sms-rappels  200
 /inscription   /inscription.html   200
 /console       /console.html       200
 /compte        /compte.html        200

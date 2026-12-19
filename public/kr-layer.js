@@ -6,6 +6,17 @@ const krPick = (o, keys) => { const r = {}; if (!o) return r; keys.forEach((k) =
 const krSet = (arr, v) => { if (Array.isArray(v)) arr.splice(0, arr.length, ...v); };
 const krObj = (o, v) => { if (v && typeof v === 'object') { Object.keys(o).forEach((k) => delete o[k]); Object.assign(o, v); } };
 const krNoImg = (o) => Object.fromEntries(Object.entries(o || {}).filter(([k, v]) => !(typeof v === 'string' && v.startsWith('data:')) && k !== 'gallery'));
+// Images et pièces jointes : rangées à part (photos du site : publiques ; le reste : privé), le dossier garde seulement leur référence
+const KM = window.__KM || (window.__KM = new Map());
+const krShrink = (d) => new Promise((res) => { if (!/^data:image\//.test(d) || d.length < 800000) return res(d); const img = new Image(); img.onload = () => { const k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height); let q = 0.85, o = c.toDataURL('image/jpeg', q); while (o.length > 800000 && q > 0.4) { q -= 0.1; o = c.toDataURL('image/jpeg', q); } res(o); }; img.onerror = () => res(''); img.src = d; });
+const krPack = async (str, coll) => { const found = new Set(); let i = 0; while ((i = str.indexOf('"data:', i)) !== -1) { const j = str.indexOf('"', i + 1); if (j === -1) break; if (j - i > 6000 && str.slice(i + 1, i + 80).includes(';base64,')) found.add(str.slice(i + 1, j)); i = j + 1; }
+  for (const d of found) { let ref = KM.get(d);
+    if (ref === undefined) { let v = await krShrink(d); const ok = coll === 'media' ? /^data:image\/(png|jpeg|webp);/.test(v) : /^data:(image\/(png|jpeg|webp)|application\/pdf);/.test(v);
+      if (!v || v.length > 880000 || !ok) { ref = ''; console.warn('Kroma : fichier trop lourd ou format non pris en charge, ignoré'); }
+      else { try { const r = await KK.addDoc(KK.collection(KK.db, coll), { owner: KRU.uid, site: KRU.slug, data: v, at: Date.now() }); ref = 'kmedia:' + coll + '/' + r.id; } catch (e) { console.error('Kroma : image non enregistrée', e); continue; } }
+      KM.set(d, ref); }
+    str = str.split('"' + d + '"').join(JSON.stringify(ref)); }
+  return str; };
 if (KRM === 'pro' && window.__KRS) {
   const S0 = window.__KRS;
   if (S0.db) Object.assign(DEMO.db, S0.db);
@@ -24,7 +35,7 @@ if (KRM === 'site' && window.__KRP) {
   const P = window.__KRP;
   if (P.services && P.services.length) krSet(SERVICES, P.services);
   if (P.tarifs) Object.assign(DEMO.tarifs, P.tarifs);
-  if (P.siteEdit) Object.assign(SITE_EDIT, krNoImg(P.siteEdit));
+  if (P.siteEdit) Object.assign(SITE_EDIT, P.siteEdit);
   if (P.settings) Object.assign(DEMO.db.settings, P.settings);
   DEMO.db.openings = P.openings || []; DEMO.db.closures = P.closures || [];
   DEMO.db.bookings = (P.busy || []).map(([date, start, end], i) => ({ id: 'busy' + i, date, start, end, serviceId: '', serviceName: '', status: 'confirmed', busy: true }));
@@ -105,12 +116,14 @@ if (KRM === 'pro' && KK) {
   const snap = () => ({ v: 1, db: DEMO.db, tarifs: DEMO.tarifs, SITE_EDIT, PROFIL, TEAM, RES, SVC_RES, LIEUX, SVC_COLORS, SVC_DEP, SVC_OPT, MSGS, PACKS_SOLD, WAITLIST, SEANCES, SERVICES, REVIEWS, A: krPick(window.__KA, KR_AKEYS) });
   const pub = () => { const t = parisNow().date, act = DEMO.db.bookings.filter((b) => isActive(b) && b.date >= addDays(t, -1));
     return { busy: act.map((b) => [b.date, b.start, b.end]), openings: DEMO.db.openings.filter((o) => o.date >= t), closures: DEMO.db.closures, settings: DEMO.db.settings, hours: DEMO.tarifs.horaires || null,
-      services: SERVICES, tarifs: { sections: DEMO.tarifs.sections }, siteEdit: krNoImg(SITE_EDIT), svcOpt: SVC_OPT, svcDep: SVC_DEP, profil: PROFIL, at: Date.now() }; };
+      services: SERVICES, tarifs: { sections: DEMO.tarifs.sections }, siteEdit: {}, svcOpt: SVC_OPT, svcDep: SVC_DEP, profil: PROFIL, at: Date.now() }; };
   let last = '', lastPub = '', saving = false;
   const synced = {};
   const save = async (force) => {
     if (saving) return; let s, p;
-    try { s = JSON.stringify(snap()); p = JSON.stringify(pub()); } catch (e) { return; }
+    saving = true;
+    try { const se = JSON.parse(await krPack(JSON.stringify(SITE_EDIT), 'media')); s = await krPack(JSON.stringify({ ...snap(), SITE_EDIT: se }), 'pmedia'); p = JSON.stringify({ ...pub(), siteEdit: se }); } catch (e) { saving = false; return; }
+    saving = false;
     if (!force && s === last && p === lastPub) return;
     saving = true;
     try {
@@ -123,6 +136,7 @@ if (KRM === 'pro' && KK) {
   };
   try { last = JSON.stringify(snap()); } catch (e) { /* */ }
   window.__Ksave = () => save(true);
+  window.__KSITE = SITE_EDIT; window.__KPACKS = PACKS_SOLD; window.__KMSGS = MSGS;
   setInterval(save, 4000);
   addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') save(true); });
   setTimeout(() => save(true), 1500);
@@ -146,4 +160,59 @@ if (KRM === 'pro' && KK) {
     sp.querySelector('#krCopy').onclick = () => navigator.clipboard?.writeText(url).then(() => { sp.querySelector('#krCopy').textContent = 'Copié ✓'; });
     sp.querySelector('#krOut').onclick = async () => { try { await (window.__Ksave ? window.__Ksave() : null); } catch (e) { /* */ } await KK.signOut(KK.auth); location.href = '/pro'; }; };
   addEventListener('load', () => setTimeout(addBar, 500)); setTimeout(addBar, 1500);
+}
+// Messagerie avec l'équipe Kroma (console) et annonces de Kroma dans l'espace pro
+if (KRM === 'pro' && KK) {
+  const sref = KK.doc(KK.db, 'support', KRU.uid); let supSeen = null;
+  KK.onSnapshot(sref, (d) => { const S = window.__KRSUP; if (!S || !d.exists()) return; const x = d.data();
+    S.msgs.splice(1, S.msgs.length - 1, ...(x.msgs || []).map((m) => ({ from: m.from === 'kroma' ? 'kroma' : 'me', at: m.at, txt: m.txt })));
+    if (typeof x.seenPro === 'number') { supSeen = x.seenPro; S.seen = Math.max(1, x.seenPro); }
+    try { const v = document.querySelector('#sup-th'); if (v && window.__KRsupRefresh) window.__KRsupRefresh(); } catch (e) { /* */ } }, () => {});
+  const supDoc = (S, extra) => ({ owner: KRU.uid, slug: KRU.slug, nom: KRU.nom || (SITE_EDIT && SITE_EDIT.heroTitle) || '', email: KRU.email || '', msgs: S.msgs.slice(1).map((m) => ({ from: m.from === 'kroma' ? 'kroma' : 'pro', at: m.at, txt: m.txt })), at: Date.now(), ...extra });
+  window.__KRsupSend = async (S) => { try { await KK.setDoc(sref, supDoc(S, { unreadAdmin: true, seenPro: S.seen }), { merge: true }); } catch (e) { console.error('Kroma : message non envoyé', e); try { toast('Message non envoyé : vérifiez votre connexion', 'err'); } catch (x) { /* */ } } };
+  window.__KRsupOpen = (S) => { if (supSeen !== S.seen && S.msgs.length > 1) { supSeen = S.seen; KK.setDoc(sref, { owner: KRU.uid, seenPro: S.seen }, { merge: true }).catch(() => {}); } };
+  // Annonces publiées depuis la console
+  const showAnn = (list) => { const t = parisNow().date, act = (list || []).filter((a) => !a.fin || a.fin >= t), id = 'krAnn'; let el = document.getElementById(id);
+    if (!act.length) { if (el) el.remove(); return; } const host = document.querySelector('#admin'); if (!host) return;
+    if (!el) { el = document.createElement('div'); el.id = id; el.style.cssText = 'padding:8px 14px;font-size:.88rem;display:grid;gap:4px;background:color-mix(in srgb,var(--plum) 10%,var(--surface));border-bottom:1px solid var(--line)'; const kb = host.querySelector('.kband'); kb ? kb.after(el) : host.prepend(el); }
+    const C = { info: '#2b7bbf', nouveaute: '#7c3aed', maintenance: '#b7791f', panne: '#b42318' };
+    el.innerHTML = act.map((a) => `<div><b style="color:${C[a.type] || 'inherit'}">${esc(a.t || '')}</b> · ${esc(a.m || '')}</div>`).join(''); };
+  let ANN = [];
+  KK.onSnapshot(KK.doc(KK.db, 'config', 'annonces'), (d) => { try { ANN = d.exists() ? JSON.parse(d.data().list || '[]') : []; } catch (e) { ANN = []; } showAnn(ANN); }, () => {});
+  setInterval(() => { if (ANN.length && !document.getElementById('krAnn')) showAnn(ANN); }, 2000);
+}
+// Messages clientes ↔ pro (fils « cl: ») et forfaits visibles dans l'espace client Kroma
+if (KRM === 'pro' && KK) {
+  const TH = {}, sentIds = new Set(); let packLast = '';
+  try { if (window.__KA) window.__KA.msgSeed = true; } catch (e) { /* */ } setTimeout(() => { try { if (window.__KA) window.__KA.msgSeed = true; const i = MSGS.findIndex((m) => m.id === 'mseed'); if (i > -1) MSGS.splice(i, 1); } catch (e) { /* */ } }, 0);
+  KK.onSnapshot(KK.query(KK.collection(KK.db, 'cmsg'), KK.where('owner', '==', KRU.uid)), (sn) => { let ch = false;
+    sn.docs.forEach((d) => { const x = d.data(); TH[x.thread] = d.id;
+      (x.msgs || []).forEach((m) => { const id = 'k' + d.id + '_' + m.at; if (MSGS.some((y) => y.id === id || (y.who === m.who && y.at === m.at && y.thread === x.thread))) return;
+        MSGS.push({ id, thread: x.thread, who: m.who, name: m.name || (m.who === 'client' ? x.clientName : ''), txt: m.txt, at: m.at, read: m.who === 'pro' }); sentIds.add(id); ch = true; }); });
+    if (ch) { try { window.__Krefresh && window.__Krefresh(); } catch (e) { /* */ } } }, () => {});
+  setInterval(async () => {
+    for (const m of MSGS) { if (m.who !== 'pro' || !String(m.thread).startsWith('cl:') || sentIds.has(m.id)) continue; const id = TH[m.thread]; if (!id) continue; sentIds.add(m.id);
+      try { const d = await KK.getDoc(KK.doc(KK.db, 'cmsg', id)); const x = d.data() || {}; await KK.updateDoc(KK.doc(KK.db, 'cmsg', id), { msgs: [...(x.msgs || []), { who: 'pro', name: m.name || '', txt: m.txt, at: m.at }], unreadClient: true, unreadPro: false, at: Date.now() }); } catch (e) { sentIds.delete(m.id); } }
+    // forfaits vendus avec un e-mail : visibles par la cliente dans son espace
+    try { const L = PACKS_SOLD.filter((p) => p.email).map((p) => ({ id: p.id, email: String(p.email).toLowerCase().trim(), name: p.name || '', label: (SEANCES.find((s) => s.id === p.packId) || {}).name || 'Forfait', n: +p.n || 0, used: +p.used || 0, exp: p.exp || '', date: p.date || '' }));
+      const j = JSON.stringify(L); if (j !== packLast) { for (const p of L) await KK.setDoc(KK.doc(KK.db, 'packs', KRU.uid + '_' + p.id), { ...p, owner: KRU.uid, site: KRU.slug, siteName: KRU.nom || '', at: Date.now() }); packLast = j; } } catch (e) { /* */ }
+  }, 5000);
+}
+// Site public : on arrive sur l'accueil (sauf lien direct vers une page)
+if (KRM === 'site') {
+  addEventListener('load', () => setTimeout(() => { if (location.hash && location.hash.length > 1) return; const a = document.querySelector('#nav a[data-page="accueil"]') || document.querySelector('a.brand[data-page="accueil"]'); if (a) a.click(); }, 60));
+}
+
+// Réglage « Pressothérapie » (spécifique à certains instituts) masqué si aucune prestation ne l'utilise
+if (KRM === 'pro') setInterval(() => { try { const pe = document.getElementById('p-edit'); if (pe && !SERVICES.some((x) => x.presso)) { const c = pe.closest('.card') || pe.parentElement; if (c && c.style.display !== 'none') c.style.display = 'none'; } } catch (e) { /* */ } }, 700);
+// Rappels SMS par le raccourci iPhone : la liste du jour est préparée ici, lue par /api/sms-rappels avec la clé personnelle
+if (KRM === 'pro' && KK) {
+  const qref = KK.doc(KK.db, 'smsq', KRU.uid); let qLast = '';
+  setInterval(async () => { try { if (!window.__KRrem || !window.__KA) return; const items = window.__KRrem(), key = window.__KA.scKey || ''; const j = JSON.stringify([key, items]);
+    if (j !== qLast) { await KK.setDoc(qref, { owner: KRU.uid, site: KRU.slug, key, items, at: Date.now() }, { merge: true }); qLast = j; } } catch (e) { /* */ } }, 6000);
+  KK.onSnapshot(qref, (d) => { try { const acks = (d.exists() && d.data().acks) || []; if (acks.length && window.__KRremDone && window.__KRremDone(acks)) { window.__Ksave && window.__Ksave(); window.__Krefresh && window.__Krefresh(); } } catch (e) { /* */ } }, () => {});
+}
+// Pendant une reprise (ex. Isabelle avant la bascule) : la réservation renvoie vers son site actuel
+if (KRM === 'site' && window.__KRREDIR && /^https:\/\//.test(window.__KRREDIR)) {
+  document.addEventListener('click', (e) => { const a = e.target.closest('a[href="#reserver"],a[href="#rdv"],[data-page="rdv"],[data-page="moi"]'); if (!a) return; e.preventDefault(); e.stopPropagation(); location.href = window.__KRREDIR; }, true);
 }

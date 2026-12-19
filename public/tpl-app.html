@@ -4041,6 +4041,7 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
   const reminderDate = () => { let d = now().date, k = Number(A.data.settings.reminderDays || 1); while (k > 0) { d = addDays(d, 1); if (businessWindows(d).length) k--; } return d; };
   const inWindow = (b) => b.date > now().date && b.date <= reminderDate();
   const pendingReminders = () => A.data.bookings.filter((b) => inWindow(b) && b.status === 'confirmed' && !b.reminderSent && b.phone).sort((a, b) => (a.date + String(a.start).padStart(4, '0')).localeCompare(b.date + String(b.start).padStart(4, '0')));
+  window.__KRrem = () => pendingReminders().map((b) => ({ id: b.id, tel: b.phone, texte: reminderText(b) })); window.__KRremDone = (ids) => { let n = 0; A.data.bookings.forEach((b) => { if (ids.includes(b.id) && !b.reminderSent) { b.reminderSent = true; n++; } }); return n; };
   function plus() {
     const pend = pendingReminders().length, auto = A.data.settings.reminderMode === 'auto';
     $('#view').innerHTML = `<span class="eyebrow">Plus</span><h1>Réglages et outils</h1>${meCard()}
@@ -4079,9 +4080,11 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
   // ---------------- MESSAGERIE AVEC L'ÉDITEUR (support) ----------------
   // En ligne : chaque message est écrit dans la base (collection support/{compte}) et l'éditeur reçoit une notification sur son iPhone.
   const SUP = { msgs: [{ from: 'kroma', at: addDays(now().date, -6) + 'T09:12', txt: 'Bienvenue sur Kroma ! Une question, un souci, une idée ? Écrivez-nous ici, nous répondons dans ce fil, en général sous 24 h (jours ouvrés).' }], seen: 1 };
+  window.__KRSUP = SUP; window.__KRsupRefresh = () => { if (document.querySelector("#sup-th")) support(); };
   const supportLine = () => { const n = SUP.msgs.filter((m) => m.from === 'kroma').length - SUP.seen; return n > 0 ? `<b>${n} nouvelle${n > 1 ? 's' : ''} réponse${n > 1 ? 's' : ''}</b>` : 'Une question, un souci : réponse dans ce fil'; };
   function support() {
     SUP.seen = SUP.msgs.filter((m) => m.from === 'kroma').length;
+    try { window.__KRsupOpen && window.__KRsupOpen(SUP); } catch (e) { /* */ }
     const fd = (s) => new Date(s + ':00').toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
     $('#view').innerHTML = `<span class="eyebrow">Plus</span><h1>Écrire à l’équipe Kroma</h1>
       <p class="muted">Pour toute question sur votre site, l’agenda, la compta ou votre abonnement. Les réponses arrivent ici.</p>
@@ -4094,7 +4097,7 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
     $('#sup-view').onchange = (e) => { SUP.view = e.target.checked ? new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10) : null; support(); toast(SUP.view ? 'Accès en lecture seule accordé pour 7 jours' : 'Accès retiré'); };
     $('#sup-f').onsubmit = (e) => { e.preventDefault(); const v = $('#sup-t').value.trim(); if (v.length < 3) { $('#sup-err').innerHTML = '<div class="msg err">Écrivez votre message.</div>'; return; }
       const d = new Date(), at = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}T${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-      SUP.msgs.push({ from: 'me', at, txt: `[${$('#sup-sub').value}] ${v}` }); support(); toast('Message envoyé à l’équipe Kroma'); };
+      SUP.msgs.push({ from: 'me', at, txt: `[${$('#sup-sub').value}] ${v}` }); try { window.__KRsupSend && window.__KRsupSend(SUP); } catch (e) { /* */ } support(); toast('Message envoyé à l’équipe Kroma'); };
   }
 
   // ---------------- RÉSEAUX SOCIAUX (liens affichés sur le site) ----------------

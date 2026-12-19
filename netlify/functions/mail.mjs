@@ -64,27 +64,33 @@ export default async (req) => {
   const nom = cfg.nom || b.siteName || 'Votre professionnel', proMail = cfg.mail, client = [b.firstName, b.lastName].filter(Boolean).join(' ');
   const url = `${new URL(req.url).origin}/${b.site}`, sent = [];
   const pf = cfg.fn || nom, pc = b.firstName || '', acompte = +b.deposit || 0, prix = eur(b.price);
+  // Textes modifiés dans la console (Mails automatiques) : prioritaires sur les textes d'origine
+  let ED = {}; try { const mc = await readDoc('config/mails'); ED = JSON.parse((mc && mc.ed) || '{}') || {}; } catch (e) { ED = {}; }
+  const V = { prenom_client: pc, nom_client: b.lastName || '', prenom_pro: pf, nom_pro: nom, prestation: b.serviceName || '', date: day(b.date), heure: hm(b.start), duree: b.end > b.start ? dur(b.end - b.start) : '',
+    adresse: [cfg.adr, cfg.ville].filter(Boolean).join(', '), prix: prix || '', acompte: eur(acompte) || '0 €', reste: prix ? eur((+b.price || 0) - acompte) : '', motif: b.cancelReason || '', lien: url };
+  const fill = (t) => String(t || '').replace(/\{([a-z_]+)\}/g, (x, k) => (k in V ? V[k] : ''));
+  const custom = (id, def) => { const e = ED[id]; if (!e || !e.s || !e.b) return def; return { subject: fill(e.s), text: para(fill(e.b)), btn: e.btn != null ? e.btn : def.btn, title: '' }; };
   const footCli = `Envoyé par Kroma pour ${nom}.${cfg.tel ? ` Une question ? Appelez ${pf} au ${cfg.tel}.` : ''} Les réponses à cet e-mail ne sont pas lues.`;
   const footPro = 'Kroma · Pour nous écrire, passez par la messagerie de votre espace pro.';
   const proUrl = `${new URL(req.url).origin}/pro`;
+  const go = async (to, toName, id, def, link, foot, reply) => { const D = custom(id, def); await send(to, toName, D.subject, layout({ pro: nom, title: D.title, text: D.text, btn: D.btn, url: link, foot }), reply); };
+  const recapC = recapBox(b, cfg), dureeTxt = b.end > b.start ? ` (${dur(b.end - b.start)})` : '';
   try {
     if (type === 'booking' && b.status === 'confirmed') {
-      if (b.email) await send(b.email, client, `Rendez-vous confirmé le ${day(b.date)} à ${hm(b.start)}`, layout({ pro: nom, title: 'Votre rendez-vous est confirmé',
-        text: para(`Bonjour ${pc},`) + recapBox(b, cfg) + para((acompte ? `Acompte réglé : ${eur(acompte)}.${prix ? ` Reste à payer sur place : ${eur((+b.price || 0) - acompte)}.` : ''}` : prix ? `Règlement sur place : ${prix}.` : '') + `\n\nUn empêchement ? Vous pouvez déplacer ou annuler depuis votre espace, dans « Mes RDV », jusqu’à 24 heures avant.`),
-        btn: 'Voir mon rendez-vous', url, foot: footCli }), proMail), sent.push('client');
-      if (proMail) await send(proMail, nom, `Nouveau rendez-vous : ${client}, ${day(b.date)} à ${hm(b.start)}`, layout({ pro: nom, title: 'Nouveau rendez-vous en ligne',
-        text: para(`Bonjour ${pf},\n\n${client} a réservé ${b.serviceName} le ${day(b.date)} à ${hm(b.start)}${b.end > b.start ? ` (${dur(b.end - b.start)})` : ''}.${acompte ? `\nAcompte réglé : ${eur(acompte)}.` : ''}`) + `<p style="margin:0 0 14px;color:#4a5068">${esc([b.phone, b.email].filter(Boolean).join(' · '))}</p>${b.note ? `<p style="margin:0 0 14px">💬 ${esc(b.note)}</p>` : ''}`,
-        btn: 'Voir dans l’agenda', url: proUrl, foot: footPro }), b.email || undefined), sent.push('pro');
+      if (b.email) { await go(b.email, client, 'rdv_conf', { subject: `Rendez-vous confirmé le ${day(b.date)} à ${hm(b.start)}`, title: 'Votre rendez-vous est confirmé', btn: 'Voir mon rendez-vous',
+        text: para(`Bonjour ${pc},`) + recapC + para((acompte ? `Acompte réglé : ${eur(acompte)}.${prix ? ` Reste à payer sur place : ${eur((+b.price || 0) - acompte)}.` : ''}` : prix ? `Règlement sur place : ${prix}.` : '') + `\n\nUn empêchement ? Vous pouvez déplacer ou annuler depuis votre espace, dans « Mes RDV », jusqu’à 24 heures avant.`) }, url, footCli, proMail); sent.push('client'); }
+      if (proMail) { await go(proMail, nom, 'pro_rdv', { subject: `Nouveau rendez-vous : ${client}, ${day(b.date)} à ${hm(b.start)}`, title: 'Nouveau rendez-vous en ligne', btn: 'Voir dans l’agenda',
+        text: para(`Bonjour ${pf},\n\n${client} a réservé ${b.serviceName} le ${day(b.date)} à ${hm(b.start)}${dureeTxt}.${acompte ? `\nAcompte réglé : ${eur(acompte)}.` : ''}`) + `<p style="margin:0 0 14px;color:#4a5068">${esc([b.phone, b.email].filter(Boolean).join(' · '))}</p>${b.note ? `<p style="margin:0 0 14px">💬 ${esc(b.note)}</p>` : ''}` }, proUrl, footPro, b.email || undefined); sent.push('pro'); }
     }
     if (type === 'cancel' && b.status === 'cancelled') {
-      if (isClient && proMail) await send(proMail, nom, `${client} a annulé son rendez-vous du ${day(b.date)}`, layout({ pro: nom, title: 'Rendez-vous annulé par une cliente',
-        text: para(`Bonjour ${pf},\n\n${client} a annulé ${b.serviceName} du ${day(b.date)} à ${hm(b.start)}. Le créneau est de nouveau libre en ligne.`),
-        btn: 'Voir l’agenda', url: proUrl, foot: footPro })), sent.push('pro');
-      if (b.email) await send(b.email, client, isPro ? `${pf} a dû annuler votre rendez-vous du ${day(b.date)}` : `Votre rendez-vous du ${day(b.date)} est annulé`, layout({ pro: nom,
-        title: isPro ? 'Votre rendez-vous est annulé' : 'Annulation bien prise en compte',
-        text: isPro ? para(`Bonjour ${pc},\n\n${pf} a dû annuler votre rendez-vous ${b.serviceName} du ${day(b.date)} à ${hm(b.start)}.${b.cancelReason ? `\nMotif : ${b.cancelReason}` : ''}\n\n${acompte ? `Votre acompte de ${eur(acompte)} vous est remboursé en totalité sous 5 à 10 jours. ` : ''}Toutes nos excuses pour ce contretemps : vous pouvez choisir un autre créneau dès maintenant.`)
-          : para(`Bonjour ${pc},\n\nVotre rendez-vous ${b.serviceName} du ${day(b.date)} à ${hm(b.start)} chez ${nom} est bien annulé.${acompte ? `\n\nAnnulé plus de 24 heures avant : votre acompte de ${eur(acompte)} vous est remboursé sous 5 à 10 jours. Annulé moins de 24 heures avant, il reste acquis à ${pf}, comme indiqué lors de la réservation.` : ''}`),
-        btn: isPro ? 'Choisir un autre créneau' : 'Reprendre un rendez-vous', url, foot: footCli }), proMail), sent.push('client');
+      if (isClient && proMail) { await go(proMail, nom, 'pro_annul', { subject: `${client} a annulé son rendez-vous du ${day(b.date)}`, title: 'Rendez-vous annulé par une cliente', btn: 'Voir l’agenda',
+        text: para(`Bonjour ${pf},\n\n${client} a annulé ${b.serviceName} du ${day(b.date)} à ${hm(b.start)}. Le créneau est de nouveau libre en ligne.`) }, proUrl, footPro); sent.push('pro'); }
+      if (b.email) {
+        if (isPro) await go(b.email, client, 'rdv_annule_pro', { subject: `${pf} a dû annuler votre rendez-vous du ${day(b.date)}`, title: 'Votre rendez-vous est annulé', btn: 'Choisir un autre créneau',
+          text: para(`Bonjour ${pc},\n\n${pf} a dû annuler votre rendez-vous ${b.serviceName} du ${day(b.date)} à ${hm(b.start)}.${b.cancelReason ? `\nMotif : ${b.cancelReason}` : ''}\n\n${acompte ? `Votre acompte de ${eur(acompte)} vous est remboursé en totalité sous 5 à 10 jours. ` : ''}Toutes nos excuses pour ce contretemps : vous pouvez choisir un autre créneau dès maintenant.`) }, url, footCli, proMail);
+        else await go(b.email, client, 'rdv_annule_cli', { subject: `Votre rendez-vous du ${day(b.date)} est annulé`, title: 'Annulation bien prise en compte', btn: 'Reprendre un rendez-vous',
+          text: para(`Bonjour ${pc},\n\nVotre rendez-vous ${b.serviceName} du ${day(b.date)} à ${hm(b.start)} chez ${nom} est bien annulé.${acompte ? `\n\nAnnulé plus de 24 heures avant : votre acompte de ${eur(acompte)} vous est remboursé sous 5 à 10 jours. Annulé moins de 24 heures avant, il reste acquis à ${pf}, comme indiqué lors de la réservation.` : ''}`) }, url, footCli, proMail);
+        sent.push('client'); }
     }
   } catch (e) { return json(502, { error: 'Envoi impossible', detail: String(e.message || e).slice(0, 200), sent }); }
   return json(200, { ok: true, sent });

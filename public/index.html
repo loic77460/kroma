@@ -378,7 +378,7 @@ footer .in{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
     <details><summary>Mes données sont-elles protégées ?</summary><p>Vos données et celles de vos clients ne servent qu’à faire fonctionner votre site et votre agenda. Elles ne sont jamais revendues, et vous pouvez demander leur export ou leur suppression à tout moment.</p></details>
   </div>
   <details class="askq" id="contact"><summary>Vous ne trouvez pas votre réponse ? <b>J’ai une question</b></summary>
-    <form class="contact" id="cform" name="contact" method="POST" data-netlify="true" netlify-honeypot="piege">
+    <form class="contact" id="cform" name="contact">
       <input type="hidden" name="form-name" value="contact"><p hidden><label>Ne pas remplir <input name="piege"></label></p>
       <label class="fl" for="f-mail">Votre e-mail</label><input id="f-mail" name="email" type="email" required autocomplete="email" placeholder="prenom@exemple.fr">
       <label class="fl" for="f-metier">Votre métier</label><select id="f-metier" name="metier"><option>Coaching sportif</option><option>Thérapies douces</option><option>Massage et bien-être</option><option>Beauté et esthétique</option><option>Barbier et coiffure</option><option>Cours particuliers</option><option>Autre</option></select>
@@ -396,17 +396,18 @@ footer .in{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
 </div></section>
 
 
+<script>window.kSendMsg=async m=>{let db=null;try{db=await window.claude?.use?.('db')}catch{}if(db)return db.collection('messages').add(m);
+ if(/claude|anthropic|usercontent/.test(location.hostname)||(location.protocol!=='https:'&&location.hostname!=='localhost'))throw new Error('preview');
+ const F={};for(const[k,v]of Object.entries(m))F[k]=typeof v==='boolean'?{booleanValue:v}:typeof v==='number'?{integerValue:String(v)}:{stringValue:String(v)};
+ const r=await fetch('https://firestore.googleapis.com/v1/projects/kroma-beta/databases/(default)/documents/messages?key=AIzaSyAKwlvXrTbHCbSx6_r_XIacGAgN2T0BKVI',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({fields:F})});if(!r.ok)throw new Error('envoi '+r.status)};</script>
 <script>{const f=document.getElementById('mform'),note=t=>document.getElementById('m-note').textContent=t;
-f.addEventListener('submit',async e=>{e.preventDefault();let db=null;try{db=await window.claude?.use?.('db')}catch{}
-  if(!db){note('Aperçu : l’envoi fonctionnera une fois la page en ligne.');return}
+f.addEventListener('submit',async e=>{e.preventDefault();
   const d=new Date(),day=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-  try{await db.collection('messages').add({mail:f.email.value.trim(),job:'Métier à ajouter',text:`Métier : ${f.job.value.trim().slice(0,80)}\nStatut : ${f.st.value}`,date:day,at:Date.now(),done:false});f.reset();note('Merci ! Nous vous écrivons dès que votre métier est disponible.')}catch(er){note('Envoi impossible pour le moment, réessayez plus tard.')}});}</script>
+  try{await window.kSendMsg({mail:f.email.value.trim().slice(0,200),job:'Métier à ajouter',text:`Métier : ${f.job.value.trim().slice(0,80)}\nStatut : ${f.st.value}`,date:day,at:Date.now(),done:false});f.reset();note('Merci ! Nous vous écrivons dès que votre métier est disponible.')}catch(er){note(er&&er.message==='preview'?'Aperçu : l’envoi fonctionnera une fois la page en ligne.':'Envoi impossible pour le moment, réessayez plus tard.')}});}</script>
 <script>{const f=document.getElementById('cform'),note=t=>document.getElementById('f-note').textContent=t;
-f.addEventListener('submit',async e=>{const live=location.protocol==='https:'&&!/claude|anthropic|usercontent|localhost/.test(location.hostname);if(live)return;e.preventDefault();
-  let db=null;try{db=await window.claude?.use?.('db')}catch{}
-  if(!db){note('Aperçu : l’envoi fonctionnera une fois la page en ligne.');return}
+f.addEventListener('submit',async e=>{e.preventDefault();if(f.piege&&f.piege.value){f.reset();note('Merci, votre question est envoyée. Réponse par e-mail.');return}
   const d=new Date(),day=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-  try{await db.collection('messages').add({mail:f.email.value.trim(),job:f.metier.value,text:f.message.value.trim().slice(0,2000),date:day,at:Date.now(),done:false});f.reset();note('Merci, votre question est envoyée. Réponse par e-mail.')}catch(er){note('Envoi impossible pour le moment, réessayez plus tard.')}});}</script>
+  try{await window.kSendMsg({mail:f.email.value.trim().slice(0,200),job:String(f.metier.value).slice(0,80),text:f.message.value.trim().slice(0,2000),date:day,at:Date.now(),done:false});f.reset();note('Merci, votre question est envoyée. Réponse par e-mail.')}catch(er){note(er&&er.message==='preview'?'Aperçu : l’envoi fonctionnera une fois la page en ligne.':'Envoi impossible pour le moment, réessayez plus tard.')}});}</script>
 <footer><div class="in"><span><b>Kroma</b> · site, réservation, paiements et compta pour les indépendants sur rendez-vous</span><span>Démo : « Studio Axel » et « Institut Lila » sont fictifs · <a href="conditions.html" style="color:inherit">Conditions et confidentialité</a> · <a href="console.html" style="color:inherit">Espace éditeur</a></span></div></footer>
 
 <script>/* Places au prix de lancement : en ligne, le nombre pris vient de la base (abonnées au tarif de lancement). */
@@ -429,7 +430,7 @@ f.addEventListener('submit',async e=>{const live=location.protocol==='https:'&&!
  paint(0);start();document.addEventListener('visibilitychange',()=>document.hidden?clearInterval(tm):start());})();
 </script>
 <script>(()=>{const $=id=>document.getElementById(id),esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- const live=/netlify\.app$|kroma\./.test(location.hostname);
+ const live=!/claude|anthropic|usercontent/.test(location.hostname);
  if(!live)document.querySelectorAll('#lgMenu a').forEach(a=>a.href='app.html');
  const b=$('lgBtn'),m=$('lgMenu');b.onclick=e=>{e.stopPropagation();const o=m.hidden;m.hidden=!o;b.setAttribute('aria-expanded',o)};document.addEventListener('click',e=>{if(!m.hidden&&!m.contains(e.target)){m.hidden=true;b.setAttribute('aria-expanded','false')}});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!m.hidden){m.hidden=true;b.focus()}});
  const JN={institut:'Institut, ongles',coiffure:'Coiffure, barbier',coach:'Coach sportif',bienetre:'Sophro, bien-être',sante:'Santé',osteo:'Ostéopathe',hypnose:'Hypnose, naturopathie',massage:'Massage bien-être',photo:'Photographe',menage:'Ménage, repassage',jardin:'Espaces verts',babysit:'Babysitting',cours:'Cours particuliers',tonte:'Petits jobs',animaux:'Garde d’animaux',info:'Dépannage informatique'};
