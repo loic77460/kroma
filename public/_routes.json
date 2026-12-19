@@ -29,6 +29,8 @@
   "/sw.js",
   "/tenant-build.js",
   "/tpl-app.html",
-  "/tpl-app"
+  "/tpl-app",
+  "/favicon.ico",
+  "/favicon.png"
  ]
 }

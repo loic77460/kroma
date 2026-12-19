@@ -442,4 +442,4 @@ f.addEventListener('submit',async e=>{e.preventDefault();if(f.piege&&f.piege.val
   const hit=L.filter(p=>{const t=norm([p.nom,p.ville,p.job,p.sous].join(' '));return q.every(w=>t.includes(w))}).slice(0,30);
   R.innerHTML=hit.length?hit.map(p=>`<a href="/${encodeURIComponent(p.id)}"><b>${esc(p.nom)}</b><small>${esc([p.job,p.ville].filter(Boolean).join(' · ')||p.sous)}</small></a>`).join(''):'<p class="none">Aucun pro trouvé pour cette recherche. Essayez avec une ville voisine ou un autre métier.</p>'}
  $('fForm').addEventListener('submit',go);let t;$('fQ').addEventListener('input',()=>{clearTimeout(t);t=setTimeout(go,300)});
-})();</script>
+})();</script<link rel="icon" type="image/png" href="/icon-192.png"><link rel="apple-touch-icon" href="/icon-180.png">>
