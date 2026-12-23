@@ -3363,7 +3363,9 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
   // retour : bouton « précédent » du téléphone, ou glisser depuis le bord gauche de l'écran
   let swipeBack = null;
   window.addEventListener('popstate', (e) => { clearTimeout(swipeBack); swipeBack = null; const t = e.state && e.state.krTab; if (t) go(t, {}, true); else if (A.tab !== 'jour') go(PARENT[A.tab] || (A.tab === 'plus' ? 'jour' : 'plus'), {}, true); });
-  (() => { let sx = 0, sy = 0, on = false;
+  // iPhone/iPad (Safari et appli installée) : le glissé depuis le bord est déjà géré par le système ;
+  // le doubler bloquait l'écran quand les deux retours se chevauchaient. On ne l'ajoute qu'ailleurs.
+  if (!(/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1))) (() => { let sx = 0, sy = 0, on = false;
     document.addEventListener('touchstart', (e) => { const t = e.touches[0]; on = t.clientX < 28 && A.tab !== 'jour'; sx = t.clientX; sy = t.clientY; }, { passive: true });
     document.addEventListener('touchend', (e) => { if (!on) return; on = false; const t = e.changedTouches[0]; if (t.clientX - sx > 70 && Math.abs(t.clientY - sy) < 60) { const tab0 = A.tab; clearTimeout(swipeBack); swipeBack = setTimeout(() => { swipeBack = null; if (A.tab === tab0) history.back(); }, 350); } }, { passive: true }); })();
   function render() {
