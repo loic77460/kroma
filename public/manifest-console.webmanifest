@@ -1,0 +1,1 @@
+{"name": "Kroma · Console", "short_name": "Kroma Console", "start_url": "/console", "scope": "/", "display": "standalone", "background_color": "#8a8f98", "theme_color": "#8a8f98", "icons": [{"src": "/icon-console-192.png", "sizes": "192x192", "type": "image/png"}, {"src": "/icon-console-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}]}

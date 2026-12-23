@@ -73,6 +73,7 @@ window.__KRbook = async (body) => {
       serviceId: body.serviceId || '', serviceName: s ? s.name : (body.serviceName || ''), price: s ? s.price : '', firstName: body.firstName || '', lastName: body.lastName || '',
       email: body.email || '', phone: body.phone || '', address: body.address || '', zip: body.zip || '', city: body.city || '', note: KT_SANTE ? '' : (body.note || ''),
       optIn: !!body.optIn, status: 'confirmed', source: 'en ligne', slot: body.groupOf ? '' : sid, groupOf: body.groupOf || '', createdAt: Date.now() };
+    try { const cd = await KK.getDoc(KK.doc(KK.db, 'clients', KK.auth.currentUser.uid)); const av = cd.exists() && cd.data().avatar; if (av && /^data:image\/(jpeg|png|webp);base64,/.test(av) && av.length < 60000) data.avatar = av; } catch (e) { /* */ }
     const dep = (window.__KRpay && s && !body.packId && typeof depOfSvc === 'function') ? Math.max(0, +depOfSvc(s) || 0) : 0;
     if (dep > 0) { data.depositDue = dep; data.depositPaid = false; }
     const mv = new URLSearchParams(location.search).get('deplacer');
@@ -137,7 +138,7 @@ if (KRM === 'pro' && KK) {
   const snap = () => ({ v: 1, db: DEMO.db, tarifs: DEMO.tarifs, SITE_EDIT, PROFIL, TEAM, RES, SVC_RES, LIEUX, SVC_COLORS, SVC_DEP, SVC_OPT, MSGS, PACKS_SOLD, WAITLIST, SEANCES, SERVICES, REVIEWS, A: krPick(window.__KA, KR_AKEYS) });
   const pub = () => { const t = parisNow().date, act = DEMO.db.bookings.filter((b) => isActive(b) && b.date >= addDays(t, -1));
     return { busy: act.map((b) => [b.date, b.start, b.end]), openings: DEMO.db.openings.filter((o) => o.date >= t), closures: DEMO.db.closures, settings: DEMO.db.settings, hours: DEMO.tarifs.horaires || null,
-      services: SERVICES, tarifs: { sections: DEMO.tarifs.sections }, siteEdit: {}, svcOpt: SVC_OPT, svcDep: SVC_DEP, profil: PROFIL, lieux: LIEUX, seances: SEANCES.filter((x) => x.online !== false), groups: DEMO.db.bookings.filter((b) => b.group && b.status === 'confirmed' && b.date >= t).map((b) => ({ id: b.id, serviceId: b.serviceId, serviceName: b.serviceName, date: b.date, start: b.start, end: b.end, proId: b.proId, group: b.group, taken: DEMO.db.bookings.filter((x) => x.groupOf === b.id && isActive(x)).length })), pay: (window.__KA && window.__KA.opts && window.__KA.opts.stripeLink) || '', at: Date.now() }; };
+      services: SERVICES, tarifs: { sections: DEMO.tarifs.sections }, siteEdit: {}, svcOpt: SVC_OPT, svcDep: SVC_DEP, profil: PROFIL, lieux: LIEUX, seances: SEANCES.filter((x) => x.online !== false), groups: DEMO.db.bookings.filter((b) => b.group && b.status === 'confirmed' && b.date >= t).map((b) => ({ id: b.id, serviceId: b.serviceId, serviceName: b.serviceName, date: b.date, start: b.start, end: b.end, proId: b.proId, group: b.group, taken: DEMO.db.bookings.filter((x) => x.groupOf === b.id && isActive(x)).length })), pay: (window.__KA && window.__KA.opts && window.__KA.opts.stripeLink) || '', promos: (window.__KA && window.__KA.opts && window.__KA.opts.promos) || [], banner: (window.__KA && window.__KA.opts && window.__KA.opts.banner) || '', at: Date.now() }; };
   let last = '', lastPub = '', saving = false;
   const synced = {};
   const save = async (force) => {
@@ -166,7 +167,7 @@ if (KRM === 'pro' && KK) {
     let changed = false;
     sn.docs.forEach((d) => { const x = d.data(); let b = DEMO.db.bookings.find((y) => y.fb === d.id);
       if (!b && x.status === 'confirmed') { DEMO.db.bookings.push({ id: 'w' + d.id, fb: d.id, slot: x.slot, date: x.date, start: x.start, end: x.end, serviceId: x.serviceId, serviceName: x.serviceName, price: x.price,
-        firstName: x.firstName, lastName: x.lastName, name: [x.firstName, x.lastName].filter(Boolean).join(' '), email: x.email, phone: x.phone, address: x.address, zip: x.zip, city: x.city, note: x.note, optIn: x.optIn, depositDue: x.depositDue || 0, depositPaid: !!x.depositPaid, ...(x.groupOf ? { groupOf: x.groupOf } : {}),
+        firstName: x.firstName, lastName: x.lastName, name: [x.firstName, x.lastName].filter(Boolean).join(' '), email: x.email, phone: x.phone, address: x.address, zip: x.zip, city: x.city, note: x.note, optIn: x.optIn, depositDue: x.depositDue || 0, depositPaid: !!x.depositPaid, clientUid: x.client || '', avatar: x.avatar || '', ...(x.groupOf ? { groupOf: x.groupOf } : {}),
         status: 'confirmed', source: 'en ligne', createdAt: x.createdAt || Date.now(), accepted: { at: x.createdAt || Date.now() } }); synced[d.id] = ['confirmed', x.date, x.start, x.end].join('|'); changed = true; }
       else if (b && x.status === 'cancelled' && b.status !== 'cancelled') { b.status = 'cancelled'; b.cancelledBy = x.cancelledBy || 'client'; synced[d.id] = ['cancelled', b.date, b.start, b.end].join('|'); changed = true; } });
     if (changed) { try { window.__Krefresh && window.__Krefresh(); } catch (e) { /* */ } save(); }
@@ -270,6 +271,68 @@ if (KRM === 'pro' && KK) {
     if (!r.ok) throw new Error(j.error || 'L’IA n’a pas répondu, réessayez.');
     return j;
   };
+}
+// Assistant IA : la clé API du pro reste côté serveur (/api/ai)
+if (KRM === 'pro' && KK) {
+  window.__krAIcall = async (action, body) => {
+    const u = KK.auth.currentUser; if (!u) throw new Error('Reconnectez-vous pour utiliser votre IA.');
+    const r = await fetch('/api/ai', { method: 'POST', headers: { 'content-type': 'application/json', Authorization: 'Bearer ' + await u.getIdToken() }, body: JSON.stringify({ action, ...(body || {}) }) });
+    let j = {}; try { j = await r.json(); } catch (e) { /* */ }
+    if (!r.ok) { const e = new Error(j.error || 'Votre IA n’a pas répondu, réessayez.'); e.code = j.code; throw e; }
+    return j;
+  };
+}
+// Liste d'attente : le pro voit les inscriptions de ses client(e)s et leur propose un créneau
+if (KRM === 'pro' && KK) {
+  window.__KWAIT = [];
+  KK.onSnapshot(KK.query(KK.collection(KK.db, 'waitlist'), KK.where('owner', '==', KRU.uid)), (sn) => {
+    window.__KWAIT = sn.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => (a.at || 0) - (b.at || 0));
+    try { window.__KRwaitChanged && window.__KRwaitChanged(); } catch (e) { /* */ } }, (e) => console.error(e));
+  window.__KRwait = {
+    offer: async (id, o) => { await KK.updateDoc(KK.doc(KK.db, 'waitlist', id), { status: 'offered', offer: o, offerAt: Date.now() }); krWaitMail(id); },
+    remove: async (id) => { await KK.deleteDoc(KK.doc(KK.db, 'waitlist', id)); },
+  };
+}
+const krWaitMail = async (id) => { try { const u = KK.auth.currentUser; const t = await u.getIdToken(); await fetch('/api/mail', { method: 'POST', headers: { 'content-type': 'application/json', Authorization: 'Bearer ' + t }, body: JSON.stringify({ type: 'wait', wait: id }) }); } catch (e) { /* */ } };
+// Prestations à domicile : adresses géolocalisées pour les temps de route
+if (KRM === 'pro') setTimeout(async () => { try { const t = parisNow().date, L = DEMO.db.bookings.filter((b) => b.home && b.address && b.date >= t && b.date <= addDays(t, 14) && isActive(b));
+  if (!L.length) return; await geoFetch(HOME.base); for (const b of L) await geoFetch([b.address, b.zip, b.city].filter(Boolean).join(', ')); window.__Krefresh && window.__Krefresh(); } catch (e) { /* */ } }, 2500);
+// Documents partagés avec la client(e) (comptes rendus hors mode santé)
+if (KRM === 'pro' && KK) window.__KRdoc = async (client, title, text, old) => { if (old) { try { await KK.deleteDoc(KK.doc(KK.db, 'docs', old)); } catch (e) { /* */ } }
+  const r = await KK.addDoc(KK.collection(KK.db, 'docs'), { owner: KRU.uid, client, site: KRU.slug, siteName: KRU.nom || (SITE_EDIT && SITE_EDIT.heroTitle) || '', title: String(title).slice(0, 120), text: String(text).slice(0, 19000), at: Date.now() }); return r.id; };
+// Cartes de fidélité : un tampon par prestation réalisée, pour chaque client(e) ayant un compte Kroma
+if (KRM === 'pro' && KK) {
+  let cardLast = '';
+  setInterval(async () => { try { const A = window.__KA; const F = A && A.opts && A.opts.fid; if (!F || !F.on) return; const t = parisNow().date, by = {};
+    for (const b of DEMO.db.bookings) { if (!b.fb || !b.clientUid || b.status !== 'confirmed' || b.noshow || b.date > t || b.groupOf) continue; (by[b.clientUid] = by[b.clientUid] || { n: 0, name: b.firstName || '' }).n++; }
+    const j = JSON.stringify([F, by]); if (j === cardLast) return; cardLast = j;
+    for (const [cl, v] of Object.entries(by)) await KK.setDoc(KK.doc(KK.db, 'cards', KRU.uid + '_' + cl), { owner: KRU.uid, client: cl, site: KRU.slug, siteName: KRU.nom || (SITE_EDIT && SITE_EDIT.heroTitle) || '', stamps: v.n, goal: Math.max(2, +F.n || 10), reward: String(F.reward || ''), at: Date.now() });
+  } catch (e) { console.error(e); } }, 15000);
+}
+// Site : promotions (prix barrés), bandeau d'annonce, cœur « favori », inscription en liste d'attente
+if (KRM === 'site') {
+  const P = window.__KRP || {}, t = parisNow().date, promos = (P.promos || []).filter((x) => x && x.from <= t && x.to >= t);
+  window.__KRpromos = promos;
+  const fmt = (n) => `${(Math.round(n * 100) / 100).toLocaleString('fr-FR', { minimumFractionDigits: n % 1 ? 2 : 0 })} €`;
+  for (const pr of promos) for (const sid of pr.svcs || []) { const sv = SERVICES.find((x) => x.id === sid); const n = sv && priceNum(sv.price); if (!n) continue;
+    const nv = Math.round(n * (100 - pr.pct)) / 100; sv.oldPrice = sv.price; sv.price = fmt(nv); sv.promo = pr.title + ' −' + pr.pct + ' %';
+    for (const sec of DEMO.tarifs.sections || []) for (const l of sec.lignes || []) if (normSearch(l.libelle) === normSearch(sv.name) && !l.old) { l.old = l.prix; l.prix = `${fmt(nv)} (au lieu de ${l.old}, ${pr.title})`; } }
+  const addUI = () => { const cl = document.getElementById('client'); if (!cl || document.getElementById('kr-ban')) return;
+    const msg = P.banner || (promos[0] ? `${promos[0].title} : −${promos[0].pct} % sur ${promos[0].svcs.map((x) => (SERVICES.find((y) => y.id === x) || {}).name).filter(Boolean).join(', ')} jusqu’au ${new Date(promos[0].to).toLocaleDateString('fr-FR')}` : '');
+    if (msg) { const d = document.createElement('div'); d.id = 'kr-ban'; d.style.cssText = 'background:linear-gradient(90deg,#4f46e5,#a855f7,#ec4899);color:#fff;text-align:center;padding:9px 14px;font:600 14px/1.35 system-ui,sans-serif'; d.textContent = msg; cl.insertBefore(d, cl.firstChild); }
+    const h = cl.querySelector('.hactions'); if (h && KK && !document.getElementById('kr-fav')) { const b = document.createElement('button'); b.id = 'kr-fav'; b.type = 'button'; b.className = 'ibtn'; b.title = 'Ajouter à mes favoris'; b.textContent = '♡'; b.style.fontSize = '1.2rem';
+      const paint = (on) => { b.textContent = on ? '♥' : '♡'; b.style.color = on ? '#e11d48' : ''; b.setAttribute('aria-label', on ? 'Retirer de mes favoris' : 'Ajouter à mes favoris'); };
+      const me = async () => { const u = KK.auth.currentUser; if (!u || u.isAnonymous) return null; const d = await KK.getDoc(KK.doc(KK.db, 'clients', u.uid)); return d.exists() ? d.data() : {}; };
+      me().then((c) => paint(!!(c && (c.favs || []).includes(KRU.slug)))).catch(() => {});
+      b.onclick = async () => { const u = KK.auth.currentUser; if (!u || u.isAnonymous) { alert('Connectez-vous à votre espace client Kroma (menu › Mon espace client) pour ajouter ce site à vos favoris.'); return; }
+        try { const c = await me(), f = new Set(c.favs || []), on = !f.has(KRU.slug); on ? f.add(KRU.slug) : f.delete(KRU.slug); await KK.setDoc(KK.doc(KK.db, 'clients', u.uid), { favs: [...f] }, { merge: true }); paint(on); } catch (e) { alert('Impossible pour le moment, réessayez.'); } };
+      h.insertBefore(b, h.firstChild); } };
+  addUI(); document.addEventListener('DOMContentLoaded', addUI); setTimeout(addUI, 800);
+  // inscription en liste d'attente (depuis la page de réservation)
+  window.__KRwaitJoin = async (svcId, comment) => { const u = KK && KK.auth.currentUser; if (!u || u.isAnonymous) return { ok: false, error: 'Connectez-vous à votre compte Kroma pour vous inscrire.' };
+    try { const c = (await KK.getDoc(KK.doc(KK.db, 'clients', u.uid))).data() || {}, sv = SERVICES.find((x) => x.id === svcId);
+      await KK.addDoc(KK.collection(KK.db, 'waitlist'), { client: u.uid, owner: KRU.owner, site: KRU.slug, siteName: KRU.nom || SITE_EDIT.heroTitle || '', svcId: svcId || '', svcName: sv ? sv.name : '', comment: String(comment || '').slice(0, 500), name: [c.first || c.firstName || '', c.last || c.lastName || ''].join(' ').trim() || u.email, phone: c.phone || '', email: u.email || c.email || '', avatar: c.avatar || '', status: 'waiting', at: Date.now() });
+      return { ok: true }; } catch (e) { console.error(e); return { ok: false, error: 'Inscription impossible pour le moment.' }; } };
 }
 // Avis vérifiés : laissés par les clientes après un vrai rendez-vous (onglet Mes RDV de leur compte), affichés sur le site et dans l'espace pro
 if ((KRM === 'site' || KRM === 'pro') && KK) {

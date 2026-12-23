@@ -2744,7 +2744,9 @@ function estCalc(id, q, sel = {}) { const e = estOf(id); if (!e) return null; le
   e.opts.forEach(([l, mn, qty], i) => { const v = sel[i]; if (!v) return; const n = qty ? +v : 1; m += mn * n; L.push(qty ? `${l.replace(/\s*\(.*\)/, '')} × ${n}` : l); });
   const dur = Math.max(30, Math.ceil(m / 15) * 15); return { dur, price: Math.round(dur / 60 * e.rate * 100) / 100, txt: L.join(' · ') }; }
 const placeTxt = (b) => b && (b.home ? [b.address, b.zip, b.city].filter(Boolean).join(', ') : HOME.base);
-const coordOf = (txt) => { const n = normSearch(String(txt || '')).replace(/[’']/g, ' ').replace(/\s+/g, '-'); const k = Object.keys(VILLES).sort((a, b) => b.length - a.length).find((v) => n.includes(v)); return k ? VILLES[k] : null; };
+const GEO = {}; const geoKey = (t) => normSearch(String(t || '')).replace(/\s+/g, ' ').trim();
+async function geoFetch(txt) { const k = geoKey(txt); if (!k || k in GEO) return GEO[k]; try { const r = await fetch('https://api-adresse.data.gouv.fr/search/?limit=1&q=' + encodeURIComponent(txt)); const j = await r.json(); const c = j.features?.[0]?.geometry?.coordinates; GEO[k] = c ? [c[1], c[0]] : null; } catch (x) { GEO[k] = null; } return GEO[k]; }
+const coordOf = (txt) => { if (GEO[geoKey(txt)]) return GEO[geoKey(txt)]; const n = normSearch(String(txt || '')).replace(/[’']/g, ' ').replace(/\s+/g, '-'); const k = Object.keys(VILLES).sort((a, b) => b.length - a.length).find((v) => n.includes(v)); return k ? VILLES[k] : null; };
 const kmBetween = (a, b) => { const A = coordOf(a), B = coordOf(b); if (!A || !B) return null; const R = 6371, r = Math.PI / 180, dl = (B[0] - A[0]) * r, dg = (B[1] - A[1]) * r, h = Math.sin(dl / 2) ** 2 + Math.cos(A[0] * r) * Math.cos(B[0] * r) * Math.sin(dg / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)) * 1.35; };
 const travelMin = (a, b) => { if (!a || !b || normSearch(a) === normSearch(b)) return 0; const km = kmBetween(a, b); return km == null ? 25 : Math.max(5, Math.ceil((km / 45 * 60 + 5) / 5) * 5); };
 const mapLinks = (addr) => { const e = encodeURIComponent(addr); return { plans: `https://maps.apple.com/?daddr=${e}&dirflg=d`, google: `https://www.google.com/maps/dir/?api=1&destination=${e}&travelmode=driving`, waze: `https://waze.com/ul?q=${e}&navigate=yes` }; };
@@ -2762,7 +2764,7 @@ const activePack = (phone, svcId, date) => { const k = String(phone || '').repla
 let ADDRESS = '17 rue de la Chapelle Saint-Sépulcre, 45200 Paucourt';
 // Coordonnées principales modifiables (Plus › Lieux, Mon site) : met à jour l'adresse, le téléphone et le bas de page du site
 function krApplyCoords() { try { const E = SITE_EDIT || {}, e = (x) => String(x ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  if (E.adresse) ADDRESS = [E.adresse, E.ville].filter(Boolean).join(', '); if (E.tel) PHONE = E.tel; if (E.review) GOOGLE_REVIEW_URL = E.review;
+  if (E.adresse) ADDRESS = [E.adresse, E.ville].filter(Boolean).join(', '); if (E.tel) PHONE = E.tel; if (E.review) GOOGLE_REVIEW_URL = E.review; if (E.home && E.home.base) Object.assign(HOME, E.home); else if (window.__KRM) HOME.base = ADDRESS;
   const f = document.querySelector('footer.site'); if (f) { const a = f.querySelector('[data-addr]'); if (a && E.adresse) a.innerHTML = e(E.adresse) + (E.ville ? '<br>' + e(E.ville) : ''); const t = f.querySelector('[data-tel]'); if (t && E.tel) { t.textContent = E.tel; t.href = 'tel:' + String(E.tel).replace(/[^\d+]/g, ''); } }
   const so = E.soc || {}; document.querySelectorAll('[data-social]').forEach((a) => { const u = so[a.dataset.social]; a.hidden = !u; if (u) a.href = u; else a.removeAttribute('href'); });
 } catch (x) { /* */ } }
@@ -3182,9 +3184,12 @@ function mountBooking(root, api) {
     $('#wl-o').onclick = () => { const t = parisNow().date; w.innerHTML = `<form class="card" id="wl-f" style="margin-top:12px"><b>Liste d’attente · ${esc(S.svc.name)}</b><p class="muted" style="margin:4px 0 8px">Vous recevez un SMS dès qu’une place se libère. Premier arrivé, premier servi.</p>
       <div class="row2"><div><label for="wl-n">Prénom et nom</label><input id="wl-n" required autocomplete="name"></div><div><label for="wl-p">Téléphone</label><input id="wl-p" type="tel" required autocomplete="tel"></div></div>
       <div class="row2"><div><label for="wl-a">Disponible à partir du</label><input id="wl-a" type="date" min="${t}" value="${t}"></div><div><label for="wl-b">Jusqu’au</label><input id="wl-b" type="date" min="${t}" value="${addDays(t, 30)}"></div></div>
-      <label for="wl-x">Vos préférences (facultatif)</label><input id="wl-x" placeholder="Ex. le matin, pas le mercredi">
+      <label for="wl-x">Un petit mot (jours, horaires, prestation souhaitée…)</label><input id="wl-x" maxlength="300" placeholder="Ex. le matin, pas le mercredi">
       <button class="btn" style="margin-top:10px">M’inscrire</button><p class="muted" style="margin:8px 0 0;font-size:.8rem">Votre nom et votre numéro servent uniquement à vous prévenir. Vous êtes retiré(e) de la liste à la date indiquée.</p></form>`;
-      $('#wl-f').onsubmit = (e) => { e.preventDefault(); const name = $('#wl-n').value.trim(), phone = $('#wl-p').value.trim(); if (!name || phoneKey(phone).length < 9) return;
+      $('#wl-f').onsubmit = async (e) => { e.preventDefault(); const name = $('#wl-n').value.trim(), phone = $('#wl-p').value.trim();
+        if (window.__KRwaitJoin) { const fr = $('#wl-a').value, to = $('#wl-b').value, pref = $('#wl-x').value.trim(); const r = await window.__KRwaitJoin(S.svc.id, [pref, fr && to ? `disponible du ${new Date(fr).toLocaleDateString('fr-FR')} au ${new Date(to).toLocaleDateString('fr-FR')}` : ''].filter(Boolean).join(' · '));
+          w.innerHTML = r.ok ? '<div class="msg ok" style="margin-top:12px">C’est noté ! Vous êtes prévenu(e) par e-mail dès qu’une place vous est proposée. Retrouvez vos inscriptions dans votre espace client, onglet Attente.</div>' : `<div class="msg err" style="margin-top:12px">${esc(r.error)} <a href="/compte">Mon espace client</a></div>`; return; }
+        if (!name || phoneKey(phone).length < 9) return;
         WAITLIST.push({ id: 'w' + Date.now(), svcId: S.svc.id, svcName: S.svc.name, proId: S.pro || null, name, phone, pref: $('#wl-x').value.trim(), from: $('#wl-a').value, to: $('#wl-b').value, at: parisNow().date });
         w.innerHTML = '<div class="msg ok" style="margin-top:12px">C’est noté ! Vous recevrez un SMS dès qu’une place se libère.</div>'; }; }; }
   root.addEventListener('click', (e) => { if (e.target.id === 'pl-ch') { S.placeOk = false; pick(S.svc.id, true); } if (e.target.id === 'es-ch') { S.estOk = false; pick(S.svc.id, true); } });
@@ -3198,7 +3203,8 @@ function mountBooking(root, api) {
       if (!P || !S.placeOk) { $('#days').innerHTML = `<div class="desc">${esc(S.svc.desc || '')}</div><form class="card" id="pl-f"><b>🏠 Prestation à domicile</b><p class="muted" style="margin:4px 0 8px">Indiquez l’adresse du rendez-vous : les créneaux tiennent compte du temps de route.</p>
           <label for="pl-a">Adresse</label><input id="pl-a" autocomplete="street-address" value="${esc(P?.address || '')}"><div class="row2"><div><label for="pl-z">Code postal</label><input id="pl-z" inputmode="numeric" maxlength="5" autocomplete="postal-code" value="${esc(P?.zip || '')}"></div><div><label for="pl-c">Ville</label><input id="pl-c" autocomplete="address-level2" value="${esc(P?.city || '')}"></div></div><div id="pl-e"></div>
           <button class="btn" style="margin-top:10px;width:100%">Voir les créneaux</button></form>`;
-        $('#pl-f').onsubmit = (e) => { e.preventDefault(); const pl = { address: $('#pl-a').value.trim(), zip: $('#pl-z').value.trim(), city: $('#pl-c').value.trim() };
+        $('#pl-f').onsubmit = async (e) => { e.preventDefault(); const pl = { address: $('#pl-a').value.trim(), zip: $('#pl-z').value.trim(), city: $('#pl-c').value.trim() };
+          await Promise.all([geoFetch(HOME.base), geoFetch(`${pl.address}, ${pl.zip} ${pl.city}`), geoFetch(pl.city + ' ' + pl.zip)]); GEO[geoKey(pl.city + ' ' + pl.zip)] = GEO[geoKey(`${pl.address}, ${pl.zip} ${pl.city}`)] || GEO[geoKey(pl.city + ' ' + pl.zip)];
           if (pl.address.length < 4 || !/^\d{5}$/.test(pl.zip) || pl.city.length < 2) { $('#pl-e').innerHTML = '<div class="msg err">Adresse complète, s’il vous plaît.</div>'; return; }
           const km = kmBetween(HOME.base, pl.city + ' ' + pl.zip); if (km != null && km > HOME.radius) { $('#pl-e').innerHTML = `<div class="msg err">Cette adresse est à environ ${Math.round(km)} km : hors de la zone de déplacement (${HOME.radius} km). Appelez le ${PHONE} pour en parler.</div>`; return; }
           S.place = pl; S.placeOk = true; pick(id, true); }; return; } }
@@ -3282,6 +3288,7 @@ function mountBooking(root, api) {
 
 const K = 1.15; // pixels par minute dans la vue journée
 const ICONS = {
+  accueil: '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>',
   jour: '<path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4"/><rect x="7" y="13" width="4" height="4" rx="1"/>',
   liste: '<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
   ajout: '<path d="M12 5v14M5 12h14"/>',
@@ -3291,14 +3298,15 @@ const ICONS = {
   compta: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 7h8M8 11h8M8 15h5"/>',
   plus: '<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>',
 };
-const TABS = [['jour', 'Journée'], ['ajout', 'Ajouter'], ['encaisser', 'Encaisser'], ['clientes', 'Client(e)s'], ['compta', 'Compta'], ['plus', 'Plus']];
-const PARENT = { agenda: 'plus', lieux: 'plus', ressources: 'plus', profil: 'plus', fiscal: 'plus', reseaux: 'plus', avis: 'plus', apparence: 'plus', abonnement: 'plus', liste: 'plus', rappels: 'plus', tarifs: 'plus', stats: 'plus', notifs: 'plus', sms: 'clientes' };
+const TABS = window.__KRM === 'pro' ? [['accueil', 'Accueil'], ['jour', 'Journée'], ['encaisser', 'Encaisser'], ['clientes', 'Client(e)s'], ['compta', 'Compta'], ['plus', 'Plus']] : [['jour', 'Journée'], ['ajout', 'Ajouter'], ['encaisser', 'Encaisser'], ['clientes', 'Client(e)s'], ['compta', 'Compta'], ['plus', 'Plus']];
+const PARENT = { assistant: 'plus', promos: 'plus', attente: 'accueil', ajout: 'jour', agenda: 'plus', lieux: 'plus', ressources: 'plus', profil: 'plus', fiscal: 'plus', reseaux: 'plus', avis: 'plus', apparence: 'plus', abonnement: 'plus', liste: 'plus', rappels: 'plus', tarifs: 'plus', stats: 'plus', notifs: 'plus', sms: 'clientes' };
 const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const smsHref = (p, body) => smsLink(p, body, isIOS());
 
 function mountAgenda(root, api, { sheetHost = document.body } = {}) {
   const now = () => parisNow();
   const A = { tab: 'jour', day: now().date, services: [], data: null, add: {}, openDay: null };
+  if (window.__KRM === 'pro') A.tab = 'accueil';
   const $ = (s) => root.querySelector(s);
 
   root.classList.add('agenda-app');
@@ -3349,7 +3357,8 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
     tabs.innerHTML = TABS.filter(([k]) => tabOk(k)).map(([k, l]) => `<button type="button" class="${cur === k ? 'on' : ''}" data-t="${k}" style="position:relative">${k === 'plus' && pend && A.data.settings.reminderMode !== 'auto' ? `<i class="badge">${pend}</i>` : ''}${k === 'encaisser' && A.data && unpaidList().length ? `<i class="badge">${unpaidList().length}</i>` : ''}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICONS[k]}</svg>${l}</button>`).join('');
     tabs.querySelectorAll('[data-t]').forEach((b) => b.onclick = () => go(b.dataset.t, b.dataset.t === 'ajout' ? { add: {} } : {}));
     if (!A.data) { $('#view').innerHTML = '<p class="muted">Chargement…</p>'; return; }
-    ({ jour, liste, ajout, ouvrir, clientes, compta, abonnement, apparence, avis, reseaux, plus, rappels, tarifs, sms, stats, notifs, support, monsite, paiements: encaisser, encaisser, partage, ia, infos, compte, options, donnees, equipe, qui, paie, attente, parrain, forfaits, collectifs, messages, affiches, lieux, ressources, profil, fiscal, agenda })[A.tab]();
+    setTimeout(() => { try { renderFab(); } catch (x) { /* */ } }, 0);
+    ({ accueil, assistant, promos, jour, liste, ajout, ouvrir, clientes, compta, abonnement, apparence, avis, reseaux, plus, rappels, tarifs, sms, stats, notifs, support, monsite, paiements: encaisser, encaisser, partage, ia, infos, compte, options, donnees, equipe, qui, paie, attente, parrain, forfaits, collectifs, messages, affiches, lieux, ressources, profil, fiscal, agenda })[A.tab]();
   }
 
   // ---------------- feuilles (bas d'écran) ----------------
@@ -3385,7 +3394,7 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
   function bookingSheet(b) {
     const s = svc(b.serviceId), col = colorOf(b.serviceId), dur = b.end - b.start;
     const next = A.data.bookings.filter((x) => isActive(x) && x.id !== b.id && x.date === b.date && x.start >= b.start).sort((x, y) => x.start - y.start)[0];
-    sheet(`<h3><i class="dot" style="background:${col.bg}"></i>${esc(b.name)}</h3>
+    sheet(`<h3 style="display:flex;align-items:center;gap:10px">${b.avatar ? avatarOf(b, 44) : `<i class="dot" style="background:${col.bg}"></i>`}${esc(b.name)}</h3>
       <p><b>${esc(b.serviceName)}</b><br><span>${capFirst(longDate(b.date))}</span> · ${hhmm(b.start)}–${hhmm(b.end)}</p>
       ${b.estimate ? `<p class="muted" style="margin:0">📐 ${esc(b.estimate)} · estimé ${esc(b.price || '')}</p>` : ''}
       <p>${payPill(b)} ${b.escrow === 'held' ? '<span class="pill">🔒 acompte bloqué jusqu’à confirmation du client (48 h max)</span>' : b.escrow === 'released' ? '<span class="pill ok">acompte confirmé par le client</span>' : b.escrow === 'dispute' ? `<span class="pill warn">litige signalé par le client : ${esc(b.escrowWhy || '')}</span>` : ''} ${b.reminderSent ? '<span class="pill">rappel envoyé</span>' : ''} ${b.moved ? '<span class="pill">déplacé</span>' : ''}</p>
@@ -4072,7 +4081,7 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
   const pendingReminders = () => A.data.bookings.filter((b) => inWindow(b) && b.status === 'confirmed' && !b.reminderSent && b.phone).sort((a, b) => (a.date + String(a.start).padStart(4, '0')).localeCompare(b.date + String(b.start).padStart(4, '0')));
   window.__KRrem = () => pendingReminders().map((b) => ({ id: b.id, tel: b.phone, texte: reminderText(b) })); window.__KRremDone = (ids) => { let n = 0; A.data.bookings.forEach((b) => { if (ids.includes(b.id) && !b.reminderSent) { b.reminderSent = true; n++; } }); return n; };
   const PLUS_GROUPS = [['Mon agenda', ['ouvrir', 'liste', 'rappels', 'notifs', 'agenda', 'lieux', 'ressources', 'collectifs']],
-    ['Mon site et ma visibilité', ['monsite', 'profil', 'partage', 'tarifs', 'promos', 'apparence', 'reseaux', 'avis', 'affiches', 'ia']],
+    ['Mon site et ma visibilité', ['assistant', 'monsite', 'profil', 'partage', 'tarifs', 'promos', 'apparence', 'reseaux', 'avis', 'affiches', 'ia']],
     ['Clients et ventes', ['forfaits', 'options', 'messages', 'sms', 'stats']],
     ['Gestion', ['fiscal', 'donnees', 'abonnement', 'parrain']],
     ['Mon compte Kroma', ['compte', 'infos', 'support']]];
@@ -4081,6 +4090,8 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
     const pend = pendingReminders().length, auto = A.data.settings.reminderMode === 'auto';
     $('#view').innerHTML = `<span class="eyebrow">Plus</span><h1>Réglages et outils</h1>${meCard()}
       ${[['paie', '📄', 'Mes fiches de paie', PAYS().filter((x) => x.proId === ME()).length + ' fiche(s)'], ['abonnement', '💳', 'Mon abonnement', billLine()], ['rappels', '⏰', 'Rappels de RDV', auto ? `Automatiques · ${smsLine()}` : `Manuels, depuis votre téléphone${pend ? ` · <b>${pend} à envoyer</b>` : ''}`],
+        ...(window.__krAIcall ? [['assistant', '✨', 'Mon assistant IA', 'Votre IA (Mistral, Gemini, ChatGPT, Claude) : parlez-lui, elle prépare, vous validez']] : []),
+        ['promos', '🏷️', 'Promotions et annonces', (OPT().promos || []).length ? `${OPT().promos.length} promotion${OPT().promos.length > 1 ? 's' : ''}` : 'Fête des mères, Black Friday, bandeau sur le site'],
         ['liste', '📋', 'Tous les rendez-vous', 'Liste des RDV à venir'],
         ['notifs', '🔔', 'Notifications des nouveaux RDV', 'Être prévenue sur ce téléphone à chaque réservation'],
         ['stats', '📊', 'Statistiques', 'Rendez-vous, chiffre d’affaires, client(e)s, visites du site'],
@@ -4113,6 +4124,246 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
         `${h ? `<h3 class="plus-h">${h}</h3>` : ''}<button type="button" class="svc" data-go="${k}"><span>${i}&nbsp; ${t}<small>${d}</small></span><span aria-hidden="true">›</span></button>`).join('')}`;
     root.querySelectorAll('[data-go]').forEach((b) => b.onclick = () => go(b.dataset.go));
   }
+
+  // ================= TABLEAU DE BORD, TÂCHES, LISTE D'ATTENTE, PROMOTIONS, ASSISTANT IA =================
+  const eur0 = (n) => `${Math.round(n || 0).toLocaleString('fr-FR')} €`;
+  const actB = () => A.data.bookings.filter((b) => isActive(b) && b.date > '1990' && (!teamOn() || proOf(b) === ME()));
+  const avgPrice = () => { const L = SERVICES.map((s) => priceNum(s.price)).filter((x) => x > 0); return L.length ? L.reduce((a, b) => a + b, 0) / L.length : 0; };
+  const perMin = () => { const L = SERVICES.filter((s) => priceNum(s.price) > 0 && s.duration > 0); return L.length ? L.reduce((a, s) => a + priceNum(s.price) / s.duration, 0) / L.length : 0; };
+  const cashOfMonth = (ym) => actB().filter((b) => b.date.startsWith(ym) && b.date <= now().date && cashedOf(b)).reduce((a, b) => a + priceB(b), 0);
+  const KWAIT = () => (window.__KWAIT || []).filter((w) => w.status !== 'done' && w.status !== 'cancelled');
+  // Créneaux libres des prochains jours, avec leur valeur estimée
+  function freeSoon(days = 3) { const out = [], st0 = { bookings: A.data.bookings.filter((b) => isActive(b)) }, pm = perMin(), t = now();
+    for (let i = 0; i < days; i++) { const d = addDays(t.date, i); for (const [s, e] of freeGaps(d, st0)) { if (d === t.date && e <= t.minutes + 15) continue; const s2 = d === t.date ? Math.max(s, Math.ceil((t.minutes + 15) / 15) * 15) : s; if (e - s2 >= 30) out.push({ date: d, s: s2, e, v: Math.round((e - s2) * pm) }); } }
+    return out; }
+  // Les tâches du jour : tout ce qui attend une action du pro
+  function tasks() { const T = [], t = now().date;
+    const rem = pendingReminders().length; if (rem && A.data.settings.reminderMode !== 'auto') T.push({ i: '🔔', t: `${rem} rappel${rem > 1 ? 's' : ''} de RDV à envoyer`, go: 'rappels' });
+    const up = unpaidList(); if (up.length) T.push({ i: '💶', t: `${up.length} impayé${up.length > 1 ? 's' : ''} à relancer · ${eur0(up.reduce((a, b) => a + (b.unpaid.m ?? restOf(b)), 0))}`, go: 'encaisser' });
+    const dep = actB().filter((b) => b.depositDue && !b.depositPaid && b.date >= t); if (dep.length) T.push({ i: '💳', t: `${dep.length} acompte${dep.length > 1 ? 's' : ''} à vérifier`, go: 'jour' });
+    const toCash = actB().filter((b) => b.date === t && b.status === 'confirmed' && !b.cashed && !b.unpaid && !b.packId && b.end <= now().minutes); if (toCash.length) T.push({ i: '✅', t: `${toCash.length} RDV d’aujourd’hui à encaisser`, go: 'encaisser' });
+    const w = KWAIT().filter((x) => x.status === 'waiting'); if (w.length) T.push({ i: '⏳', t: `${w.length} client${w.length > 1 ? 's' : ''} en liste d’attente`, go: 'attente' });
+    try { msgSeed(); const n = MSGS.filter((m) => !m.read && m.thread.startsWith('cl:') && m.who === 'client').length; if (n) T.push({ i: '💬', t: `${n} message${n > 1 ? 's' : ''} de client(e)s non lu${n > 1 ? 's' : ''}`, go: 'messages' }); } catch (x) { /* */ }
+    const rv = REVIEWS.filter((r) => !r.reply && !r.hidden && String(r.id).startsWith('fb_')).length; if (rv) T.push({ i: '⭐', t: `${rv} avis client${rv > 1 ? 's' : ''} sans réponse`, go: 'avis' });
+    try { const f = fiscTasks().filter((x) => ['soon', 'late'].includes(fiscState(x))).length; if (f) T.push({ i: '🗓️', t: `${f} échéance${f > 1 ? 's' : ''} fiscale${f > 1 ? 's' : ''} à traiter`, go: 'fiscal' }); } catch (x) { /* */ }
+    try { const C = A.cpt || {}, nb = (C.bank || C.releve || []).filter((l) => !l.ok && !l.pointe).length; if (nb) T.push({ i: '🏦', t: `${nb} opération${nb > 1 ? 's' : ''} bancaire${nb > 1 ? 's' : ''} à pointer`, go: 'compta' }); } catch (x) { /* */ }
+    return T; }
+  // Relances qui rapportent : clients pas revenus, forfaits presque finis
+  async function relances() { const t = now().date, out = [];
+    try { const C = await getClients(); for (const c of C) { const h = (c.history || []).filter((b) => b.status === 'confirmed' && b.date <= t); if (h.length < 2 || !c.phone) continue; const last = h[0].date, fut = (c.history || []).some((b) => b.date > t && isActive(b));
+      const days = Math.round((new Date(t) - new Date(last)) / 864e5); if (!fut && days >= 60 && days <= 400) out.push({ k: 'dormant', c, days, svc: h[0].serviceName }); } } catch (x) { /* */ }
+    for (const p of PACKS_SOLD) if (p.n - p.used <= 1 && p.exp >= t) out.push({ k: 'pack', p });
+    return out.sort((a, b) => (b.days || 0) - (a.days || 0)).slice(0, 8); }
+
+  const DASH_CSS = `<style>
+    .dash{--g:rgba(255,255,255,.62);--gb:rgba(255,255,255,.75)}
+    .dash .hello{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 0 14px}.dash .hello h1{margin:0;font-size:1.7rem}
+    .dash .bell{position:relative;width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:var(--surface);font-size:1.25rem;cursor:pointer;flex:none}
+    .dash .bell i{position:absolute;top:-4px;right:-4px;min-width:20px;height:20px;border-radius:10px;background:#e11d48;color:#fff;font:700 .72rem/20px var(--f-body);font-style:normal;padding:0 5px}
+    .dash .hero{border-radius:22px;padding:18px;color:#fff;background:linear-gradient(135deg,#1e1b4b,#4f46e5 45%,#a855f7 75%,#ec4899);box-shadow:0 14px 40px rgba(79,70,229,.28);position:relative;overflow:hidden}
+    .dash .hero::after{content:'';position:absolute;inset:auto -40px -60px auto;width:200px;height:200px;border-radius:50%;background:rgba(255,255,255,.12);filter:blur(4px)}
+    .dash .hero small{opacity:.8;letter-spacing:.12em;text-transform:uppercase;font-size:.7rem}.dash .hero b{display:block;font-size:2.3rem;line-height:1.1;font-weight:700;margin:6px 0}
+    .dash .bar2{height:8px;border-radius:5px;background:rgba(255,255,255,.25);overflow:hidden;margin-top:10px}.dash .bar2 span{display:block;height:100%;background:linear-gradient(90deg,#fde68a,#f59e0b)}
+    .dash .kp{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+    .dash .kp div,.dash .gl{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:12px 14px;box-shadow:0 6px 20px rgba(20,20,60,.06);backdrop-filter:blur(12px)}
+    .dash .kp small{display:block;color:var(--muted);font-size:.72rem;letter-spacing:.08em;text-transform:uppercase}.dash .kp b{font-size:1.5rem;display:block;margin-top:2px}.dash .kp em{font-style:normal;color:var(--muted);font-size:.8rem}
+    .dash .gl{margin:12px 0}.dash .gl h3{margin:0 0 8px;font-size:1rem;display:flex;justify-content:space-between;align-items:center}
+    .dash .row{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}.dash .row:first-of-type{border-top:0}
+    .dash .row .x{flex:1;min-width:0}.dash .row small{color:var(--muted)}
+    .dash .bars{display:flex;align-items:flex-end;gap:8px;height:110px;margin-top:6px}.dash .bars div{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:.7rem;color:var(--muted)}
+    .dash .bars span{width:100%;border-radius:8px 8px 4px 4px;background:color-mix(in srgb,var(--accent,#4f46e5) 35%,transparent)}.dash .bars div:last-child span{background:var(--accent,#4f46e5)}
+    .kfab{position:fixed;right:16px;bottom:calc(92px + env(safe-area-inset-bottom,0px));z-index:40;display:flex;flex-direction:column;gap:10px}
+    .kfab button{width:56px;height:56px;border-radius:50%;border:0;color:#fff;font-size:1.5rem;cursor:pointer;box-shadow:0 10px 26px rgba(79,70,229,.35);background:linear-gradient(135deg,#4f46e5,#a855f7 60%,#ec4899)}
+    .kfab button.add{background:var(--ink,#16213e);box-shadow:0 10px 26px rgba(0,0,0,.25)}
+    .phone .kfab,.desk .kfab{position:absolute}
+    </style>`;
+
+  async function accueil() { const t = now(), ym = t.date.slice(0, 7), pm = new Date(new Date(ym + '-15') - 30 * 864e5).toISOString().slice(0, 7);
+    const B = actB(), today = B.filter((b) => b.date === t.date && b.status === 'confirmed' && !b.groupOf).sort((a, b) => a.start - b.start), next = today.find((b) => b.end > t.minutes);
+    const cm = cashOfMonth(ym), cp = cashOfMonth(pm), yr = t.date.slice(0, 4), cy = B.filter((b) => b.date.startsWith(yr) && b.date <= t.date && cashedOf(b)).reduce((a, b) => a + priceB(b), 0);
+    const goal = +(OPT().goal || 0), wk = B.filter((b) => b.date > t.date && b.date <= addDays(t.date, 7) && b.status === 'confirmed' && !b.groupOf).length;
+    const done = B.filter((b) => b.date.startsWith(ym) && b.date <= t.date && cashedOf(b)), basket = done.length ? done.reduce((a, b) => a + priceB(b), 0) / done.length : 0;
+    let open = 0, booked = 0; for (let i = 0; i < 7; i++) { const d = addDays(t.date, i); for (const [s, e] of adminWindows(d)) open += e - s; booked += B.filter((b) => b.date === d && !b.groupOf).reduce((a, b) => a + (b.end - b.start), 0); }
+    const fill = open ? Math.min(100, Math.round(booked / open * 100)) : 0, up = unpaidList(), upM = up.reduce((a, b) => a + (b.unpaid.m ?? restOf(b)), 0);
+    const T = tasks(), free = freeSoon(3).slice(0, 4), W = KWAIT(), months = [...Array(6)].map((_, i) => { const d = new Date(t.date.slice(0, 7) + '-15'); d.setMonth(d.getMonth() - 5 + i); const k = d.toISOString().slice(0, 7); return [k, cashOfMonth(k)]; }), mx = Math.max(1, ...months.map((m) => m[1]));
+    const hi = t.minutes < 12 * 60 ? 'Bonjour' : t.minutes < 18 * 60 ? 'Bon après-midi' : 'Bonsoir', fn = (window.__KRU && window.__KRU.fn) || (PROFIL && PROFIL.prenom) || '';
+    $('#view').innerHTML = `${DASH_CSS}<div class="dash"><div class="hello"><div><span class="eyebrow">${capFirst(longDate(t.date))}</span><h1>${hi}${fn ? ' ' + esc(fn) : ''}</h1></div><button type="button" class="bell" id="d-bell" aria-label="${T.length} tâche(s) à faire">🔔${T.length ? `<i>${T.length}</i>` : ''}</button></div>
+      <div class="hero"><small>Encaissé ce mois</small><b>${eur0(cm)}</b><span style="opacity:.9">${cp ? `${cm >= cp ? '▲' : '▼'} ${Math.abs(Math.round((cm - cp) / cp * 100))} % par rapport au mois dernier` : 'Premier mois sur Kroma'} · ${eur0(cy)} depuis janvier</span>
+        ${goal ? `<div class="bar2"><span style="width:${Math.min(100, Math.round(cy / goal * 100))}%"></span></div><span style="font-size:.8rem;opacity:.85">Objectif ${yr} : ${eur0(goal)} · reste ${eur0(Math.max(0, goal - cy))}</span>` : `<button type="button" class="linkbtn" id="d-goal" style="color:#fff;margin-top:8px">Fixer un objectif annuel</button>`}</div>
+      <div class="kp"><div><small>RDV aujourd’hui</small><b>${today.length}</b><em>${wk} dans les 7 jours</em></div><div><small>Remplissage</small><b>${fill} %</b><em>des créneaux, 7 jours</em></div>
+        <div><small>Panier moyen</small><b>${basket ? eur0(basket) : '–'}</b><em>par RDV encaissé</em></div><div style="${upM ? 'border-color:#fecaca' : ''}"><small>Impayés</small><b style="${upM ? 'color:#e11d48' : ''}">${eur0(upM)}</b><em>${up.length} à relancer</em></div></div>
+      ${next ? `<div class="gl"><h3>Prochain rendez-vous <button type="button" class="linkbtn" data-goj>Journée ›</button></h3><div class="row" data-nb="${esc(next.id)}" style="cursor:pointer">${avatarOf(next)}<div class="x"><b>${hhmm(next.start)} · ${esc(next.name)}</b><br><small>${esc(next.serviceName)}${next.home && next.address ? ' · 🏠 ' + esc(next.address) : ''}</small></div><span>›</span></div></div>` : ''}
+      <div class="gl"><h3>À faire <small class="muted">${T.length ? T.length + ' tâche' + (T.length > 1 ? 's' : '') : 'rien en attente'}</small></h3>${T.length ? T.map((x) => `<div class="row" data-tgo="${x.go}" style="cursor:pointer"><span style="font-size:1.2rem">${x.i}</span><div class="x">${x.t}</div><span>›</span></div>`).join('') : '<p class="muted" style="margin:0">Tout est à jour. 👌</p>'}</div>
+      <div class="gl"><h3>Créneaux libres à remplir</h3>${free.length ? free.map((f) => `<div class="row"><div class="x"><b>${capFirst(f.date === t.date ? 'aujourd’hui' : f.date === addDays(t.date, 1) ? 'demain' : longDate(f.date))} ${hhmm(f.s)}–${hhmm(f.e)}</b><br><small>${durLabel(f.e - f.s)} libre${f.v ? ` · ≈ ${eur0(f.v)} de chiffre d’affaires possible` : ''}</small></div>${W.length ? `<button type="button" class="btn sm ghost" data-fill="${f.date}|${f.s}|${f.e}" style="width:auto">Proposer</button>` : ''}</div>`).join('') : '<p class="muted" style="margin:0">Aucun trou dans les 3 prochains jours. 🎉</p>'}
+        ${free.length ? `<p class="muted" style="font-size:.82rem;margin:8px 0 0">${W.length ? `${W.length} client${W.length > 1 ? 's' : ''} en liste d’attente : touchez « Proposer » pour leur envoyer le créneau.` : 'Astuce : un post « créneaux libres » avec Affiches et posts remplit vite ces trous.'}</p>` : ''}</div>
+      <div class="gl"><h3>Liste d’attente <button type="button" class="linkbtn" data-goatt>Voir ›</button></h3>${W.length ? W.slice(0, 4).map((w) => `<div class="row"><div class="x"><b>${esc(w.name || 'Client(e)')}</b> · ${esc(w.svcName || 'toute prestation')}<br><small>${esc(w.comment || '')}</small></div><span class="pill ${w.status === 'offered' ? '' : 'warn'}">${w.status === 'offered' ? 'proposé' : 'en attente'}</span></div>`).join('') : '<p class="muted" style="margin:0">Personne en attente. Quand vos créneaux sont pleins, vos client(e)s peuvent s’inscrire depuis votre site.</p>'}</div>
+      <div class="gl" id="d-rel"><h3>Relances qui rapportent</h3><p class="muted" style="margin:0">Recherche…</p></div>
+      <div class="gl"><h3>Encaissé, 6 derniers mois</h3><div class="bars">${months.map(([k, v]) => `<div><small style="color:var(--ink)">${v ? Math.round(v / 100) / 10 + 'k' : ''}</small><span style="height:${Math.max(4, Math.round(v / mx * 84))}px"></span>${new Date(k + '-15').toLocaleDateString('fr-FR', { month: 'short' })}</div>`).join('')}</div></div>
+      <div class="gl" style="text-align:center"><button type="button" class="btn ghost" data-goplus style="width:100%">Tous les réglages et outils</button></div></div>`;
+    $('#d-bell').onclick = tasksSheet; root.querySelectorAll('[data-tgo]').forEach((b) => b.onclick = () => go(b.dataset.tgo));
+    root.querySelector('[data-goj]')?.addEventListener('click', () => go('jour')); root.querySelector('[data-goatt]')?.addEventListener('click', () => go('attente')); root.querySelector('[data-goplus]').onclick = () => go('plus');
+    root.querySelector('[data-nb]')?.addEventListener('click', () => bookingSheet(A.data.bookings.find((y) => y.id === next.id)));
+    root.querySelector('#d-goal')?.addEventListener('click', () => sheet(`<h3>Objectif ${yr}</h3><p class="muted">Le chiffre d’affaires encaissé que vous visez sur l’année.</p><label for="g-v">Objectif (€)</label><input id="g-v" inputmode="numeric" placeholder="Ex. 50000"><button type="button" class="btn" data-ok style="margin-top:10px">Enregistrer</button>`, (o) => { o.querySelector('[data-ok]').onclick = () => { const v = parseInt(o.querySelector('#g-v').value.replace(/\D/g, ''), 10); if (v > 0) OPT().goal = v; closeSheet(); accueil(); toast('Objectif enregistré'); }; }));
+    root.querySelectorAll('[data-fill]').forEach((b) => b.onclick = () => { const [d, s, e] = b.dataset.fill.split('|'); offerSheet({ date: d, s: +s, e: +e }); });
+    relances().then((R) => { const el = $('#d-rel'); if (!el || A.tab !== 'accueil') return;
+      el.innerHTML = `<h3>Relances qui rapportent</h3>${R.length ? R.map((r, i) => r.k === 'dormant' ? `<div class="row"><div class="x"><b>${esc(r.c.name)}</b><br><small>pas revenu(e) depuis ${r.days} jours · ${esc(r.svc || '')}</small></div><button type="button" class="btn sm ghost" data-rl="${i}" style="width:auto">Message</button></div>`
+        : `<div class="row"><div class="x"><b>${esc(r.p.name)}</b><br><small>forfait presque fini : ${r.p.n - r.p.used} séance restante</small></div><button type="button" class="btn sm ghost" data-rl="${i}" style="width:auto">Proposer</button></div>`).join('') : '<p class="muted" style="margin:0">Aucune relance à faire pour l’instant.</p>'}`;
+      el.querySelectorAll('[data-rl]').forEach((b) => b.onclick = () => { const r = R[+b.dataset.rl], nm = r.k === 'dormant' ? (r.c.firstName || r.c.name.split(' ')[0]) : r.p.name.split(' ')[0], ph = r.k === 'dormant' ? r.c.phone : r.p.phone, site = SITE_URL.replace(/#.*$/, '');
+        const txt = r.k === 'dormant' ? `Bonjour ${nm}, cela fait un moment ! Envie de reprendre rendez-vous${r.svc ? ' pour ' + r.svc.toLowerCase() : ''} ? Mes disponibilités : ${site}` : `Bonjour ${nm}, il vous reste ${r.p.n - r.p.used} séance sur votre forfait. Je peux vous en préparer un nouveau si vous le souhaitez. À bientôt !`;
+        location.href = smsHref(ph, txt); }); }); }
+
+  function tasksSheet() { const T = tasks(); sheet(`<h3>🔔 À faire</h3>${T.length ? T.map((x) => `<button type="button" class="svc" data-tg="${x.go}"><span>${x.i}&nbsp; ${x.t}</span><span>›</span></button>`).join('') : '<p class="muted">Tout est à jour.</p>'}${window.__krAI ? '<button type="button" class="btn ghost" data-ask style="margin-top:10px">✨ Demander à mon assistant</button>' : ''}<button type="button" class="btn ghost" data-x style="margin-top:8px">Fermer</button>`, (o) => {
+    o.querySelectorAll('[data-tg]').forEach((b) => b.onclick = () => { closeSheet(); go(b.dataset.tg); }); o.querySelector('[data-x]').onclick = () => closeSheet(); o.querySelector('[data-ask]')?.addEventListener('click', () => { closeSheet(); assistantOpen('Quelles sont mes tâches du jour ?'); }); }); }
+
+  // Photo / avatar de la client(e) si elle en a mis un
+  function avatarOf(b, size = 38) { const ini = esc(((b.firstName || b.name || '?')[0] || '?').toUpperCase());
+    return b.avatar && /^data:image\/(jpeg|png|webp);base64,/.test(b.avatar) ? `<img src="${b.avatar}" alt="" style="width:${size}px;height:${size}px;border-radius:50%;object-fit:cover;flex:none">` : `<span style="width:${size}px;height:${size}px;border-radius:50%;flex:none;display:inline-grid;place-items:center;background:linear-gradient(135deg,#c7d2fe,#f5d0fe);color:#3730a3;font-weight:700">${ini}</span>`; }
+
+  // ---- Liste d'attente (inscriptions des client(e)s depuis le site) ----
+  function offerSheet(slot, only) { const W = KWAIT().filter((w) => w.status === 'waiting' && (!only || w.id === only));
+    if (!W.length) return toast('Personne en liste d’attente pour l’instant');
+    const t0 = slot ? slot : { date: addDays(now().date, 1), s: 9 * 60, e: 10 * 60 };
+    sheet(`<h3>Proposer un créneau</h3><p class="muted">La client(e) le voit dans son espace (onglet Attente) et reçoit un e-mail. Vous pouvez aussi lui envoyer un SMS.</p>
+      <div class="row2"><div><label for="of-d">Jour</label><input type="date" id="of-d" value="${t0.date}"></div><div><label for="of-h">Heure</label><input type="time" id="of-h" value="${hhmm(t0.s).replace('h', ':')}"></div></div>
+      <h3 style="margin-top:12px">À qui ?</h3>${W.map((w) => `<label class="check"><input type="checkbox" data-w="${esc(w.id)}" ${only || W.length === 1 ? 'checked' : ''}><span><b>${esc(w.name || 'Client(e)')}</b> · ${esc(w.svcName || 'toute prestation')}${w.comment ? `<br><small class="muted">${esc(w.comment)}</small>` : ''}</span></label>`).join('')}
+      <button type="button" class="btn" data-ok style="margin-top:10px">Proposer ce créneau</button>`, (o) => {
+      o.querySelector('[data-ok]').onclick = async () => { const d = o.querySelector('#of-d').value, hm = o.querySelector('#of-h').value.split(':'), s = (+hm[0]) * 60 + (+hm[1] || 0), ids = [...o.querySelectorAll('[data-w]:checked')].map((x) => x.dataset.w);
+        if (!d || !ids.length) return toast('Choisissez le jour et au moins une personne', 'err');
+        for (const id of ids) { const w = KWAIT().find((x) => x.id === id); try { await window.__KRwait.offer(id, { date: d, start: s, svc: w.svcName || '' }); } catch (x) { toast('Envoi impossible, réessayez', 'err'); return; } }
+        closeSheet(); toast(`Créneau proposé à ${ids.length} client${ids.length > 1 ? 's' : ''}`); const one = ids.length === 1 && KWAIT().find((x) => x.id === ids[0]);
+        if (one && one.phone) setTimeout(() => sheet(`<h3>Lui envoyer aussi un SMS ?</h3><p class="muted">${esc(one.name)} a reçu la proposition par e-mail et dans son espace.</p><a class="btn" href="${smsHref(one.phone, `Bonjour ${(one.name || '').split(' ')[0]}, une place s’est libérée ${longDate(d)} à ${hhmm(s)}${one.svcName ? ' pour ' + one.svcName.toLowerCase() : ''}. Réservez vite : ${SITE_URL}`)}">💬 Envoyer le SMS</a><button type="button" class="btn ghost" data-x style="margin-top:8px">Non merci</button>`, (p) => { p.querySelector('[data-x]').onclick = () => closeSheet(); }), 300);
+        if (A.tab === 'attente') attente(); else if (A.tab === 'accueil') accueil(); }; }); }
+  function attente() { const W = KWAIT(), by = {}; W.forEach((w) => { const k = w.svcName || 'Toute prestation'; (by[k] = by[k] || []).push(w); });
+    $('#view').innerHTML = `<span class="eyebrow">Clients</span><h1>Liste d’attente</h1><p class="lead">Vos client(e)s s’inscrivent depuis votre site quand ils ne trouvent pas de créneau, avec un petit mot (horaires souhaités…). Quand une place se libère, ils sont prévenus ; vous pouvez aussi leur proposer un créneau.</p>
+      ${W.length ? `<div class="card"><b>${W.length} personne${W.length > 1 ? 's' : ''} en attente</b><p class="muted" style="margin:4px 0 0">${Object.entries(by).map(([k, v]) => `${esc(k)} : ${v.length}`).join(' · ')}</p>${W.length >= 3 ? '<p class="muted" style="margin:6px 0 0">Beaucoup de demandes ? Ouvrez des créneaux en plus dans Horaires et créneaux.</p>' : ''}</div>` : ''}
+      ${W.length ? W.map((w) => `<div class="card"><div class="it" style="align-items:flex-start"><span style="display:flex;gap:10px">${avatarOf(w)}<span><b>${esc(w.name || 'Client(e)')}</b> · ${esc(w.svcName || 'toute prestation')}<br><small class="muted">Inscrit(e) le ${new Date(w.at || Date.now()).toLocaleDateString('fr-FR')}${w.phone ? ' · ' + esc(w.phone) : ''}</small>${w.comment ? `<br>« ${esc(w.comment)} »` : ''}${w.status === 'offered' && w.offer ? `<br><span class="pill">proposé : ${longDate(w.offer.date)} à ${hhmm(w.offer.start)}</span>` : ''}</span></span></div>
+        <div class="acts" style="margin-top:8px"><button type="button" class="btn sm" data-of="${esc(w.id)}" style="width:auto">Proposer un créneau</button>${w.phone ? `<a class="btn sm ghost" href="tel:${esc(w.phone)}" style="width:auto">Appeler</a>` : ''}<button type="button" class="linkbtn" data-wd="${esc(w.id)}">Retirer</button></div></div>`).join('')
+        : '<div class="card"><p class="muted" style="margin:0">Personne en attente pour le moment.</p></div>'}
+      ${WAITLIST.length ? `<h3>Ajoutés à la main</h3><div class="card">${WAITLIST.map((w) => `<div class="it"><span>${esc(w.name || '')} · ${esc(w.svc || '')}</span></div>`).join('')}</div>` : ''}`;
+    root.querySelectorAll('[data-of]').forEach((b) => b.onclick = () => offerSheet(null, b.dataset.of));
+    root.querySelectorAll('[data-wd]').forEach((b) => b.onclick = async () => { if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Confirmer'; return; } try { await window.__KRwait.remove(b.dataset.wd); toast('Retiré de la liste'); } catch (x) { toast('Impossible pour le moment', 'err'); } attente(); }); }
+  window.__KRwaitChanged = () => { if (A.tab === 'attente') attente(); else if (A.tab === 'accueil') accueil(); else render(); };
+
+  // ---- Promotions et bandeau d'annonce (visibles sur le site) ----
+  const PROMOS = () => (OPT().promos = OPT().promos || []);
+  function promos() { const t = now().date, P = PROMOS(), act = (p) => p.from <= t && p.to >= t;
+    $('#view').innerHTML = `<span class="eyebrow">Plus</span><h1>Promotions et annonces</h1><p class="lead">Fête des mères, Black Friday, soldes… Une remise sur une ou plusieurs prestations, avec l’ancien prix barré sur votre site, et un bandeau en haut du site pour passer un message.</p>
+      <div class="card"><b>📣 Bandeau du site</b><p class="muted" style="margin:4px 0 8px">Une phrase courte affichée en haut de votre site (laissez vide pour ne rien afficher).</p><textarea id="pr-b" rows="2" maxlength="160" placeholder="Ex. Fête des mères : -20 % sur le semi-permanent jusqu’au 31 mai !">${esc(OPT().banner || '')}</textarea>
+        <div class="acts" style="margin-top:8px"><button type="button" class="btn sm" id="pr-bs" style="width:auto">Enregistrer le bandeau</button>${window.__krAI ? '<button type="button" class="btn sm ghost" id="pr-ai" style="width:auto">✨ Réécrire avec mon IA</button>' : ''}</div></div>
+      <h3>Promotions</h3>${P.length ? P.map((p, i) => `<div class="card"><div class="it"><span><b>${esc(p.title)}</b> · −${p.pct} %<br><small class="muted">${p.svcs.map((x) => esc(svc(x)?.name || '')).join(', ')} · du ${new Date(p.from).toLocaleDateString('fr-FR')} au ${new Date(p.to).toLocaleDateString('fr-FR')}</small></span><span class="pill ${act(p) ? '' : 'warn'}">${act(p) ? 'en cours' : p.to < t ? 'terminée' : 'à venir'}</span></div><div class="acts" style="margin-top:6px"><button type="button" class="linkbtn" data-pe="${i}">Modifier</button><button type="button" class="linkbtn" data-pd="${i}">Supprimer</button></div></div>`).join('') : '<p class="muted">Aucune promotion pour l’instant.</p>'}
+      <button type="button" class="btn" id="pr-new">+ Nouvelle promotion</button>
+      <p class="muted" style="font-size:.82rem;margin-top:10px">Les client(e)s qui ont mis votre site en favori la voient dans leur espace Kroma.</p>`;
+    $('#pr-bs').onclick = () => { OPT().banner = $('#pr-b').value.trim(); toast(OPT().banner ? 'Bandeau publié sur votre site' : 'Bandeau retiré'); };
+    $('#pr-ai')?.addEventListener('click', async () => { const v = $('#pr-b').value.trim(); if (!v) return toast('Écrivez d’abord votre idée', 'err'); $('#pr-ai').disabled = true; $('#pr-ai').textContent = '✨ …';
+      try { const r = await window.__krAI('complete', { prompt: `Réécris ce message de bandeau pour le site d'un professionnel indépendant : plus court (moins de 120 caractères), plus percutant et vendeur, sans rien inventer (garde les dates, prix et pourcentages tels quels). Réponds uniquement avec le texte.\n\nMessage : ${v}` });
+        $('#pr-b').value = String(r.text || '').trim().replace(/^["«\s]+|["»\s]+$/g, '').slice(0, 160); toast('Proposition prête : relisez puis enregistrez'); } catch (x) { toast(x.message || 'IA indisponible', 'err'); } $('#pr-ai').disabled = false; $('#pr-ai').textContent = '✨ Réécrire avec mon IA'; });
+    $('#pr-new').onclick = () => promoSheet(-1); root.querySelectorAll('[data-pe]').forEach((b) => b.onclick = () => promoSheet(+b.dataset.pe));
+    root.querySelectorAll('[data-pd]').forEach((b) => b.onclick = () => { PROMOS().splice(+b.dataset.pd, 1); promos(); toast('Promotion supprimée'); }); }
+  function promoSheet(i) { const p = i >= 0 ? PROMOS()[i] : { title: '', pct: 20, svcs: [], from: now().date, to: addDays(now().date, 14) };
+    sheet(`<h3>${i >= 0 ? 'Modifier la promotion' : 'Nouvelle promotion'}</h3><label for="pm-t">Nom (visible par les client(e)s)</label><input id="pm-t" maxlength="60" value="${esc(p.title)}" placeholder="Ex. Fête des mères">
+      <label for="pm-p">Remise (%)</label><input id="pm-p" inputmode="numeric" value="${p.pct}">
+      <div class="row2"><div><label for="pm-f">Du</label><input type="date" id="pm-f" value="${p.from}"></div><div><label for="pm-to">Au</label><input type="date" id="pm-to" value="${p.to}"></div></div>
+      <label>Prestations concernées</label>${SERVICES.filter((s) => priceNum(s.price) > 0).map((s) => `<label class="check"><input type="checkbox" data-s="${esc(s.id)}" ${p.svcs.includes(s.id) ? 'checked' : ''}><span>${esc(s.name)} · ${esc(s.price)}</span></label>`).join('')}
+      <div id="pm-e"></div><button type="button" class="btn" data-ok style="margin-top:10px">Enregistrer</button>`, (o) => {
+      o.querySelector('[data-ok]').onclick = () => { const q = { title: o.querySelector('#pm-t').value.trim(), pct: Math.round(+o.querySelector('#pm-p').value.replace(',', '.')), from: o.querySelector('#pm-f').value, to: o.querySelector('#pm-to').value, svcs: [...o.querySelectorAll('[data-s]:checked')].map((x) => x.dataset.s) };
+        if (!q.title || !(q.pct > 0 && q.pct < 100) || !q.from || !q.to || q.to < q.from || !q.svcs.length) { o.querySelector('#pm-e').innerHTML = '<div class="msg err">Nom, remise (1 à 99 %), dates et au moins une prestation.</div>'; return; }
+        if (i >= 0) PROMOS()[i] = { ...p, ...q }; else PROMOS().push({ id: 'pr' + Date.now(), ...q }); closeSheet(); promos(); toast('Promotion enregistrée : visible sur votre site aux dates choisies'); }; }); }
+
+  // ---- Assistant IA (clé API du pro) ----
+  window.__krAI = window.__krAIcall ? async (action, body) => window.__krAIcall(action, body) : null;
+  const AIS = { st: null, msgs: [] };
+  async function aiStatus(force) { if (!window.__krAIcall) return null; if (!AIS.st || force) { try { AIS.st = await window.__krAIcall('status', {}); } catch (x) { AIS.st = { connected: false, err: x.message }; } } return AIS.st; }
+  function aiCtx() { const t = now(), B = A.data.bookings.filter((b) => isActive(b) && b.date >= addDays(t.date, -7) && b.date <= addDays(t.date, 21) && !b.busy).sort((a, b) => (a.date + String(a.start).padStart(4, '0')).localeCompare(b.date + String(b.start).padStart(4, '0')));
+    const C = A.cpt || {}, yr = t.date.slice(0, 4), dep = (C.depenses || []).filter((d) => String(d.date || '').startsWith(yr)), byCat = {}; dep.forEach((d) => { byCat[d.cat || 'autre'] = (byCat[d.cat || 'autre'] || 0) + (+d.m || 0); });
+    const data = { maintenant: `${t.date} ${hhmm(t.minutes)}`, prestations: SERVICES.map((s) => ({ nom: s.name, duree: s.duration, prix: s.price })),
+      rendez_vous: B.map((b) => ({ id: b.id, date: b.date, debut: hhmm(b.start), fin: hhmm(b.end), client: SANTE ? firstOf(b) : b.name, tel: b.phone || '', email: b.email || '', prestation: SANTE ? '' : b.serviceName, prix: b.price || '', statut: b.unpaid && !b.cashed ? 'impayé' : cashedOf(b) ? 'encaissé' : b.date < t.date ? 'à encaisser' : 'à venir', domicile: b.home ? [b.address, b.city].filter(Boolean).join(' ') : '' })),
+      taches: tasks().map((x) => x.t), impayes: unpaidList().map((b) => ({ id: b.id, client: b.name, tel: b.phone, montant: b.unpaid.m ?? restOf(b), date: b.date })), liste_attente: KWAIT().map((w) => ({ client: w.name, prestation: w.svcName, mot: w.comment, tel: w.phone })),
+      compta_annee: { encaisse: actB().filter((b) => b.date.startsWith(yr) && b.date <= t.date && cashedOf(b)).reduce((a, b) => a + priceB(b), 0), depenses_par_categorie: byCat, statut: (A.struct && A.struct.regime) || '' } };
+    return { today: `${capFirst(longDate(t.date))} ${hhmm(t.minutes)}`, pro: [SITE_EDIT.heroTitle || '', SITE_EDIT.heroEyebrow || ''].filter(Boolean).join(' · '), data: JSON.stringify(data).slice(0, 58000) }; }
+  async function assistantOpen(prefill) { const st = await aiStatus(); if (!st || !st.connected) return go('assistant');
+    let rec = null; const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    sheet(`<h3 style="display:flex;align-items:center;gap:8px">✨ Mon assistant <small class="muted" style="font-weight:400;font-size:.8rem">${esc(st.providerName || '')}</small></h3>
+      <div id="as-th" style="max-height:52vh;overflow:auto;display:flex;flex-direction:column;gap:8px;margin:6px 0"></div>
+      ${AIS.msgs.length ? '' : `<div class="acts" id="as-q" style="flex-wrap:wrap">${['Quelles sont mes tâches du jour ?', 'À quelle heure je termine aujourd’hui ?', 'Prépare une relance pour mes impayés', 'Fais le point sur ma semaine', 'Mes charges sont-elles trop lourdes ?'].map((q) => `<button type="button" class="btn sm ghost" data-q="${esc(q)}" style="width:auto">${esc(q)}</button>`).join('')}</div>`}
+      <div style="display:flex;gap:6px;align-items:flex-end;margin-top:8px"><textarea id="as-in" rows="2" placeholder="Demandez : « mets Claire Martin lundi 12h pour un remplissage »" style="flex:1"></textarea>${SR ? '<button type="button" class="btn" id="as-mic" style="width:52px;flex:none" aria-label="Parler">🎙️</button>' : ''}<button type="button" class="btn" id="as-go" style="width:auto;flex:none">Envoyer</button></div>
+      <p class="muted" style="font-size:.75rem;margin:6px 0 0">Votre IA prépare, vous validez : rien n’est envoyé ni modifié sans votre accord. Elle peut se tromper : vérifiez.</p>`, (o) => {
+      const th = o.querySelector('#as-th'), inp = o.querySelector('#as-in');
+      const draw = () => { th.innerHTML = AIS.msgs.map((m, mi) => `<div style="align-self:${m.role === 'user' ? 'flex-end' : 'flex-start'};max-width:88%;padding:9px 12px;border-radius:14px;${m.role === 'user' ? 'background:var(--ink,#16213e);color:#fff' : 'background:var(--surface);border:1px solid var(--line)'}">${esc(m.content).replace(/\n/g, '<br>')}${(m.actions || []).map((a, ai) => actCard(a, mi, ai)).join('')}</div>`).join(''); th.scrollTop = th.scrollHeight;
+        th.querySelectorAll('[data-run]').forEach((b) => b.onclick = async () => { const [mi, ai] = b.dataset.run.split('|').map(Number), a = AIS.msgs[mi].actions[ai]; b.disabled = true; try { const r = await runAction(a); a.done = r || 'Fait'; } catch (x) { a.done = '⚠️ ' + (x.message || 'Impossible'); } draw(); });
+        th.querySelectorAll('[data-skip]').forEach((b) => b.onclick = () => { const [mi, ai] = b.dataset.skip.split('|').map(Number); AIS.msgs[mi].actions[ai].done = 'Ignoré'; draw(); }); };
+      const send = async (q) => { q = String(q || inp.value).trim(); if (!q) return; inp.value = ''; o.querySelector('#as-q')?.remove(); AIS.msgs.push({ role: 'user', content: q }); AIS.msgs.push({ role: 'assistant', content: '…' }); draw();
+        try { const r = await window.__krAIcall('chat', { messages: AIS.msgs.slice(0, -1).map((m) => ({ role: m.role, content: m.content })), ctx: aiCtx() }); AIS.msgs[AIS.msgs.length - 1] = { role: 'assistant', content: r.reply || '(pas de réponse)', actions: r.actions || [] }; }
+        catch (x) { AIS.msgs[AIS.msgs.length - 1] = { role: 'assistant', content: '⚠️ ' + (x.message || 'Votre IA ne répond pas.') }; } draw();
+        try { if (window.speechSynthesis && A.aiVoice !== false && rec === 'voice') { const u = new SpeechSynthesisUtterance(AIS.msgs[AIS.msgs.length - 1].content.slice(0, 400)); u.lang = 'fr-FR'; speechSynthesis.speak(u); } } catch (x) { /* */ } rec = null; };
+      o.querySelector('#as-go').onclick = () => send(); inp.onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } };
+      o.querySelectorAll('[data-q]').forEach((b) => b.onclick = () => send(b.dataset.q));
+      o.querySelector('#as-mic')?.addEventListener('click', () => { try { const r = new SR(); r.lang = 'fr-FR'; r.interimResults = true; const mic = o.querySelector('#as-mic'); mic.textContent = '⏺'; let fin = '';
+        r.onresult = (e) => { fin = [...e.results].map((x) => x[0].transcript).join(' '); inp.value = fin; }; r.onend = () => { mic.textContent = '🎙️'; if (fin.trim()) { rec = 'voice'; send(fin); } }; r.onerror = () => { mic.textContent = '🎙️'; toast('Micro indisponible : utilisez la dictée du clavier', 'err'); }; r.start(); } catch (x) { toast('Micro indisponible : utilisez la dictée du clavier', 'err'); } });
+      draw(); if (prefill) send(prefill); else setTimeout(() => inp.focus(), 100); }); }
+  const ACT_LBL = { create_booking: '📅 Créer le rendez-vous', move_booking: '↔️ Déplacer le rendez-vous', cancel_booking: '✖️ Annuler le rendez-vous', sms: '💬 Ouvrir le SMS', email: '✉️ Ouvrir l’e-mail', note: '📝 Enregistrer la note', open: '➡️ Ouvrir', block: '⛔ Bloquer le créneau' };
+  function actCard(a, mi, ai) { const b = a.id ? A.data.bookings.find((x) => x.id === a.id) : null;
+    const det = a.type === 'create_booking' ? `${esc(a.client || '')} · ${esc(a.service || '')}<br>${a.date ? longDate(a.date) : ''} à ${esc(a.start || '')}` : a.type === 'move_booking' ? `${esc(b ? b.name : '')} → ${a.date ? longDate(a.date) : ''} à ${esc(a.start || '')}` : a.type === 'cancel_booking' ? `${esc(b ? b.name + ' · ' + longDate(b.date) + ' ' + hhmm(b.start) : 'RDV introuvable')}`
+      : a.type === 'sms' || a.type === 'email' ? `À ${esc(a.client || a.to || '')} : « ${esc(String(a.text || '').slice(0, 220))} »` : a.type === 'note' ? `« ${esc(String(a.text || '').slice(0, 220))} »` : a.type === 'block' ? `${a.date ? longDate(a.date) : ''} ${esc(a.start || '')}–${esc(a.end || '')}` : esc(a.tab || '');
+    return `<div style="margin-top:8px;padding:10px;border-radius:12px;background:var(--bg);border:1px dashed var(--line);color:var(--ink)"><b>${ACT_LBL[a.type] || esc(a.type)}</b><br><small>${det}</small><div class="acts" style="margin-top:6px">${a.done ? `<small class="muted">${esc(a.done)}</small>` : `<button type="button" class="btn sm" data-run="${mi}|${ai}" style="width:auto">Valider</button><button type="button" class="linkbtn" data-skip="${mi}|${ai}">Ignorer</button>`}</div></div>`; }
+  const toMin = (s) => { const m = String(s || '').match(/(\d{1,2})\s*[h:]\s*(\d{0,2})/); return m ? (+m[1]) * 60 + (+m[2] || 0) : NaN; };
+  async function runAction(a) { const t = a.type;
+    if (t === 'open') { closeSheet(); go(a.tab === 'attente' ? 'attente' : a.tab); return 'Ouvert'; }
+    if (t === 'sms') { location.href = smsHref(a.to || '', a.text || ''); return 'SMS ouvert, à envoyer depuis votre téléphone'; }
+    if (t === 'email') { location.href = `mailto:${encodeURIComponent(a.to || '')}?subject=${encodeURIComponent(a.subject || '')}&body=${encodeURIComponent(a.text || '')}`; return 'E-mail ouvert'; }
+    const b = a.id ? A.data.bookings.find((x) => x.id === a.id) : null;
+    if (t === 'cancel_booking') { if (!b) throw new Error('Rendez-vous introuvable'); await api.cancel(b.id, false); await refresh(); return 'Rendez-vous annulé'; }
+    if (t === 'move_booking') { if (!b) throw new Error('Rendez-vous introuvable'); const s = toMin(a.start); if (!/^\d{4}-\d{2}-\d{2}$/.test(a.date || '') || !(s >= 0)) throw new Error('Date ou heure incomprise'); await api.updateBooking(b.id, { date: a.date, start: s, end: s + (b.end - b.start) }); await refresh(); return 'Rendez-vous déplacé'; }
+    if (t === 'note') { if (!b) throw new Error('Rendez-vous introuvable'); if (SANTE) throw new Error('Mode santé : pas de notes enregistrées'); await api.updateBooking(b.id, { note: [b.note, a.text].filter(Boolean).join('\n') }); await refresh(); return 'Note enregistrée'; }
+    if (t === 'block') { const s = toMin(a.start), e = toMin(a.end); if (!/^\d{4}-\d{2}-\d{2}$/.test(a.date || '') || !(e > s)) throw new Error('Créneau incompris'); await api.addBooking({ date: a.date, start: s, end: e, serviceId: '', serviceName: a.label || 'Indisponible', name: a.label || 'Indisponible', firstName: a.label || 'Indisponible', lastName: '', phone: '', status: 'confirmed', source: 'manuel', block: true, createdAt: Date.now() }); await refresh(); return 'Créneau bloqué'; }
+    if (t === 'create_booking') { const s0 = SERVICES.find((x) => normSearch(x.name) === normSearch(a.service || '')) || SERVICES.find((x) => normSearch(x.name).includes(normSearch(a.service || '').slice(0, 8))); const s = toMin(a.start);
+      if (!s0) throw new Error('Prestation inconnue : choisissez-la dans Ajouter'); if (!/^\d{4}-\d{2}-\d{2}$/.test(a.date || '') || !(s >= 0)) throw new Error('Date ou heure incomprise');
+      const dur = +a.duration > 0 ? +a.duration : s0.duration, [fn, ...ln] = String(a.client || 'Client').trim().split(/\s+/);
+      if (A.data.bookings.some((x) => isActive(x) && x.date === a.date && x.start < s + dur && s < x.end && !x.groupOf)) throw new Error('Ce créneau est déjà pris');
+      const old = (await getClients()).find((c) => normSearch(c.name) === normSearch(a.client || ''));
+      await api.addBooking({ date: a.date, start: s, end: s + dur, serviceId: s0.id, serviceName: s0.name, price: s0.price, firstName: fn, lastName: ln.join(' '), name: String(a.client || '').trim(), phone: a.phone || old?.phone || '', email: old?.email || '', status: 'confirmed', source: 'manuel', createdAt: Date.now(), reminderSent: false });
+      A.all = null; await refresh(); return 'Rendez-vous créé'; }
+    throw new Error('Action inconnue'); }
+  async function assistant() { $('#view').innerHTML = '<span class="eyebrow">Plus</span><h1>Mon assistant IA</h1><p class="muted">Chargement…</p>'; const st = await aiStatus(true); if (A.tab !== 'assistant') return;
+    const P = (st && st.providers) || {}, keys = Object.keys(P);
+    if (!keys.length) { $('#view').innerHTML = `<span class="eyebrow">Plus</span><h1>Mon assistant IA</h1><div class="msg err">${esc((st && st.err) || 'Service momentanément indisponible. Réessayez dans un instant.')}</div>`; return; }
+    if (st && st.connected) { const tok = (st.monthIn || 0) + (st.monthOut || 0);
+      $('#view').innerHTML = `<span class="eyebrow">Plus</span><h1>Mon assistant IA</h1><div class="card" style="border-color:var(--ok)"><b>✅ ${esc(st.providerName)} connecté</b><p class="muted" style="margin:4px 0 0">Clé •••• ${esc(st.last4)} · connectée le ${new Date(st.since).toLocaleDateString('fr-FR')}${st.lastUse ? ' · dernière utilisation le ' + new Date(st.lastUse).toLocaleDateString('fr-FR') : ''}</p></div>
+        <button type="button" class="btn" id="ai-talk">✨ Parler à mon assistant</button>
+        <div class="card"><label for="ai-m">Modèle</label><select id="ai-m">${(P[st.provider]?.models || []).map(([m, l]) => `<option value="${esc(m)}" ${m === st.model ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select><p class="muted" style="font-size:.82rem;margin:6px 0 0">Le modèle rapide suffit pour les messages et les comptes rendus. Le modèle avancé est plus lent et coûte plus cher chez votre fournisseur.</p></div>
+        <div class="card"><b>Consommation de ${new Date().toLocaleDateString('fr-FR', { month: 'long' })}</b><p class="muted" style="margin:4px 0 0">${tok ? tok.toLocaleString('fr-FR') + ' jetons (estimation Kroma). ' : 'Rien pour l’instant. '}La facture de référence reste celle de votre fournisseur. Pensez à y fixer un plafond de dépense.</p>${P[st.provider]?.url ? `<a class="linkbtn" href="${P[st.provider].url}" target="_blank" rel="noopener">Ouvrir mon espace ${esc(st.providerName)} ↗</a>` : ''}</div>
+        <div class="acts"><button type="button" class="btn sm ghost" id="ai-test" style="width:auto">Tester la connexion</button><button type="button" class="btn sm ghost" id="ai-off" style="width:auto">Déconnecter et supprimer ma clé</button></div>
+        <p class="muted" style="font-size:.8rem">Votre clé est chiffrée côté serveur et n’est jamais renvoyée à votre téléphone. Les données nécessaires à chaque demande (vos rendez-vous, client(e)s concernés, chiffres) sont envoyées à ${esc(st.providerName)}, selon ses conditions. ${SANTE ? 'Mode santé : les prestations des patients ne sont pas envoyées.' : ''}</p>`;
+      $('#ai-talk').onclick = () => assistantOpen();
+      $('#ai-m').onchange = async (e) => { try { AIS.st = { ...AIS.st, ...(await window.__krAIcall('model', { model: e.target.value })) }; toast('Modèle changé'); } catch (x) { toast(x.message, 'err'); assistant(); } };
+      $('#ai-test').onclick = async () => { try { await window.__krAIcall('test', {}); toast('Connexion OK'); } catch (x) { toast(x.message, 'err'); } };
+      $('#ai-off').onclick = async (e) => { if (e.target.dataset.sure !== '1') { e.target.dataset.sure = '1'; e.target.textContent = 'Touchez encore pour supprimer la clé'; return; } try { await window.__krAIcall('disconnect', {}); AIS.st = null; AIS.msgs = []; toast('Clé supprimée : plus aucun appel possible'); } catch (x) { toast(x.message, 'err'); } assistant(); };
+      return; }
+    const HELP = { mistral: 'Mistral (France) : console.mistral.ai › API Keys. Fournisseur européen, rapide et peu coûteux, recommandé pour commencer.', gemini: 'Google : aistudio.google.com › Get API key. Activez la facturation pour que vos données ne servent pas à entraîner Google.', openai: 'OpenAI (ChatGPT) : platform.openai.com › API keys. Un abonnement ChatGPT Plus ne suffit pas : ajoutez des crédits API.', anthropic: 'Anthropic (Claude) : console.anthropic.com › API Keys. Un abonnement Claude Pro ne suffit pas : ajoutez des crédits API.' };
+    let pv = A.aiProv || 'mistral';
+    $('#view').innerHTML = `<span class="eyebrow">Plus</span><h1>Votre IA, dans Kroma</h1><p class="lead">Connectez votre propre IA et parlez-lui dans Kroma, à l’écrit ou à la voix : « quelles sont mes tâches du jour ? », « mets Claire Martin lundi à midi », « envoie un SMS à Céline pour qu’elle vienne 15 minutes plus tôt », « fais-moi le compte rendu de la séance », « mes charges sont-elles trop lourdes ? ». Elle prépare, vous vérifiez, vous validez.</p>
+      <div class="card"><b>Pas de surcoût Kroma, pas de quota Kroma</b><p class="muted" style="margin:4px 0 0">Votre consommation est facturée directement par votre fournisseur IA, selon ses tarifs. Il faut une <b>clé API</b>, créée dans l’espace développeur du fournisseur : un abonnement grand public (ChatGPT, Claude, Gemini) ne suffit pas toujours.</p></div>
+      <h3>1. Quelle IA voulez-vous connecter ?</h3><div class="seg2" id="ai-p" style="flex-wrap:wrap">${keys.map((k) => `<button type="button" data-p="${k}" class="${k === pv ? 'on' : ''}">${esc(P[k].name)}${k === 'mistral' ? ' ★' : ''}</button>`).join('')}</div>
+      <div class="card" id="ai-help"></div>
+      <h3>2. Collez votre clé</h3><div class="card"><label for="ai-k">Votre clé API</label><input id="ai-k" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Collez la clé ici">
+        <label for="ai-mm">Modèle</label><select id="ai-mm"></select>
+        <label class="check" style="margin-top:10px"><input type="checkbox" id="ai-c"><span>J’accepte que les données nécessaires à mes demandes (rendez-vous, client(e)s concernés, chiffres) soient envoyées au fournisseur choisi, selon ses conditions. Je reste responsable de ce que je valide et envoie.</span></label>
+        <div id="ai-e"></div><button type="button" class="btn" id="ai-go" style="margin-top:10px">Tester et connecter</button>
+        <p class="muted" style="font-size:.8rem;margin:8px 0 0">La clé est chiffrée côté serveur, jamais réaffichée (seuls ses 4 derniers caractères), et vous pouvez la supprimer à tout moment.</p></div>`;
+    const sel = () => { $('#ai-help').innerHTML = `<ol style="padding-left:20px;margin:0;line-height:1.6"><li>Ouvrez l’espace développeur : ${esc(HELP[pv])} <a href="${P[pv].url}" target="_blank" rel="noopener">Ouvrir ↗</a></li><li>Ajoutez un moyen de paiement ou des crédits, puis fixez un <b>plafond de dépense mensuel</b> (commencez petit).</li><li>Créez une clé nommée « Kroma » et copiez-la tout de suite (certains ne l’affichent qu’une fois).</li><li>Revenez ici et collez-la ci-dessous.</li></ol>`;
+      $('#ai-mm').innerHTML = P[pv].models.map(([m, l]) => `<option value="${esc(m)}">${esc(l)}</option>`).join(''); root.querySelectorAll('#ai-p [data-p]').forEach((b) => b.classList.toggle('on', b.dataset.p === pv)); };
+    root.querySelectorAll('#ai-p [data-p]').forEach((b) => b.onclick = () => { pv = A.aiProv = b.dataset.p; sel(); }); sel();
+    $('#ai-go').onclick = async () => { const k = $('#ai-k').value.trim(); $('#ai-e').innerHTML = ''; if (!$('#ai-c').checked) { $('#ai-e').innerHTML = '<div class="msg err">Cochez la case d’accord pour continuer.</div>'; return; }
+      $('#ai-go').disabled = true; $('#ai-go').textContent = 'Test en cours…';
+      try { AIS.st = await window.__krAIcall('connect', { provider: pv, key: k, model: $('#ai-mm').value, consent: true }); $('#ai-k').value = '';
+        sheet(`<h3>Votre IA est connectée 🎉</h3><p>Vous pouvez maintenant lui parler dans Kroma. Elle prépare, vous vérifiez et vous validez : aucun message envoyé, aucun rendez-vous modifié sans votre accord.</p>${['Fais le point sur ma semaine', 'Prépare une relance pour mes impayés', 'Résume mon prochain rendez-vous'].map((q) => `<button type="button" class="svc" data-q="${esc(q)}"><span>${esc(q)}</span><span>›</span></button>`).join('')}<p class="muted" style="font-size:.8rem">Pensez à vérifier le plafond de dépense dans l’espace de votre fournisseur.</p>`, (o) => { o.querySelectorAll('[data-q]').forEach((b) => b.onclick = () => { closeSheet(); setTimeout(() => assistantOpen(b.dataset.q), 80); }); });
+        assistant(); renderFab(); }
+      catch (x) { $('#ai-e').innerHTML = `<div class="msg err">${esc(x.message || 'Connexion impossible')}</div>`; $('#ai-go').disabled = false; $('#ai-go').textContent = 'Tester et connecter'; } }; }
+  // Boutons flottants : ✨ assistant (si une IA est branchée) et + ajouter un RDV
+  function renderFab() { if (window.__KRM !== 'pro') return; let f = document.querySelector('.kfab'); if (!f) { f = document.createElement('div'); f.className = 'kfab'; (root.closest('.screen') || document.body).appendChild(f); }
+    const show = ['accueil', 'jour'].includes(A.tab), ai = AIS.st && AIS.st.connected;
+    f.innerHTML = `${ai ? '<button type="button" data-fa="ai" aria-label="Parler à mon assistant IA">✨</button>' : ''}${show ? '<button type="button" class="add" data-fa="add" aria-label="Ajouter un rendez-vous">+</button>' : ''}`;
+    f.querySelector('[data-fa="ai"]')?.addEventListener('click', () => assistantOpen()); f.querySelector('[data-fa="add"]')?.addEventListener('click', () => go('ajout', { add: {} })); }
+  window.__KRrenderFab = renderFab; setTimeout(() => aiStatus().then(renderFab), 1500);
 
   // ---------------- MESSAGERIE AVEC L'ÉDITEUR (support) ----------------
   // En ligne : chaque message est écrit dans la base (collection support/{compte}) et l'éditeur reçoit une notification sur son iPhone.
@@ -4390,7 +4641,7 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
         ${sec.lignes.map((l, li) => `<div style="border-top:1px dashed var(--line);padding:8px 0">
           <div class="row2" style="grid-template-columns:minmax(0,1fr) 110px"><input data-f="libelle" data-si="${si}" data-li="${li}" value="${esc(l.libelle)}" aria-label="Prestation"><input data-f="prix" data-si="${si}" data-li="${li}" value="${esc(l.prix)}" inputmode="decimal" aria-label="Prix" style="text-align:right"></div>
           <div class="row2" style="grid-template-columns:minmax(0,1fr) auto;margin-top:6px;align-items:center"><input data-f="detail" data-si="${si}" data-li="${li}" value="${esc(l.detail || '')}" placeholder="Détail (facultatif)" aria-label="Détail"><button type="button" class="x" data-del="${si}-${li}">Supprimer</button></div>
-          ${isLinked(l) ? `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px"><button type="button" data-svo="${esc(svcOfLine(l).id)}" style="border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:4px 10px;font-size:.8rem;cursor:pointer">${tvaOfSvc(svcOfLine(l).id) === 0 ? 'TVA exonérée' : 'TVA 20 %'}${SVC_OPT[svcOfLine(l).id]?.visio ? ' · visio' : ''}</button><button type="button" data-dep="${esc(svcOfLine(l).id)}" style="border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:5px 12px;font-size:.82rem;cursor:pointer">Acompte : ${(() => { const d = SVC_DEP[svcOfLine(l).id]; return d ? (d.t === 'pct' ? `${d.v} % (${fmtEur(depOfSvc(svcOfLine(l)))})` : fmtEur(d.v)) : fmtEur(DEPOSIT); })()}</button><button type="button" data-col="${esc(svcOfLine(l).id)}" style="display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:4px 10px 4px 4px;font:500 .82rem var(--f-body);cursor:pointer"><i style="width:22px;height:22px;border-radius:50%;background:${colorOf(svcOfLine(l).id).bg}"></i>Couleur dans l’agenda</button><span class="pill plum">réservable en ligne · gardez ce libellé</span></div>` : ''}</div>`).join('')}
+          ${isLinked(l) ? `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px"><button type="button" data-svo="${esc(svcOfLine(l).id)}" style="border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:4px 10px;font-size:.8rem;cursor:pointer">${tvaOfSvc(svcOfLine(l).id) === 0 ? 'TVA exonérée' : 'TVA 20 %'}${SVC_OPT[svcOfLine(l).id]?.visio ? ' · visio' : ''}</button><button type="button" data-dep="${esc(svcOfLine(l).id)}" style="border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:5px 12px;font-size:.82rem;cursor:pointer">Acompte : ${(() => { const d = SVC_DEP[svcOfLine(l).id]; return d ? (d.t === 'pct' ? `${d.v} % (${fmtEur(depOfSvc(svcOfLine(l)))})` : fmtEur(d.v)) : fmtEur(DEPOSIT); })()}</button><button type="button" data-col="${esc(svcOfLine(l).id)}" style="display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:4px 10px 4px 4px;font:500 .82rem var(--f-body);cursor:pointer"><i style="width:22px;height:22px;border-radius:50%;background:${colorOf(svcOfLine(l).id).bg}"></i>Couleur dans l’agenda</button><button type="button" data-svo="${esc(svcOfLine(l).id)}" style="border:1px solid var(--line);background:${SVC_OPT[svcOfLine(l).id]?.home ? '#ecfdf5' : 'var(--bg)'};color:var(--ink);border-radius:999px;padding:5px 12px;font-size:.82rem;cursor:pointer">🏠 ${SVC_OPT[svcOfLine(l).id]?.home ? `À domicile · ${HOME.radius} km max` : 'À domicile ?'}</button><span class="pill plum">réservable en ligne · gardez ce libellé</span></div>` : ''}</div>`).join('')}
         <button type="button" class="x" data-add="${si}">＋ Ajouter une prestation</button></div>`).join('')}
       <div class="card"><label for="t-newsec" style="margin-top:0">Nouvelle catégorie</label><div style="display:flex;gap:8px"><input id="t-newsec" placeholder="Ex. Soins du visage, Épilation, Massages"><button type="button" class="btn sm" id="t-addsec">Ajouter</button></div>
         <div class="quick">${['Soins du visage', 'Épilation', 'Regard (cils, sourcils)', 'Massages', 'Coiffure', 'Bons cadeaux'].filter((x) => !T.sections.some((s) => s.titre === x)).map((x) => `<button type="button" data-sug="${esc(x)}">＋ ${esc(x)}</button>`).join('')}</div></div>
@@ -5475,7 +5726,7 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
       o.querySelector('#so-h').onchange = (e) => { o.querySelector('#so-hw').hidden = !e.target.checked; };
       o.querySelector('#so-ok').onclick = () => { const tva = +o.querySelector('#so-t').value, link = o.querySelector('#so-l').value.trim();
         if (link && !/^https:\/\//.test(link)) return toast('Le lien doit commencer par https://', 'err');
-        SVC_OPT[id] = { ...o0, tva, visio: o.querySelector('#so-v').checked, link, home: o.querySelector('#so-h').checked }; if (o.querySelector('#so-h').checked) { HOME.base = o.querySelector('#so-b').value.trim() || HOME.base; HOME.radius = Math.max(1, +o.querySelector('#so-r').value || HOME.radius); } if (o.querySelector('#so-all').checked) for (const x of SERVICES) SVC_OPT[x.id] = { ...(SVC_OPT[x.id] || {}), tva };
+        SVC_OPT[id] = { ...o0, tva, visio: o.querySelector('#so-v').checked, link, home: o.querySelector('#so-h').checked }; if (o.querySelector('#so-h').checked) { HOME.base = o.querySelector('#so-b').value.trim() || HOME.base; HOME.radius = Math.max(1, +o.querySelector('#so-r').value || HOME.radius); SITE_EDIT.home = { base: HOME.base, radius: HOME.radius }; geoFetch(HOME.base); } if (o.querySelector('#so-all').checked) for (const x of SERVICES) SVC_OPT[x.id] = { ...(SVC_OPT[x.id] || {}), tva };
         closeSheet(); onDone?.(); toast('Enregistré'); }; }); }
   function depSheet(id, onDone) { const sv = SERVICES.find((x) => x.id === id), d = SVC_DEP[id] || { t: 'eur', v: DEPOSIT };
     sheet(`<h3>Acompte · ${esc(sv.name)}</h3><p class="muted">Payé en ligne à la réservation et déduit du prix. Il est perdu si la client(e) annule moins de ${CANCEL_HOURS} h avant ou ne vient pas.</p>
@@ -6006,9 +6257,12 @@ date;heure;durée en minutes;nom du client;prestation;téléphone
       <p class="msg" style="font-size:.85rem;margin:8px 0 0">⚠️ <b>Pas de données de santé</b> : n’écrivez ni diagnostic, ni pathologie, ni traitement, ni antécédents. Kroma n’est pas un hébergeur agréé pour les données de santé (HDS). Décrivez la prestation et vos conseils pratiques.</p>
       <div id="cr-e"></div><div class="btns"><button type="button" class="btn" data-ok>Enregistrer</button><button type="button" class="btn ghost" data-pdf>⤓ PDF</button>${b.phone ? '<button type="button" class="btn ghost" data-sms>💬 Prévenir par SMS</button>' : ''}</div>`, (o) => {
       const val = () => ({ text: o.querySelector('#cr-t').value.trim(), advice: o.querySelector('#cr-a').value.trim(), shared: o.querySelector('#cr-s').checked, at: Date.now() });
-      const save = async () => { const v = val(); if (!v.text) { o.querySelector('#cr-e').innerHTML = '<div class="msg err">Écrivez au moins quelques mots.</div>'; return null; } await api.updateBooking(b.id, { report: v }); await refresh(); return v; };
+      const save = async () => { const v = val(); if (!v.text) { o.querySelector('#cr-e').innerHTML = '<div class="msg err">Écrivez au moins quelques mots.</div>'; return null; } await api.updateBooking(b.id, { report: v });
+        if (v.shared && b.clientUid && window.__KRdoc) { try { const did = await window.__KRdoc(b.clientUid, `Compte rendu du ${new Date(b.date + 'T12:00:00Z').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })}`, [v.text, v.advice ? 'Conseils : ' + v.advice : ''].filter(Boolean).join('\n\n'), b.reportDoc); await api.updateBooking(b.id, { reportDoc: did }); } catch (x) { toast('Compte rendu enregistré, mais pas encore visible dans son espace (connexion)', 'err'); } }
+        else if (v.shared && !b.clientUid) toast(`${fn} n’a pas de compte client Kroma : envoyez-lui le PDF`);
+        await refresh(); return v; };
       o.querySelector('[data-ok]').onclick = async () => { const v = await save(); if (!v) return; closeSheet(); toast(v.shared ? `Compte rendu enregistré et visible par ${fn}` : 'Compte rendu enregistré (privé)'); };
-      o.querySelector('[data-pdf]').onclick = async () => { const v = await save(); if (!v) return; crPdf({ ...b, report: v }, 'Bella Nails Concept', 'Prothésie ongulaire · Paucourt', b.name).then(() => toast('PDF téléchargé'), () => toast('PDF indisponible hors connexion', 'err')); };
+      o.querySelector('[data-pdf]').onclick = async () => { const v = await save(); if (!v) return; crPdf({ ...b, report: v }, SITE_EDIT.heroTitle || 'Bella Nails Concept', SITE_EDIT.heroEyebrow || 'Prothésie ongulaire · Paucourt', b.name).then(() => toast('PDF téléchargé'), () => toast('PDF indisponible hors connexion', 'err')); };
       o.querySelector('[data-sms]')?.addEventListener('click', async () => { const v = await save(); if (!v) return; if (!v.shared) { o.querySelector('#cr-s').checked = true; await api.updateBooking(b.id, { report: { ...v, shared: true } }); await refresh(); }
         location.href = smsHref(b.phone, `Bonjour ${fn}, le compte rendu de votre seance du ${new Date(b.date + 'T12:00:00Z').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', timeZone: 'UTC' })} est dans votre espace Kroma. Bonne journee !`); }); }); }
 
@@ -6274,7 +6528,7 @@ date;heure;durée en minutes;nom du client;prestation;téléphone
   const tabOk = (k) => role() === 'gerant' || (k !== 'compta' || role() === 'indep');
   const PLUS_SAL = ['agenda', 'liste', 'notifs', 'stats', 'ouvrir', 'partage', 'paie', 'qui', 'attente', 'collectifs', 'messages'], PLUS_IND = [...PLUS_SAL.filter((k) => k !== 'paie'), 'ia', 'donnees', 'abonnement', 'parrain', 'affiches', 'profil', 'fiscal', 'equipe', 'agenda'];
   const plusOk = (k) => role() === 'gerant' ? k !== 'paie' : (role() === 'indep' ? PLUS_IND : PLUS_SAL).includes(k);
-  const pageOk = (k) => { const top = PARENT[k] || k; if (['jour', 'ajout', 'encaisser', 'clientes', 'compta', 'plus', 'paiements'].includes(top)) return tabOk(top); return plusOk(k); };
+  const pageOk = (k) => { const top = PARENT[k] || k; if (['accueil', 'jour', 'ajout', 'encaisser', 'clientes', 'compta', 'plus', 'paiements'].includes(top)) return tabOk(top); return plusOk(k); };
   // Les créneaux ouverts en ligne appartiennent au praticien qui les ouvre
   { const add0 = api.addOpening; api.addOpening = (o) => add0({ ...o, proId: o.proId || (teamOn() ? actPro() : undefined) }); }
 
@@ -6315,7 +6569,7 @@ date;heure;durée en minutes;nom du client;prestation;téléphone
   // ================= LISTE D'ATTENTE · PARRAINAGE · ÉCRIRE AVEC MON IA =================
   const waitFor = (b) => WAITLIST.filter((w) => (w.svcId === b.serviceId || !w.svcId) && (!w.proId || w.proId === proOf(b)) && (!w.from || w.from <= b.date) && (!w.to || w.to >= b.date));
   const waitSms = (w, b) => fit1(`Bonjour ${w.name.split(' ')[0]}, une place s'est liberee${b ? ` ${shortDate(b.date)} a ${hhmm(b.start)}` : ''} pour ${w.svcName}. Reservez vite : ${SITE_URL}`, `Place liberee${b ? ` ${shortDate(b.date)} a ${hhmm(b.start)}` : ''} ! Reservez : ${SITE_URL}`);
-  function attente() { const t = now().date, L = WAITLIST.filter((w) => (!w.to || w.to >= t) && (role() === 'gerant' || !w.proId || w.proId === ME()));
+  function attenteOld() { const t = now().date, L = WAITLIST.filter((w) => (!w.to || w.to >= t) && (role() === 'gerant' || !w.proId || w.proId === ME()));
     $('#view').innerHTML = `<span class="eyebrow">Plus</span><h1>Liste d’attente</h1><p class="lead">Vos client(e)s s’inscrivent sur votre site quand aucun créneau ne leur convient. Dès qu’un RDV est annulé, Kroma vous montre qui prévenir.</p>
       <div class="card">${L.length ? L.map((w) => `<div class="it"><span><b>${esc(w.name)}</b> · ${esc(w.svcName)}${w.proId && teamOn() ? ' · avec ' + esc(proById(w.proId)?.name || '') : ''}<br><span class="muted">${w.from ? 'du ' + dFr(w.from) : ''}${w.to ? ' au ' + dFr(w.to) : ''}${w.pref ? ' · ' + esc(w.pref) : ''}</span></span><span style="display:flex;gap:6px"><a class="pill" href="sms:${esc(w.phone.replace(/\s/g, ''))}?&body=${encodeURIComponent(waitSms(w))}">SMS</a><button type="button" class="pill" data-wrm="${w.id}" style="cursor:pointer">Retirer</button></span></div>`).join('') : '<span class="muted">Personne en attente pour l’instant.</span>'}</div>
       <p class="muted">Une fois Kroma en ligne, le SMS part tout seul à la première personne de la liste dès qu’une place se libère, puis à la suivante si la place n’est pas prise dans l’heure.</p>`;

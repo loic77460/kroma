@@ -33,6 +33,17 @@
   "/favicon.ico",
   "/favicon.png",
   "/favicon.svg",
-  "/manifest-client.webmanifest"
+  "/manifest-client.webmanifest",
+  "/icon-pro-180.png",
+  "/icon-pro-192.png",
+  "/icon-pro-512.png",
+  "/icon-client-180.png",
+  "/icon-client-192.png",
+  "/icon-client-512.png",
+  "/icon-console-180.png",
+  "/icon-console-192.png",
+  "/icon-console-512.png",
+  "/manifest-console.webmanifest",
+  "/manifest-site.webmanifest"
  ]
 }
