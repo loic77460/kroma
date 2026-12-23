@@ -7480,6 +7480,9 @@ pressotherapie: () => `
 contact: () => {
   const d = new Date().getDay();
   const H = horaires(), days = [1,2,3,4,5,6,0].map(n => [JOURS[n], hline(H[n]), n]);
+  // plusieurs lieux : chaque adresse avec ses propres jours et horaires
+  const Lx = LIEUX.filter((l) => l && l.adr), other = new Set(Lx.flatMap((l) => l.days || []));
+  const htab = (keep) => `<table class="hours" style="margin-top:10px"><tbody>${days.filter(([, , n]) => keep(n)).map(([j,h,n]) => `<tr class="${h==='Fermé'?'closed':''} ${n===d?'today':''}"><td>${j}</td><td>${h}</td></tr>`).join('')}</tbody></table>`;
   return `
 <section class="view">
   <span class="eyebrow">Contact</span>
@@ -7492,17 +7495,18 @@ contact: () => {
       <div><dt>Téléphone</dt><dd><a id="tel" href="${telHref()}" data-tel>${esc(C().tel)}</a></dd></div>
       <div><dt>Adresse</dt><dd><a href="${mapsUrl()}" data-addr>${esc(C().adresse)}<br>${esc(C().ville)}</a></dd></div>
     </dl>
+    ${Lx.length ? htab((n) => !other.has(n)) : ''}
     <div class="btns">
       <a class="btn" href="${telHref()}">Appeler</a>
       <a class="btn ghost" href="${mapsUrl()}" data-addr>Itinéraire</a>
       <a class="btn ghost" href="https://instagram.com/isabelletouchet" target="_blank" rel="noopener">Instagram</a>
       <a class="btn ghost" href="https://search.google.com/local/writereview?placeid=ChIJHYz8DceB70cR5yItBJ9JLQE" target="_blank" rel="noopener">★ Laisser un avis</a>
     </div></div>
-    ${LIEUX.map((l) => `<div class="cbox"><dl><div><dt>${esc(l.n)} · ${l.days.map((d) => JOURS[d]).join(', ')}</dt><dd>${esc(l.adr)}<br>${esc(l.ville)}</dd></div>${l.tel ? `<div><dt>Téléphone</dt><dd><a href="tel:${esc(l.tel.replace(/\s/g, ''))}">${esc(l.tel)}</a></dd></div>` : ''}</dl><div class="btns"><a class="btn ghost" href="https://maps.apple.com/?q=${encodeURIComponent(l.adr + ', ' + l.ville)}" target="_blank" rel="noopener">Itinéraire</a></div></div>`).join('')}
-    <div class="cbox"><h3>Horaires d’ouverture</h3>
+    ${Lx.map((l) => `<div class="cbox"><dl><div><dt>${esc(l.n || 'Autre lieu')}</dt><dd>${esc(l.adr)}<br>${esc(l.ville || '')}</dd></div>${l.tel ? `<div><dt>Téléphone</dt><dd><a href="tel:${esc(String(l.tel).replace(/\s/g, ''))}">${esc(l.tel)}</a></dd></div>` : ''}</dl>${htab((n) => (l.days || []).includes(n))}<div class="btns"><a class="btn ghost" href="https://maps.apple.com/?q=${encodeURIComponent(l.adr + ', ' + l.ville)}" target="_blank" rel="noopener">Itinéraire</a></div></div>`).join('')}
+    ${Lx.length ? '' : `<div class="cbox"><h3>Horaires d’ouverture</h3>
       <table class="hours"><tbody>${days.map(([j,h,n]) => `<tr class="${h==='Fermé'?'closed':''} ${n===d?'today':''}"><td>${j}</td><td>${h}</td></tr>`).join('')}</tbody></table>
       <p class="maj">À moins de 10 minutes en voiture de Montargis.</p>
-    </div>
+    </div>`}
   </div>
 </section>`;}};
 })();
