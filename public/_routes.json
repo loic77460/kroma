@@ -44,6 +44,8 @@
   "/icon-console-192.png",
   "/icon-console-512.png",
   "/manifest-console.webmanifest",
-  "/manifest-site.webmanifest"
+  "/manifest-site.webmanifest",
+  "/devis.html",
+  "/devis"
  ]
 }

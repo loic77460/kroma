@@ -302,6 +302,12 @@ if (KRM === 'pro' && KK) window.__krGiftMail = async (g) => { const u = KK.auth.
 // Parrainage : les filleul(e)s inscrits avec mon code (enregistré à l'inscription)
 if (KRM === 'pro' && KK) setTimeout(async () => { try { const A = window.__KA; if (!A || !A.ref || !A.ref.code) return; const q = await KK.getDocs(KK.query(KK.collection(KK.db, 'sites'), KK.where('cfg.ref', '==', A.ref.code)));
   A.ref.list = q.docs.map((d) => { const x = d.data(); return { n: (x.cfg && x.cfg.nom) || d.id, d: new Date(x.at || x.created || Date.now()).toISOString().slice(0, 10), paid: !!x.paidOnce }; }); } catch (e) { /* */ } }, 3000);
+// Devis en ligne : publiés pour être lus et acceptés par la client(e) (lien secret)
+if (KRM === 'pro' && KK) {
+  window.__KRquote = { publish: (q) => KK.setDoc(KK.doc(KK.db, 'quotes', q.id), { owner: KRU.uid, site: KRU.slug, siteName: KRU.nom || (SITE_EDIT && SITE_EDIT.heroTitle) || '', client: q.client, title: q.title, svcName: q.svcName, unit: q.unit, n: q.n, disc: q.disc, total: q.total, inst: q.inst, msg: q.msg || '', status: q.status === 'accepted' ? 'accepted' : 'sent', at: q.at, pay: (window.__KA && window.__KA.opts && window.__KA.opts.stripeLink) || '' }, { merge: true }),
+    remove: (id) => KK.deleteDoc(KK.doc(KK.db, 'quotes', id)) };
+  KK.onSnapshot(KK.query(KK.collection(KK.db, 'quotes'), KK.where('owner', '==', KRU.uid)), (sn) => { sn.docs.forEach((d) => { const x = d.data(); if (x.status === 'accepted') try { window.__KRquoteAccepted && window.__KRquoteAccepted(d.id, x.signed, x.acceptedAt); } catch (e) { /* */ } }); }, () => {});
+}
 // Documents partagés avec la client(e) (comptes rendus hors mode santé)
 if (KRM === 'pro' && KK) window.__KRdoc = async (client, title, text, old) => { if (old) { try { await KK.deleteDoc(KK.doc(KK.db, 'docs', old)); } catch (e) { /* */ } }
   const r = await KK.addDoc(KK.collection(KK.db, 'docs'), { owner: KRU.uid, client, site: KRU.slug, siteName: KRU.nom || (SITE_EDIT && SITE_EDIT.heroTitle) || '', title: String(title).slice(0, 120), text: String(text).slice(0, 19000), at: Date.now() }); return r.id; };

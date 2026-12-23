@@ -68,3 +68,4 @@
 
 // 23/12/2026 — bookings (client) : hasOnly(['status','cancelledBy','cancelledAt','cancelReason','movedTo'])
 // + match /waitlist/{wid}, /cards/{cid}, /docs/{did} (liste d'attente, cartes de fidélité, documents) — publiées
+// 23/12 16:42 — match /quotes/{qid} (devis en ligne) publiée

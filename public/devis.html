@@ -1,0 +1,26 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Votre devis · Kroma</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg"><meta name="robots" content="noindex">
+<style>body{margin:0;font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif;color:#16213e;background:radial-gradient(900px 500px at 0% -10%,#ede9fe,transparent 60%),radial-gradient(800px 500px at 110% 10%,#cffafe,transparent 60%),#f6f7fb;min-height:100vh}
+main{max-width:620px;margin:0 auto;padding:28px 16px 60px}.card{background:rgba(255,255,255,.78);border:1px solid rgba(20,20,60,.08);border-radius:20px;padding:18px;box-shadow:0 10px 30px rgba(20,20,60,.07);backdrop-filter:blur(12px);margin:12px 0}
+h1{font-size:1.6rem;margin:6px 0}.mut{color:#6b7280}.tot{font-size:2rem;font-weight:700}.btn{display:inline-block;border:0;border-radius:999px;padding:13px 22px;font:600 16px system-ui;color:#fff;background:linear-gradient(135deg,#4f46e5,#a855f7 60%,#ec4899);cursor:pointer;text-decoration:none;width:100%;text-align:center;box-sizing:border-box}
+input{width:100%;box-sizing:border-box;padding:12px;border:1px solid #d1d5db;border-radius:12px;font:16px system-ui;margin:6px 0 10px}label.c{display:flex;gap:10px;align-items:flex-start;margin:10px 0}label.c input{width:22px;height:22px;margin:2px 0 0}
+.ok{background:#e8f7ee;color:#14633a;border-radius:14px;padding:12px 14px;font-weight:600}.brand{display:flex;align-items:center;gap:8px;font-weight:700;letter-spacing:.08em}</style></head>
+<body><main><div class="brand"><img src="/favicon.svg" width="26" height="23" alt="">KROMA</div><div id="v"><p class="mut">Chargement du devis…</p></div></main>
+<script type="module" src="/kb.js"></script>
+<script>
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const eu=n=>(Math.round(n*100)/100).toLocaleString('fr-FR',{minimumFractionDigits:n%1?2:0,maximumFractionDigits:2})+' €';
+const id=new URLSearchParams(location.search).get('id')||'',V=document.getElementById('v');
+(function w(){if(!window.__K)return setTimeout(w,40);go(window.__K)})();
+async function go(K){if(!/^q[a-z0-9]{8,30}$/.test(id))return V.innerHTML='<div class="card">Lien de devis incomplet.</div>';
+  let q;try{const d=await K.getDoc(K.doc(K.db,'quotes',id));if(!d.exists())return V.innerHTML='<div class="card">Ce devis n’existe plus. Contactez votre professionnel.</div>';q=d.data()}catch(e){return V.innerHTML='<div class="card">Impossible de charger le devis pour le moment.</div>'}
+  const full=Math.round(q.unit*q.n*100)/100,per=Math.round(q.total/q.inst*100)/100;
+  const draw=()=>{V.innerHTML=`<p class="mut">Devis de <b>${esc(q.siteName)}</b> pour ${esc(q.client)} · ${new Date(q.at).toLocaleDateString('fr-FR')}</p><h1>${esc(q.title)}</h1>
+   <div class="card"><p style="margin:0">${esc(q.svcName)} × <b>${q.n}</b> séance${q.n>1?'s':''}</p><div class="tot">${eu(q.total)}</div>${q.disc?`<p class="mut" style="margin:0">au lieu de ${eu(full)} (−${q.disc} %)</p>`:''}<p style="margin:8px 0 0">${q.inst>1?`Paiement en ${q.inst} fois : ${q.inst} × ${eu(per)}`:'Paiement en 1 fois'}</p></div>
+   ${q.msg?`<div class="card" style="white-space:pre-wrap">${esc(q.msg)}</div>`:''}
+   ${q.status==='accepted'?`<div class="card"><div class="ok">✓ Devis accepté par ${esc(q.signed)} le ${new Date(q.acceptedAt).toLocaleDateString('fr-FR')}</div>${q.pay?`<p>Réglez ${q.inst>1?'le premier paiement':'le montant'} en ligne :</p><a class="btn" href="${esc(q.pay)}" target="_blank" rel="noopener">Payer ${eu(q.inst>1?per:q.total)}</a>`:''}<p style="margin-top:12px"><a href="/${encodeURIComponent(q.site)}#reserver">Réserver mes séances →</a></p></div>`
+   :`<form class="card" id="f"><b>Accepter ce devis</b><label for="s" style="display:block;margin-top:8px">Signature : écrivez votre prénom et votre nom</label><input id="s" required autocomplete="name"><label class="c"><input type="checkbox" id="c" required><span>J’ai lu la proposition et je l’accepte, pour un montant de ${eu(q.total)}.</span></label><button class="btn">Accepter et signer</button><p class="mut" id="e" style="margin:8px 0 0"></p></form>`}`;
+   document.getElementById('f')?.addEventListener('submit',async e=>{e.preventDefault();const s=document.getElementById('s').value.trim();if(s.length<3)return;
+     try{const at=Date.now();await K.updateDoc(K.doc(K.db,'quotes',id),{status:'accepted',signed:s.slice(0,80),acceptedAt:at});q.status='accepted';q.signed=s;q.acceptedAt=at;draw()}catch(x){document.getElementById('e').textContent='Acceptation impossible pour le moment, réessayez.'}})};
+  draw()}
+</script></body></html>
