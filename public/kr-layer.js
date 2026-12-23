@@ -297,6 +297,11 @@ const krWaitMail = async (id) => { try { const u = KK.auth.currentUser; const t 
 // Prestations à domicile : adresses géolocalisées pour les temps de route
 if (KRM === 'pro') setTimeout(async () => { try { const t = parisNow().date, L = DEMO.db.bookings.filter((b) => b.home && b.address && b.date >= t && b.date <= addDays(t, 14) && isActive(b));
   if (!L.length) return; await geoFetch(HOME.base); for (const b of L) await geoFetch([b.address, b.zip, b.city].filter(Boolean).join(', ')); window.__Krefresh && window.__Krefresh(); } catch (e) { /* */ } }, 2500);
+// Bon cadeau envoyé par e-mail, aux couleurs Kroma
+if (KRM === 'pro' && KK) window.__krGiftMail = async (g) => { const u = KK.auth.currentUser; const r = await fetch('/api/mail', { method: 'POST', headers: { 'content-type': 'application/json', Authorization: 'Bearer ' + await u.getIdToken() }, body: JSON.stringify({ type: 'gift', gift: { code: g.code, amount: g.amount, exp: g.exp, for: g.for || '', buyer: g.buyer || '', to: g.email, site: KRU.slug, nom: KRU.nom || (SITE_EDIT && SITE_EDIT.heroTitle) || '' } }) }); if (!r.ok) throw new Error('mail'); };
+// Parrainage : les filleul(e)s inscrits avec mon code (enregistré à l'inscription)
+if (KRM === 'pro' && KK) setTimeout(async () => { try { const A = window.__KA; if (!A || !A.ref || !A.ref.code) return; const q = await KK.getDocs(KK.query(KK.collection(KK.db, 'sites'), KK.where('cfg.ref', '==', A.ref.code)));
+  A.ref.list = q.docs.map((d) => { const x = d.data(); return { n: (x.cfg && x.cfg.nom) || d.id, d: new Date(x.at || x.created || Date.now()).toISOString().slice(0, 10), paid: !!x.paidOnce }; }); } catch (e) { /* */ } }, 3000);
 // Documents partagés avec la client(e) (comptes rendus hors mode santé)
 if (KRM === 'pro' && KK) window.__KRdoc = async (client, title, text, old) => { if (old) { try { await KK.deleteDoc(KK.doc(KK.db, 'docs', old)); } catch (e) { /* */ } }
   const r = await KK.addDoc(KK.collection(KK.db, 'docs'), { owner: KRU.uid, client, site: KRU.slug, siteName: KRU.nom || (SITE_EDIT && SITE_EDIT.heroTitle) || '', title: String(title).slice(0, 120), text: String(text).slice(0, 19000), at: Date.now() }); return r.id; };
