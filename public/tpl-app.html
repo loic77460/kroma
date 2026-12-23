@@ -3355,19 +3355,21 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
   const scEl = () => root.closest('.screen');
   const scGet = () => { const e = scEl(); return e && e.scrollHeight > e.clientHeight + 4 ? e.scrollTop : (window.scrollY || 0); };
   const scSet = (y) => { const e = scEl(); if (e) e.scrollTop = y; window.scrollTo?.(0, y); };
+  // iPhone/iPad : pas d'entrées d'historique (le retour natif de Safari/de l'appli entrait en conflit et figeait l'écran) ;
+  // le glissé depuis le bord gauche est géré ici, directement.
+  const KR_IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   function go(tab, extra = {}, noHist) { if (A.tab === 'plus' && tab !== 'plus') A.plusY = scGet();
     const back = tab === 'plus' && A.tab !== 'plus' && (PARENT[A.tab] === 'plus' || !['jour', 'ajout', 'encaisser', 'clientes', 'compta'].includes(A.tab));
     A.tab = tab; Object.assign(A, extra); render();
     if (back && A.plusY) requestAnimationFrame(() => scSet(A.plusY)); else scSet(0);
-    if (!noHist) try { history.pushState({ krTab: tab }, ''); } catch (x) { /* */ } }
+    if (!noHist && !KR_IOS) try { history.pushState({ krTab: tab }, ''); } catch (x) { /* */ } }
   // retour : bouton « précédent » du téléphone, ou glisser depuis le bord gauche de l'écran
   let swipeBack = null;
+  const krBackTab = () => { if (A.tab !== 'jour') go(PARENT[A.tab] || (A.tab === 'plus' ? 'jour' : 'plus'), {}, true); };
   window.addEventListener('popstate', (e) => { clearTimeout(swipeBack); swipeBack = null; const t = e.state && e.state.krTab; if (t) go(t, {}, true); else if (A.tab !== 'jour') go(PARENT[A.tab] || (A.tab === 'plus' ? 'jour' : 'plus'), {}, true); });
-  // iPhone/iPad (Safari et appli installée) : le glissé depuis le bord est déjà géré par le système ;
-  // le doubler bloquait l'écran quand les deux retours se chevauchaient. On ne l'ajoute qu'ailleurs.
-  if (!(/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1))) (() => { let sx = 0, sy = 0, on = false;
-    document.addEventListener('touchstart', (e) => { const t = e.touches[0]; on = t.clientX < 28 && A.tab !== 'jour'; sx = t.clientX; sy = t.clientY; }, { passive: true });
-    document.addEventListener('touchend', (e) => { if (!on) return; on = false; const t = e.changedTouches[0]; if (t.clientX - sx > 70 && Math.abs(t.clientY - sy) < 60) { const tab0 = A.tab; clearTimeout(swipeBack); swipeBack = setTimeout(() => { swipeBack = null; if (A.tab === tab0) history.back(); }, 350); } }, { passive: true }); })();
+    (() => { let sx = 0, sy = 0, on = false;
+    document.addEventListener('touchstart', (e) => { const t = e.touches[0]; on = t.clientX < 40 && A.tab !== 'jour'; sx = t.clientX; sy = t.clientY; }, { passive: true });
+    document.addEventListener('touchend', (e) => { if (!on) return; on = false; const t = e.changedTouches[0]; if (t.clientX - sx > 70 && Math.abs(t.clientY - sy) < 60) { if (KR_IOS) { krBackTab(); return; } const tab0 = A.tab; clearTimeout(swipeBack); swipeBack = setTimeout(() => { swipeBack = null; if (A.tab === tab0) history.back(); }, 350); } }, { passive: true }); })();
   function render() {
     if (teamOn() && role() !== 'gerant') A.proF = ME();
     if (A.data && !pageOk(A.tab)) A.tab = 'jour';
