@@ -7116,7 +7116,7 @@ const DEMO = (() => {
       getTarifs: async () => clone(tarifs),
       saveHours: async (h) => { tarifs.horaires = clone(h); setHours(tarifs.horaires); },
       savePresso: async (h) => { tarifs.presso = clone(h); setPresso(tarifs.presso); },
-      getVisits: async (k) => { const out = [], d = new Date(); for (let i = 0; i < k; i++) { const m = new Date(d.getFullYear(), d.getMonth() - i, 15).toISOString().slice(0, 7); out.push([m, { accueil: 312 - i * 40, ongles: 140 - i * 15, pressotherapie: 64 - i * 6, honoraires: 188 - i * 20, contact: 97 - i * 9, appel: 31 - i * 3, itineraire: 22 - i * 2, instagram: 15 - i }]); } return out; },
+      getVisits: async (k) => { if (window.__KRM) return []; const out = [], d = new Date(); for (let i = 0; i < k; i++) { const m = new Date(d.getFullYear(), d.getMonth() - i, 15).toISOString().slice(0, 7); out.push([m, { accueil: 312 - i * 40, ongles: 140 - i * 15, pressotherapie: 64 - i * 6, honoraires: 188 - i * 20, contact: 97 - i * 9, appel: 31 - i * 3, itineraire: 22 - i * 2, instagram: 15 - i }]); } return out; },
       saveTarifs: async (t) => { tarifs.sections = clone(t.sections); },
       setSettings: async (v) => { Object.assign(db.settings, v); },
       addOpening: async (o) => { db.openings.push({ id: id(), ...o }); },
