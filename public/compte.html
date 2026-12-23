@@ -64,6 +64,7 @@ body{background:radial-gradient(900px 520px at 0% -8%,#ede9fe,transparent 62%),r
       <button role="tab" data-t="fid" aria-selected="false"><i>💎</i>Fidélité</button>
       <button role="tab" data-t="packs" aria-selected="false"><i>🎟️</i>Forfaits</button>
       <button role="tab" data-t="docs" aria-selected="false"><i>📄</i>Documents</button>
+      <button role="tab" data-t="devis" aria-selected="false"><i>📝</i>Devis</button>
       <button role="tab" data-t="ord" aria-selected="false"><i>🛍️</i>Commandes</button>
       <button role="tab" data-t="msgs" aria-selected="false"><i>💬</i>Messages</button>
       <button role="tab" data-t="me" aria-selected="false"><i>👤</i>Profil</button>
@@ -104,7 +105,7 @@ function start(){
   document.querySelectorAll('.tabs [data-t]').forEach(b=>b.onclick=()=>tab(b.dataset.t));
 }
 function tab(t){TAB=t;history.replaceState(null,'','#'+t);document.querySelectorAll('.tabs [data-t]').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));
-  ({rdv:paneRdv,find:paneFind,packs:panePacks,msgs:paneMsgs,me:paneMe,favs:paneFavs,wait:paneWait,fid:paneFid,docs:paneDocs,ord:paneOrd}[t]||paneRdv)()}
+  ({rdv:paneRdv,find:paneFind,packs:panePacks,msgs:paneMsgs,me:paneMe,favs:paneFavs,wait:paneWait,fid:paneFid,docs:paneDocs,ord:paneOrd,devis:paneDevis}[t]||paneRdv)()}
 const P=h=>$('pane').innerHTML=h;
 const avHtml=(a,z=40)=>a&&/^data:image\/(jpeg|png|webp);base64,/.test(a)?`<img src="${a}" alt="" style="width:${z}px;height:${z}px;border-radius:50%;object-fit:cover">`:`<span style="width:${z}px;height:${z}px;border-radius:50%;display:inline-grid;place-items:center;background:linear-gradient(135deg,#c7d2fe,#f5d0fe);color:#3730a3;font-weight:700;font-size:${Math.round(z/2.4)}px">${esc(((ME.first||U&&U.email||'?')[0]||'?').toUpperCase())}</span>`;
 async function avSet(file){const img=await new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ko;i.src=r.result};r.onerror=ko;r.readAsDataURL(file)});
@@ -130,6 +131,8 @@ async function paneFid(){P('<h2>Mes cartes de fidélité</h2><p class="mut">Char
 // Documents partagés par mes pros
 const eu2=n=>(Math.round((+n||0)*100)/100).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
 async function ordApi(b){const tk=await U.getIdToken();const r=await fetch('/api/order',{method:'POST',headers:{authorization:'Bearer '+tk,'content-type':'application/json'},body:JSON.stringify(b)});return r.json()}
+async function paneDevis(){P('<h2>Mes devis</h2><p class="mut">Chargement…</p>');let L=[];try{const j=await ordApi({action:'quotes'});if(j.error)throw 0;L=j.quotes||[]}catch(e){return P('<h2>Mes devis</h2><div class="card">Impossible de charger vos devis pour le moment.</div>')}
+  if(TAB!=='devis')return;P(`<h2>Mes devis</h2><p class="mut">Les devis que vos pros vous envoient. Lisez-les et acceptez-les en ligne ; vos séances apparaissent ensuite dans « Forfaits ».</p>${L.length?L.map(q=>`<div class="card"><b>${esc(q.title||'Devis')}</b><br><span class="mut" style="font-size:14px">${esc(q.siteName||q.site||'')} · ${new Date(q.at||Date.now()).toLocaleDateString('fr-FR')}</span><br><b>${eu2(q.total)}</b> · ${q.status==='accepted'?`<span style="color:#16a34a">✓ accepté${q.acceptedAt?' le '+new Date(q.acceptedAt).toLocaleDateString('fr-FR'):''}</span>`:'<span class="mut">à accepter</span>'}<div style="margin-top:8px"><a class="btn sm${q.status==='accepted'?' gh':''}" href="/devis?id=${encodeURIComponent(q.id)}">${q.status==='accepted'?'Revoir le devis':'Lire et accepter'}</a></div></div>`).join(''):'<div class="card">Aucun devis pour l’instant.</div>'}`)}
 async function paneOrd(){P('<h2>Mes commandes</h2><p class="mut">Chargement…</p>');let L=[];try{const j=await ordApi({action:'mine'});if(j.error)throw 0;L=j.orders||[]}catch(e){return P('<h2>Mes commandes</h2><div class="card">Impossible de charger vos commandes pour le moment.</div>')}
   if(TAB!=='ord')return;const ST={pending:'⏳ En attente de paiement',paid:'✅ Payée · réservée à votre nom',ready:'📦 Prête : vous pouvez venir la chercher',done:'✔︎ Retirée',cancelled:'Annulée'};
   P(`<h2>Mes commandes</h2><p class="mut">Les produits commandés sur le site de vos pros. Une fois réglée, votre commande est réservée à votre nom : vous venez la chercher au cabinet.</p>${L.length?L.map(o=>`<div class="card"><b>${esc(o.siteName||o.site)}</b> · ${new Date(o.at).toLocaleDateString('fr-FR')}<br><span style="font-size:15px">${(o.items||[]).map(x=>esc(x.q+' × '+x.name)).join('<br>')}</span><br><b>${eu2(o.total)}</b><br><span class="mut">${ST[o.status]||esc(o.status)}</span>
