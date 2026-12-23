@@ -2773,6 +2773,13 @@ let ADDRESS = '17 rue de la Chapelle Saint-Sépulcre, 45200 Paucourt';
 function krApplyCoords() { try { const E = SITE_EDIT || {}, e = (x) => String(x ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   if (E.adresse) ADDRESS = [E.adresse, E.ville].filter(Boolean).join(', '); if (E.tel) PHONE = E.tel; if (E.review) GOOGLE_REVIEW_URL = E.review; if (E.home && E.home.base) Object.assign(HOME, E.home); else if (window.__KRM) HOME.base = ADDRESS;
   const f = document.querySelector('footer.site'); if (f) { const a = f.querySelector('[data-addr]'); if (a && E.adresse) a.innerHTML = e(E.adresse) + (E.ville ? '<br>' + e(E.ville) : ''); const t = f.querySelector('[data-tel]'); if (t && E.tel) { t.textContent = E.tel; t.href = 'tel:' + String(E.tel).replace(/[^\d+]/g, ''); } }
+  // autres lieux (Plus › Lieux et téléphones) : affichés dans le bas de page, avec leurs jours
+  if (f) { let box = f.querySelector('#kr-lieux'); const L = (typeof LIEUX !== 'undefined' && Array.isArray(LIEUX)) ? LIEUX.filter((l) => l && l.adr) : []; const JJ = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
+    if (L.length) { if (!box) { box = document.createElement('div'); box.id = 'kr-lieux'; const tl = f.querySelector('[data-tel]'); (tl && tl.parentElement ? tl.parentElement : f.querySelector('.frow') || f).after(box); }
+      const main = f.querySelector('[data-addr]'); if (main && !main.dataset.krMain) { main.dataset.krMain = '1'; const lab = document.createElement('small'); lab.className = 'kr-main-lab'; lab.style.cssText = 'display:block;opacity:.75'; main.before(lab); }
+      const ml = f.querySelector('.kr-main-lab'); if (ml) { const other = new Set(L.flatMap((l) => l.days || [])); const md = [1, 2, 3, 4, 5, 6, 0].filter((d) => !other.has(d)); ml.textContent = md.length && md.length < 7 ? 'Les ' + md.map((d) => JJ[d]).join(', ') : ''; }
+      box.innerHTML = L.map((l) => `<div style="margin-top:8px"><strong>${e(l.n || 'Autre lieu')}</strong>${(l.days || []).length ? `<small style="display:block;opacity:.75">Les ${l.days.map((d) => JJ[d]).join(', ')}</small>` : ''}<a href="https://maps.apple.com/?daddr=${encodeURIComponent(l.adr + ', ' + (l.ville || ''))}" target="_blank" rel="noopener">${e(l.adr)}<br>${e(l.ville || '')}</a>${l.tel ? `<br><a href="tel:${e(String(l.tel).replace(/[^\d+]/g, ''))}">${e(l.tel)}</a>` : ''}</div>`).join(''); }
+    else if (box) box.remove(); }
   const so = E.soc || {}; document.querySelectorAll('[data-social]').forEach((a) => { const u = so[a.dataset.social]; a.hidden = !u; if (u) a.href = u; else a.removeAttribute('href'); });
 } catch (x) { /* */ } }
 const DEPOSIT = 5;              // acompte en €
@@ -3331,6 +3338,8 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
   async function refresh() {
     const from = now().date;
     A.data = await api.load(from, addDays(from, 60));
+    // cours collectifs : le compteur (inscrits/places) est recalculé à chaque chargement, réservations en ligne comprises
+    try { for (const g of A.data.bookings) if (g.group && g.group.places) g.name = groupLabel(g, A.data.bookings); } catch (x) { /* */ }
     setHours(A.data.hours); setPresso(A.data.presso); // horaires réglés dans l'onglet Horaires
     render();
   }
@@ -6483,8 +6492,8 @@ date;heure;durée en minutes;nom du client;prestation;téléphone
       o.querySelector('[data-ok]').onclick = () => { const v = { ...l, n: o.querySelector('#le-n').value.trim(), adr: o.querySelector('#le-a').value.trim(), ville: o.querySelector('#le-v').value.trim(), tel: o.querySelector('#le-t').value.trim(), days: [...days] };
         if (!v.n || !v.adr || !v.ville) { o.querySelector('#le-e').innerHTML = '<div class="msg err">Nom, adresse et ville sont nécessaires.</div>'; return; }
         const clash = LIEUX.find((x, j) => j !== i && x.days.some((d) => v.days.includes(d))); if (clash) { o.querySelector('#le-e').innerHTML = `<div class="msg err">Un jour est déjà pris par « ${esc(clash.n)} ».</div>`; return; }
-        if (i >= 0) LIEUX[i] = v; else LIEUX.push(v); closeSheet(); lieux(); toast('Lieu enregistré : visible sur la page Contact'); };
-      o.querySelector('[data-del]')?.addEventListener('click', () => { LIEUX.splice(i, 1); closeSheet(); lieux(); toast('Lieu supprimé'); }); }); }
+        if (i >= 0) LIEUX[i] = v; else LIEUX.push(v); closeSheet(); lieux(); try { krApplyCoords(); } catch (x) { /* */ } toast('Lieu enregistré : visible sur votre site (bas de page et Contact)'); };
+      o.querySelector('[data-del]')?.addEventListener('click', () => { LIEUX.splice(i, 1); closeSheet(); lieux(); try { krApplyCoords(); } catch (x) { /* */ } toast('Lieu supprimé'); }); }); }
 
   // ---------------- RESSOURCES PARTAGÉES ----------------
   function ressources() { const t = now().date, used = A.data.bookings.filter((b) => isActive(b) && b.date === t && resUsedBy(b).length).sort((a, b) => a.start - b.start);
