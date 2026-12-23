@@ -3358,13 +3358,15 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
   // iPhone/iPad : pas d'entrées d'historique (le retour natif de Safari/de l'appli entrait en conflit et figeait l'écran) ;
   // le glissé depuis le bord gauche est géré ici, directement.
   const KR_IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-  function go(tab, extra = {}, noHist) { if (A.tab === 'plus' && tab !== 'plus') A.plusY = scGet();
+  function go(tab, extra = {}, noHist) { try { closeSheet(); document.querySelectorAll('.isheet').forEach((x) => x.remove()); document.documentElement.style.overflow = ''; document.body.style.overflow = ''; } catch (x) { /* */ } if (A.tab === 'plus' && tab !== 'plus') A.plusY = scGet();
     const back = tab === 'plus' && A.tab !== 'plus' && (PARENT[A.tab] === 'plus' || !['jour', 'ajout', 'encaisser', 'clientes', 'compta'].includes(A.tab));
     A.tab = tab; Object.assign(A, extra); render();
     if (back && A.plusY) requestAnimationFrame(() => scSet(A.plusY)); else scSet(0);
     if (!noHist && !KR_IOS) try { history.pushState({ krTab: tab }, ''); } catch (x) { /* */ } }
   // retour : bouton « précédent » du téléphone, ou glisser depuis le bord gauche de l'écran
   let swipeBack = null;
+  if (!window.__krErrUI) { window.__krErrUI = true; const showErr = (m) => { try { let d = document.getElementById('kr-err'); if (!d) { d = document.createElement('div'); d.id = 'kr-err'; d.style.cssText = 'position:fixed;left:10px;right:10px;bottom:calc(150px + env(safe-area-inset-bottom));z-index:99999;background:#b91c1c;color:#fff;border-radius:12px;padding:10px 12px;font:600 12px/1.35 system-ui'; d.onclick = () => d.remove(); document.body.appendChild(d); } d.textContent = 'Erreur (envoyez une capture à Kroma) : ' + String(m).slice(0, 220) + ' · écran : ' + A.tab; } catch (x) { /* */ } };
+    window.addEventListener('error', (e) => showErr(e.message + (e.lineno ? ' @' + e.lineno : ''))); window.addEventListener('unhandledrejection', (e) => { const r = e.reason; if (r instanceof TypeError && !/fetch|network|load/i.test(r.message) || r instanceof ReferenceError) showErr(r.message); }); }
   const krBackTab = () => { if (A.tab !== 'jour') go(PARENT[A.tab] || (A.tab === 'plus' ? 'jour' : 'plus'), {}, true); };
   window.addEventListener('popstate', (e) => { clearTimeout(swipeBack); swipeBack = null; const t = e.state && e.state.krTab; if (t) go(t, {}, true); else if (A.tab !== 'jour') go(PARENT[A.tab] || (A.tab === 'plus' ? 'jour' : 'plus'), {}, true); });
     (() => { let sx = 0, sy = 0, on = false;
