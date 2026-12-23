@@ -44,7 +44,15 @@ if (KRM === 'site' && window.__KRP) {
   if (P.svcDep) krObj(SVC_DEP, P.svcDep);
   if (P.profil) PROFIL = P.profil;
   if (Array.isArray(P.lieux)) LIEUX = P.lieux;
+  if (Array.isArray(P.seances)) krSet(SEANCES, P.seances);
+  // cours collectifs : la séance et ses places déjà prises (sans données personnelles)
+  if (Array.isArray(P.groups)) for (const g of P.groups) { DEMO.db.bookings = DEMO.db.bookings.filter((b) => !(b.busy && b.date === g.date && b.start === g.start && b.end === g.end));
+    DEMO.db.bookings.push({ id: g.id, date: g.date, start: g.start, end: g.end, serviceId: g.serviceId, serviceName: g.serviceName, proId: g.proId, group: g.group, status: 'confirmed', name: '' });
+    for (let i = 0; i < (+g.taken || 0); i++) DEMO.db.bookings.push({ id: g.id + '_t' + i, groupOf: g.id, date: g.date, start: g.start, end: g.end, serviceId: g.serviceId, status: 'confirmed', busy: true }); }
+  window.__KRpay = /^https:\/\/(buy|checkout)\.stripe\.com\//.test(P.pay || '') ? P.pay : '';
 }
+// Site client : l'installation se fait depuis l'espace client (tous les RDV), pas depuis le site
+if (KRM === 'site') { const rmI = () => document.querySelectorAll('#client [data-install]').forEach((b) => b.remove()); rmI(); document.addEventListener('DOMContentLoaded', rmI); }
 // Coordonnées et réseaux sociaux à jour (adresse, téléphone, bas de page)
 try { krApplyCoords(); } catch (e) { /* */ }
 setTimeout(() => { try { krApplyCoords(); } catch (e) { /* */ } }, 0);
@@ -59,16 +67,24 @@ window.__KRbook = async (body) => {
     const s = findService(body.serviceId), dur = (body.end && body.end > body.start) ? body.end - body.start : (s ? s.duration : 60);
     const sl = await KK.getDocs(KK.query(KK.collection(KK.db, 'slots'), KK.where('site', '==', KRU.slug)));
     const busy = sl.docs.map((d) => d.data()).concat((window.__KRP?.busy || []).map(([date, start, end]) => ({ date, start, end })));
-    if (busy.some((x) => x.date === body.date && body.start < x.end && x.start < body.start + dur)) return { ok: false, error: 'Ce créneau vient d’être pris, merci d’en choisir un autre.' };
+    if (!body.groupOf && busy.some((x) => x.date === body.date && body.start < x.end && x.start < body.start + dur)) return { ok: false, error: 'Ce créneau vient d’être pris, merci d’en choisir un autre.' };
     const ref = KK.doc(KK.collection(KK.db, 'bookings')), sid = `${KRU.slug}_${body.date}_${body.start}`;
     const data = { site: KRU.slug, siteName: KRU.nom || SITE_EDIT.heroTitle || '', owner: KRU.owner, client: KK.auth.currentUser.uid, date: body.date, start: body.start, end: body.start + dur,
       serviceId: body.serviceId || '', serviceName: s ? s.name : (body.serviceName || ''), price: s ? s.price : '', firstName: body.firstName || '', lastName: body.lastName || '',
       email: body.email || '', phone: body.phone || '', address: body.address || '', zip: body.zip || '', city: body.city || '', note: KT_SANTE ? '' : (body.note || ''),
-      optIn: !!body.optIn, status: 'confirmed', source: 'en ligne', slot: sid, createdAt: Date.now() };
+      optIn: !!body.optIn, status: 'confirmed', source: 'en ligne', slot: body.groupOf ? '' : sid, groupOf: body.groupOf || '', createdAt: Date.now() };
+    const dep = (window.__KRpay && s && !body.packId && typeof depOfSvc === 'function') ? Math.max(0, +depOfSvc(s) || 0) : 0;
+    if (dep > 0) { data.depositDue = dep; data.depositPaid = false; }
+    const mv = new URLSearchParams(location.search).get('deplacer');
     const wb = KK.writeBatch(KK.db);
     wb.set(ref, data);
-    wb.set(KK.doc(KK.db, 'slots', sid), { site: KRU.slug, owner: KRU.owner, client: data.client, booking: ref.id, date: data.date, start: data.start, end: data.end });
+    if (!body.groupOf) wb.set(KK.doc(KK.db, 'slots', sid), { site: KRU.slug, owner: KRU.owner, client: data.client, booking: ref.id, date: data.date, start: data.start, end: data.end });
     await wb.commit();
+    window.__KRlastDep = dep > 0 ? { dep, link: window.__KRpay } : null;
+    // déplacement : l'ancien rendez-vous est libéré une fois le nouveau enregistré
+    if (mv && /^[A-Za-z0-9]{10,40}$/.test(mv)) { try { const od = await KK.getDoc(KK.doc(KK.db, 'bookings', mv)); const o = od.exists() ? od.data() : null;
+      if (o && o.client === KK.auth.currentUser.uid && o.status === 'confirmed') { await KK.updateDoc(KK.doc(KK.db, 'bookings', mv), { status: 'cancelled', cancelledBy: 'client', cancelReason: 'Déplacé par le client', movedTo: ref.id, cancelledAt: Date.now() }); if (o.slot) KK.deleteDoc(KK.doc(KK.db, 'slots', o.slot)).catch(() => {}); }
+      history.replaceState(null, '', location.pathname + location.hash); } catch (e) { console.error(e); } }
     try { localStorage.setItem('kroma.mes', JSON.stringify([...(JSON.parse(localStorage.getItem('kroma.mes') || '[]')), ref.id].slice(-50))); } catch (e) { /* */ }
     krMail('booking', ref.id);
     return { ok: true, id: ref.id };
@@ -121,7 +137,7 @@ if (KRM === 'pro' && KK) {
   const snap = () => ({ v: 1, db: DEMO.db, tarifs: DEMO.tarifs, SITE_EDIT, PROFIL, TEAM, RES, SVC_RES, LIEUX, SVC_COLORS, SVC_DEP, SVC_OPT, MSGS, PACKS_SOLD, WAITLIST, SEANCES, SERVICES, REVIEWS, A: krPick(window.__KA, KR_AKEYS) });
   const pub = () => { const t = parisNow().date, act = DEMO.db.bookings.filter((b) => isActive(b) && b.date >= addDays(t, -1));
     return { busy: act.map((b) => [b.date, b.start, b.end]), openings: DEMO.db.openings.filter((o) => o.date >= t), closures: DEMO.db.closures, settings: DEMO.db.settings, hours: DEMO.tarifs.horaires || null,
-      services: SERVICES, tarifs: { sections: DEMO.tarifs.sections }, siteEdit: {}, svcOpt: SVC_OPT, svcDep: SVC_DEP, profil: PROFIL, lieux: LIEUX, at: Date.now() }; };
+      services: SERVICES, tarifs: { sections: DEMO.tarifs.sections }, siteEdit: {}, svcOpt: SVC_OPT, svcDep: SVC_DEP, profil: PROFIL, lieux: LIEUX, seances: SEANCES.filter((x) => x.online !== false), groups: DEMO.db.bookings.filter((b) => b.group && b.status === 'confirmed' && b.date >= t).map((b) => ({ id: b.id, serviceId: b.serviceId, serviceName: b.serviceName, date: b.date, start: b.start, end: b.end, proId: b.proId, group: b.group, taken: DEMO.db.bookings.filter((x) => x.groupOf === b.id && isActive(x)).length })), pay: (window.__KA && window.__KA.opts && window.__KA.opts.stripeLink) || '', at: Date.now() }; };
   let last = '', lastPub = '', saving = false;
   const synced = {};
   const save = async (force) => {
@@ -150,7 +166,7 @@ if (KRM === 'pro' && KK) {
     let changed = false;
     sn.docs.forEach((d) => { const x = d.data(); let b = DEMO.db.bookings.find((y) => y.fb === d.id);
       if (!b && x.status === 'confirmed') { DEMO.db.bookings.push({ id: 'w' + d.id, fb: d.id, slot: x.slot, date: x.date, start: x.start, end: x.end, serviceId: x.serviceId, serviceName: x.serviceName, price: x.price,
-        firstName: x.firstName, lastName: x.lastName, name: [x.firstName, x.lastName].filter(Boolean).join(' '), email: x.email, phone: x.phone, address: x.address, zip: x.zip, city: x.city, note: x.note, optIn: x.optIn,
+        firstName: x.firstName, lastName: x.lastName, name: [x.firstName, x.lastName].filter(Boolean).join(' '), email: x.email, phone: x.phone, address: x.address, zip: x.zip, city: x.city, note: x.note, optIn: x.optIn, depositDue: x.depositDue || 0, depositPaid: !!x.depositPaid, ...(x.groupOf ? { groupOf: x.groupOf } : {}),
         status: 'confirmed', source: 'en ligne', createdAt: x.createdAt || Date.now(), accepted: { at: x.createdAt || Date.now() } }); synced[d.id] = ['confirmed', x.date, x.start, x.end].join('|'); changed = true; }
       else if (b && x.status === 'cancelled' && b.status !== 'cancelled') { b.status = 'cancelled'; b.cancelledBy = x.cancelledBy || 'client'; synced[d.id] = ['cancelled', b.date, b.start, b.end].join('|'); changed = true; } });
     if (changed) { try { window.__Krefresh && window.__Krefresh(); } catch (e) { /* */ } save(); }

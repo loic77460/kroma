@@ -65,3 +65,6 @@
       allow update: if signed() && resource.data.owner == me() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reply', 'hidden']);
       allow delete: if isAdmin() || (signed() && resource.data.client == me());
     }
+
+// 23/12/2026 — bookings (client) : hasOnly(['status','cancelledBy','cancelledAt','cancelReason','movedTo'])
+// + match /waitlist/{wid}, /cards/{cid}, /docs/{did} (liste d'attente, cartes de fidélité, documents) — publiées

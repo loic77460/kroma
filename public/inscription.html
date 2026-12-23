@@ -214,10 +214,10 @@ input[type=text],input[type=number],input[type=tel],input[type=time]{font:16px O
           <input type="file" id="logoFile" accept="image/*" hidden>
         </div>
         <div class="two">
-          <label class="f">Nom du salon<input type="text" id="nom" value="Institut Lila"></label>
-          <label class="f">Sous-titre<input type="text" id="sous" value="Soins et beauté · Nemours"></label>
+          <label class="f">Nom du salon<input type="text" id="nom" placeholder="Ex. Institut Lila"></label>
+          <label class="f">Sous-titre<input type="text" id="sous" placeholder="Ex. Soins et beauté · Nemours"></label>
         </div>
-        <label class="f">Phrase d'accueil<input type="text" id="slogan" value="Ongles, soins du visage et bien-être, dans un institut calme et chaleureux."></label>
+        <label class="f">Phrase d'accueil<input type="text" id="slogan" placeholder="Ex. Ongles, soins du visage et bien-être, dans un institut calme et chaleureux."></label>
         <div class="two">
           <label class="f">Adresse<input type="text" id="adr" placeholder="Ex. 12 place de la République" autocomplete="street-address"></label>
           <label class="f">Code postal et ville<input type="text" id="ville" placeholder="Ex. 77140 Nemours"></label>
@@ -378,7 +378,7 @@ S.job='institut';const CATS0=JSON.parse(JSON.stringify(S.cats));
 function jobsUI(){$('#jobs').innerHTML=Object.entries(JOBS).map(([k,j])=>`<button data-j="${k}" aria-pressed="${k===S.job}">${esc(j.n)}</button>`).join('');
   const j=JOBS[S.job],h=$('#jobHint'),cesu=S.statut==='cesu'?'':' Pas de SIRET ? <a href="#statut" id="toCesu" style="color:var(--acc)">Choisissez « payé(e) en CESU »</a> à l’étape 2.';
   h.hidden=!(S.job==='menage'||j.jeune||j.home);h.innerHTML=S.job==='menage'?`À domicile : vos clients donnent leur surface, Kroma estime la durée et le prix, et compte vos trajets entre deux clients.${cesu}`:j.jeune?`Étudiant(e) ou lycéen(ne) ? Chez les particuliers, ces petits jobs se paient souvent en CESU : vos clients vous déclarent et ont 50 % de crédit d’impôt.${cesu} Moins de 18 ans : cochez la case à l’étape 1.`:j.home?`Prestations à domicile : l’adresse du client est demandée avant le créneau et vos trajets sont comptés.`:'';}
-$('#jobs').addEventListener('click',e=>{const b=e.target.closest('[data-j]');if(!b)return;if(b.dataset.j===S.job)return;if(S.touched&&!confirm('Changer de métier remplace vos prestations, vos spécialités et vos textes par l’exemple du nouveau métier. Continuer ?'))return;S.touched=false;S.job=b.dataset.j;const j=JOBS[S.job];$('#nom').value=j.nom;$('#sous').value=j.sous;$('#slogan').value=j.slogan;S.cats=JSON.parse(JSON.stringify(j.cats||CATS0));S.theme=j.theme;S.tab='accueil';if(j.sante)$('#a-sante').checked=true;jobsUI();themesUI();$('#spec').value='';specChipsUI();writeSite(false)});
+$('#jobs').addEventListener('click',e=>{const b=e.target.closest('[data-j]');if(!b)return;if(b.dataset.j===S.job)return;if(S.touched&&!confirm('Changer de métier remplace vos prestations, vos spécialités et vos textes par l’exemple du nouveau métier. Continuer ?'))return;S.touched=false;S.job=b.dataset.j;const j=JOBS[S.job];$('#nom').placeholder='Ex. '+j.nom;$('#sous').placeholder='Ex. '+j.sous;$('#slogan').placeholder='Ex. '+j.slogan;if(!S.sloganMine)$('#slogan').value='';S.cats=JSON.parse(JSON.stringify(j.cats||CATS0));S.theme=j.theme;S.tab='accueil';if(j.sante)$('#a-sante').checked=true;jobsUI();themesUI();$('#spec').value='';specChipsUI();writeSite(false)});
 document.addEventListener('click',e=>{if(e.target.id==='toCesu'){e.preventDefault();S.statut='cesu';seg();jobsUI();$('#statut').scrollIntoView({behavior:'smooth',block:'center'})}});
 /* spécialités */
 const specList=()=>$('#spec').value.split(/[,;\n]+/).map(x=>x.trim()).filter(x=>x.length>1).slice(0,8);
@@ -609,7 +609,7 @@ $('#a-ics').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return
   const fut=L.filter(x=>x.date>=new Date().toISOString().slice(0,10)).length;$('#icsMsg').textContent=L.length?`✓ ${L.length} rendez-vous trouvés (dont ${fut} à venir), sur les 12 derniers mois et l’avenir. Ils seront dans votre agenda.`:'Aucun rendez-vous trouvé dans ce fichier. Vérifiez qu’il s’agit bien d’un export .ics ou .csv.'}catch(x){$('#icsMsg').textContent='Fichier illisible : essayez un export .ics.'}};r.readAsText(f);e.target.value=''});
 /* essai complet */
 $('#testFill').addEventListener('click',()=>{const set=(id,v)=>{const x=$(id);if(x){x.value=v;x.dispatchEvent(new Event('input',{bubbles:true}))}};
-  set('#adr','12 place de la République');set('#ville','77140 Nemours');set('#tel','06 00 00 00 00');set('#a-fn','Léa');set('#a-ln','Test');set('#a-mail','lea.test@exemple.fr');set('#a-pw','essai-kroma-1');
+  set('#nom','Institut Lila');set('#sous','Soins et beauté · Nemours');set('#adr','12 place de la République');set('#ville','77140 Nemours');set('#tel','06 00 00 00 00');set('#a-fn','Léa');set('#a-ln','Test');set('#a-mail','lea.test@exemple.fr');set('#a-pw','essai-kroma-1');
   if(S.statut==='cesu'){S.statut='micro';seg()}set('#a-siret','');SIR.ok=true;SIR.name='Mode test';const so=document.getElementById('siretOk');if(so){so.textContent='Mode test : SIRET non vérifié.';so.style.color=''}
   S.cats.forEach((c,i)=>{if(!c.txt)c.txt=`Présentation de « ${c.t} » : ma façon de travailler, les produits que j’utilise et les conseils que je donne. Texte à remplacer par le vôtre.`});catsUI();
   ['#a-cgu','#a-cpt','#a-rgpd'].forEach(i=>{const x=$(i);if(x)x.checked=true});render();

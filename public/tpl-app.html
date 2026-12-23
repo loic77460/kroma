@@ -82,7 +82,7 @@ label.check input{width:22px;height:22px;min-height:0;flex:none;margin:2px 0 0;a
 @media (prefers-reduced-motion:reduce){.isheet,.isheet-box{animation:none}}
 @media (display-mode:standalone){.ibtn{display:none!important}}
 /* ================= AGENDA D'ISABELLE ================= */
-.agenda-app{padding-bottom:110px}
+.agenda-app{padding-bottom:calc(130px + env(safe-area-inset-bottom,0px))}
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;justify-content:center;gap:4px;background:var(--surface);border-top:1px solid var(--line);padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px))}
 .tabs button{flex:1;max-width:140px;border:0;background:none;color:var(--muted);border-radius:14px;padding:6px 2px;font:500 .78rem var(--f-body);cursor:pointer;min-height:50px}
 .tabs button svg{display:block;margin:0 auto 2px;width:22px;height:22px}
@@ -100,6 +100,13 @@ label.check input{width:22px;height:22px;min-height:0;flex:none;margin:2px 0 0;a
 .tl .ev.presso{background:var(--gold);color:#fff}
 .tl .ev.pending{opacity:.65;background:repeating-linear-gradient(135deg,var(--plum) 0 8px,color-mix(in srgb,var(--plum) 75%,transparent) 8px 16px)}
 .tl .ev b{font-weight:600}
+#toast{position:fixed;left:12px;right:12px;bottom:calc(92px + env(safe-area-inset-bottom,0px));z-index:60;display:flex;justify-content:center;pointer-events:none}
+#toast .msg{pointer-events:auto;max-width:520px;margin:0;box-shadow:0 10px 30px rgba(0,0,0,.22);font-weight:600;animation:tin .25s ease}
+#toast .msg.ok::before{content:'✓ ';}
+@keyframes tin{from{transform:translateY(12px);opacity:0}to{transform:none;opacity:1}}
+.phone #toast,.desk #toast{position:absolute}
+.plus-h{font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);margin:22px 4px 8px;font-weight:600}
+.tl .ev.short{white-space:nowrap;text-overflow:ellipsis;display:block;padding:3px 28px 2px 10px;font-size:.8rem;line-height:1.5}
 .tl .gap{display:flex;align-items:flex-start;background:var(--surface);border:1.5px dashed var(--line);color:var(--muted)}
 .tl .gap.online{border-color:var(--ok);background:var(--ok-soft);color:var(--ok)}
 .tl .ps{left:auto;right:6px;width:auto;background:transparent;border:1px dashed var(--gold);color:var(--gold);font-size:.74rem;padding:2px 8px}
@@ -2755,7 +2762,7 @@ const activePack = (phone, svcId, date) => { const k = String(phone || '').repla
 let ADDRESS = '17 rue de la Chapelle Saint-Sépulcre, 45200 Paucourt';
 // Coordonnées principales modifiables (Plus › Lieux, Mon site) : met à jour l'adresse, le téléphone et le bas de page du site
 function krApplyCoords() { try { const E = SITE_EDIT || {}, e = (x) => String(x ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  if (E.adresse) ADDRESS = [E.adresse, E.ville].filter(Boolean).join(', '); if (E.tel) PHONE = E.tel;
+  if (E.adresse) ADDRESS = [E.adresse, E.ville].filter(Boolean).join(', '); if (E.tel) PHONE = E.tel; if (E.review) GOOGLE_REVIEW_URL = E.review;
   const f = document.querySelector('footer.site'); if (f) { const a = f.querySelector('[data-addr]'); if (a && E.adresse) a.innerHTML = e(E.adresse) + (E.ville ? '<br>' + e(E.ville) : ''); const t = f.querySelector('[data-tel]'); if (t && E.tel) { t.textContent = E.tel; t.href = 'tel:' + String(E.tel).replace(/[^\d+]/g, ''); } }
   const so = E.soc || {}; document.querySelectorAll('[data-social]').forEach((a) => { const u = so[a.dataset.social]; a.hidden = !u; if (u) a.href = u; else a.removeAttribute('href'); });
 } catch (x) { /* */ } }
@@ -3321,7 +3328,19 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
     const dr = d.getBoundingClientRect(), cr = c.getBoundingClientRect();
     d.scrollLeft += (cr.left - dr.left) - (dr.width - cr.width) / 2;
   }
-  function go(tab, extra = {}) { A.tab = tab; Object.assign(A, extra); render(); window.scrollTo?.(0, 0); root.closest('.screen')?.scrollTo(0, 0); }
+  const scEl = () => root.closest('.screen');
+  const scGet = () => { const e = scEl(); return e && e.scrollHeight > e.clientHeight + 4 ? e.scrollTop : (window.scrollY || 0); };
+  const scSet = (y) => { const e = scEl(); if (e) e.scrollTop = y; window.scrollTo?.(0, y); };
+  function go(tab, extra = {}, noHist) { if (A.tab === 'plus' && tab !== 'plus') A.plusY = scGet();
+    const back = tab === 'plus' && A.tab !== 'plus' && (PARENT[A.tab] === 'plus' || !['jour', 'ajout', 'encaisser', 'clientes', 'compta'].includes(A.tab));
+    A.tab = tab; Object.assign(A, extra); render();
+    if (back && A.plusY) requestAnimationFrame(() => scSet(A.plusY)); else scSet(0);
+    if (!noHist) try { history.pushState({ krTab: tab }, ''); } catch (x) { /* */ } }
+  // retour : bouton « précédent » du téléphone, ou glisser depuis le bord gauche de l'écran
+  window.addEventListener('popstate', (e) => { const t = e.state && e.state.krTab; if (t) go(t, {}, true); else if (A.tab !== 'jour') go(PARENT[A.tab] || (A.tab === 'plus' ? 'jour' : 'plus'), {}, true); });
+  (() => { let sx = 0, sy = 0, on = false;
+    document.addEventListener('touchstart', (e) => { const t = e.touches[0]; on = t.clientX < 28 && A.tab !== 'jour'; sx = t.clientX; sy = t.clientY; }, { passive: true });
+    document.addEventListener('touchend', (e) => { if (!on) return; on = false; const t = e.changedTouches[0]; if (t.clientX - sx > 70 && Math.abs(t.clientY - sy) < 60) history.back(); }, { passive: true }); })();
   function render() {
     if (teamOn() && role() !== 'gerant') A.proF = ME();
     if (A.data && !pageOk(A.tab)) A.tab = 'jour';
@@ -3376,6 +3395,7 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
       <div class="durbox"><span>Durée</span><button type="button" data-dur="-15" aria-label="Moins 15 minutes">−15 min</button><b>${durLabel(dur)}</b><button type="button" data-dur="15" aria-label="Plus 15 minutes">+15 min</button></div>
       <div id="berr"></div>
       ${b.status === 'confirmed' && b.date <= now().date && !b.cashed && b.source !== 'manuel' ? (b.noshow ? '<p><span class="pill warn">absent(e) · acompte conservé</span> <button type="button" class="linkbtn" data-noshow="0">annuler</button></p>' : '<p><button type="button" class="linkbtn" data-noshow="1">Client(e) absent(e) : rendez-vous non honoré, l’acompte est conservé</button></p>') : ''}
+      ${b.depositDue && !b.depositPaid ? `<p><span class="pill warn">acompte à recevoir · ${fmtEur(b.depositDue)}</span> <button type="button" class="linkbtn" data-deprec>Acompte reçu</button></p>` : b.depositDue ? `<p><span class="pill">acompte reçu · ${fmtEur(b.depositDue)}</span></p>` : ''}
       ${b.unpaid && !b.cashed ? `<p><span class="pill warn">impayé · ${fmtEur(b.unpaid.m ?? restOf(b))} depuis le ${new Date(b.unpaid.date + 'T12:00:00Z').toLocaleDateString('fr-FR', { timeZone: 'UTC' })}</span> <button type="button" class="linkbtn" data-upay2>encaisser maintenant</button></p>` : ''}${b.status === 'confirmed' && b.date <= now().date && !b.noshow && !b.unpaid ? (cashedOf(b) ? `<p><span class="pill ok">encaissé · ${esc(cashedOf(b).mode)}</span>${b.cashed ? ' <button type="button" class="linkbtn" data-uncash>annuler l’encaissement</button>' : ' <button type="button" class="linkbtn" data-unpaid>pas payé ?</button>'}</p>` : `<div class="quick"><span class="muted" style="width:100%">Encaisser ${restOf(b) > 0 ? (restOf(b) + ' €').replace('.', ',') : 'le rendez-vous'}${b.source !== 'manuel' ? ' (acompte de ' + DEPOSIT + ' € déjà payé)' : ''} : va directement dans la compta</span><button type="button" data-cash="Carte">💳 Carte</button><button type="button" data-cash="Espèces">💶 Espèces</button><button type="button" data-cash="Chèque">Chèque</button><button type="button" data-payqr>▦ QR code (carte)</button><button type="button" data-wero>⇄ Wero</button><button type="button" data-unpaid>⏳ Non payé</button></div>`) : ''}
       <div class="acts">
         <a class="pri" href="tel:${telHref(b.phone)}">📞 Appeler</a><a href="${smsHref(b.phone)}">💬 SMS</a>
@@ -3402,6 +3422,7 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
       o.querySelector('[data-upay2]')?.addEventListener('click', () => payUnpaidSheet(A.data.bookings.find((y) => y.id === b.id), () => bookingSheet(A.data.bookings.find((y) => y.id === b.id))));
       o.querySelector('[data-inv]')?.addEventListener('click', () => invoiceFromBooking(b));
       o.querySelector('[data-noshow]')?.addEventListener('click', async (e) => { const on = e.target.dataset.noshow === '1'; await api.updateBooking(b.id, { noshow: on }); await refresh(); toast(on ? `Absence notée : acompte de ${fmtEur(depOfB(b))} conservé en recette` : 'Absence annulée'); bookingSheet(A.data.bookings.find((y) => y.id === b.id)); });
+      o.querySelector('[data-deprec]')?.addEventListener('click', async () => { await api.updateBooking(b.id, { depositPaid: true, deposit: b.depositDue }); await refresh(); toast('Acompte noté comme reçu'); bookingSheet(A.data.bookings.find((y) => y.id === b.id)); });
       o.querySelectorAll('[data-cash]').forEach((x) => x.onclick = async () => { await api.updateBooking(b.id, { cashed: { mode: x.dataset.cash, date: now().date } }); await refresh(); toast('Encaissé : ajouté au livre des recettes'); bookingSheet(A.data.bookings.find((y) => y.id === b.id)); });
       o.querySelector('[data-price]').onclick = () => isClosed(cashedOf(b)?.date || b.date) ? toast(LOCK_MSG, 'err') : sheet(`<h3>Prix pour ${esc(b.name)}</h3><p class="muted">${esc(b.serviceName)} · tarif habituel ${esc(s?.price || '—')}</p><label for="p-v">Prix de ce rendez-vous (€)</label><input id="p-v" type="number" step="0.5" min="0" inputmode="decimal" value="${priceOfB(b)}"><div id="p-err"></div><button type="button" class="btn" data-ok style="margin-top:14px">Enregistrer</button>`, (q) => {
         q.querySelector('[data-ok]').onclick = async () => { const v = parseFloat(q.querySelector('#p-v').value); if (!(v >= 0)) { q.querySelector('#p-err').innerHTML = '<div class="msg err">Indiquez un prix.</div>'; return; }
@@ -3505,7 +3526,7 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
       }
       for (const s of presso.filter((x) => x >= nowMin)) tl += `<span class="ps" style="top:${y(s) + 2}px">presso ${hhmm(s)}</span>`;
       for (const [i, b] of bks.entries()) { const pv = bks.slice(0, i).filter((x) => x.end <= b.start).pop(); if (b.home || pv?.home) { const tm = travelMin(pv ? placeTxt(pv) : HOME.base, placeTxt(b)); if (tm) tl += `<div class="trav" style="top:${y(b.start - tm) + 1}px;height:${Math.max(tm * K - 2, 12)}px">🚗 ${tm} min</div>`; } }
-      for (const b of bks) { const c = colorOf(b.serviceId); tl += `<button type="button" class="ev ${b.status === 'pending' ? 'pending' : ''}" data-bk="${esc(b.id)}" style="${laneStyle(b, bks)}top:${y(b.start) + 1}px;height:${Math.max((b.end - b.start) * K - 2, 24)}px;background:${c.bg};color:${c.fg}"><b>${hhmm(b.start)}</b> ${b.home ? '🏠 ' : ''}${esc(b.name)}${b.note ? ' 💬' : ''}<br>${esc(b.serviceName)}<span class="grip" data-grip="${esc(b.id)}" title="Glisser pour déplacer" aria-label="Glisser pour déplacer">⠿</span></button>`; }
+      for (const b of bks) { const c = colorOf(b.serviceId); const evh = Math.max((b.end - b.start) * K - 2, 24), sh = evh < 46; tl += `<button type="button" class="ev ${b.status === 'pending' ? 'pending' : ''}${sh ? ' short' : ''}" data-bk="${esc(b.id)}" style="${laneStyle(b, bks)}top:${y(b.start) + 1}px;height:${evh}px;background:${c.bg};color:${c.fg}"><b>${hhmm(b.start)}</b> ${b.home ? '🏠 ' : ''}${esc(b.name)}${b.note ? ' 💬' : ''}${b.depositDue && !b.depositPaid ? ' 💳' : ''}${sh ? ' · ' : '<br>'}${esc(b.serviceName)}<span class="grip" data-grip="${esc(b.id)}" title="Glisser pour déplacer" aria-label="Glisser pour déplacer">⠿</span></button>`; }
       html += `${extra && !compact ? '<p class="msg" style="margin:8px 0">Samedi : hors horaires. Vos RDV notés ici restent <b>invisibles pour les client(e)s</b>, sauf si vous ouvrez un créneau en ligne (touchez un trou).</p>' : ''}<div class="tl" data-date="${d}" data-rs="${rs}" data-re="${re}" style="height:${(re - rs) * K}px">${tl}</div>`;
       if (!compact) html += `
         <div class="legend">${Object.values(COLORS).map((c) => `<span><i style="background:${c.bg}"></i>${c.label}</span>`).join('')}<span>💬 commentaire</span><span><i style="background:var(--ok-soft);border:1px dashed var(--ok)"></i>libre, ouvert en ligne</span><span><i style="border:1px dashed var(--muted)"></i>libre, fermé en ligne</span></div>
@@ -4050,6 +4071,12 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
   const inWindow = (b) => b.date > now().date && b.date <= reminderDate();
   const pendingReminders = () => A.data.bookings.filter((b) => inWindow(b) && b.status === 'confirmed' && !b.reminderSent && b.phone).sort((a, b) => (a.date + String(a.start).padStart(4, '0')).localeCompare(b.date + String(b.start).padStart(4, '0')));
   window.__KRrem = () => pendingReminders().map((b) => ({ id: b.id, tel: b.phone, texte: reminderText(b) })); window.__KRremDone = (ids) => { let n = 0; A.data.bookings.forEach((b) => { if (ids.includes(b.id) && !b.reminderSent) { b.reminderSent = true; n++; } }); return n; };
+  const PLUS_GROUPS = [['Mon agenda', ['ouvrir', 'liste', 'rappels', 'notifs', 'agenda', 'lieux', 'ressources', 'collectifs']],
+    ['Mon site et ma visibilité', ['monsite', 'profil', 'partage', 'tarifs', 'promos', 'apparence', 'reseaux', 'avis', 'affiches', 'ia']],
+    ['Clients et ventes', ['forfaits', 'options', 'messages', 'sms', 'stats']],
+    ['Gestion', ['fiscal', 'donnees', 'abonnement', 'parrain']],
+    ['Mon compte Kroma', ['compte', 'infos', 'support']]];
+  const plusGrp = (k) => { const i = PLUS_GROUPS.findIndex((g) => g[1].includes(k)); return i < 0 ? 4 : i; };
   function plus() {
     const pend = pendingReminders().length, auto = A.data.settings.reminderMode === 'auto';
     $('#view').innerHTML = `<span class="eyebrow">Plus</span><h1>Réglages et outils</h1>${meCard()}
@@ -4082,8 +4109,8 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
         ['reseaux', '📱', 'Réseaux sociaux', SOC.instagram ? 'Instagram relié au site' : 'Ajoutez votre Instagram, Facebook ou TikTok'],
         ['avis', '⭐', 'Avis Google et affiches QR code', 'Lien d’avis, affiches pour réserver et pour laisser un avis'],
         ['sms', '💬', 'SMS à toutes les clientes', 'Envoi depuis votre numéro'],
-        ['support', '✉️', 'Écrire à l’équipe Kroma', supportLine()]].filter(([k]) => plusOk(k)).map(([k, i, t, d]) =>
-        `<button type="button" class="svc" data-go="${k}"><span>${i}&nbsp; ${t}<small>${d}</small></span><span aria-hidden="true">›</span></button>`).join('')}`;
+        ['support', '✉️', 'Écrire à l’équipe Kroma', supportLine()]].filter(([k]) => plusOk(k) && !['paie', 'equipe', 'attente'].includes(k)).map((x) => [plusGrp(x[0]), x]).sort((a, b) => a[0] - b[0]).map(([g, x], i, L) => [g !== (L[i - 1] || [])[0] ? PLUS_GROUPS[g][0] : '', ...x]).map(([h, k, i, t, d]) =>
+        `${h ? `<h3 class="plus-h">${h}</h3>` : ''}<button type="button" class="svc" data-go="${k}"><span>${i}&nbsp; ${t}<small>${d}</small></span><span aria-hidden="true">›</span></button>`).join('')}`;
     root.querySelectorAll('[data-go]').forEach((b) => b.onclick = () => go(b.dataset.go));
   }
 
@@ -4126,10 +4153,10 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
   }
 
   // ---------------- AVIS GOOGLE ----------------
-  function setReviewUrl(u) { GOOGLE_REVIEW_URL = u; document.querySelectorAll('a[href*="writereview"],a[data-review]').forEach((a) => { a.href = u; a.dataset.review = '1'; }); }
+  function setReviewUrl(u) { GOOGLE_REVIEW_URL = u; try { SITE_EDIT.review = u; } catch (x) { /* */ } document.querySelectorAll('a[href*="writereview"],a[data-review]').forEach((a) => { a.href = u; a.dataset.review = '1'; }); }
   // Affiche avis Google : dessinée sur un canevas, aux couleurs du thème choisi
   // Adresse du site de l'institut (page de réservation) : sur le vrai site, elle se déduit toute seule
-  let SITE_URL = /^https:/.test(location.protocol) && !/claude|anthropic|usercontent/.test(location.hostname) ? location.origin + location.pathname + '#reserver' : 'https://claude.ai/artifact/UaKXFyBMhooictN5zuaYwN'; // démo : le lien de cette page
+  let SITE_URL = (window.__KRU && window.__KRU.slug) ? location.origin + '/' + window.__KRU.slug + '#reserver' : /^https:/.test(location.protocol) && !/claude|anthropic|usercontent/.test(location.hostname) ? location.origin + location.pathname + '#reserver' : 'https://claude.ai/artifact/UaKXFyBMhooictN5zuaYwN'; // démo : le lien de cette page
   function drawPoster(fmt, kind = 'avis') {
     const rdv = kind === 'rdv';
     const cs = getComputedStyle(document.documentElement), v = (k, d) => (cs.getPropertyValue(k).trim() || d);
@@ -4368,7 +4395,7 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
       <div class="card"><label for="t-newsec" style="margin-top:0">Nouvelle catégorie</label><div style="display:flex;gap:8px"><input id="t-newsec" placeholder="Ex. Soins du visage, Épilation, Massages"><button type="button" class="btn sm" id="t-addsec">Ajouter</button></div>
         <div class="quick">${['Soins du visage', 'Épilation', 'Regard (cils, sourcils)', 'Massages', 'Coiffure', 'Bons cadeaux'].filter((x) => !T.sections.some((s) => s.titre === x)).map((x) => `<button type="button" data-sug="${esc(x)}">＋ ${esc(x)}</button>`).join('')}</div></div>
       <div id="t-err"></div>
-      <button type="button" class="btn" id="t-save" style="position:sticky;bottom:84px">Enregistrer les tarifs</button>`;
+      <button type="button" class="btn" id="t-save" style="position:sticky;bottom:calc(96px + env(safe-area-inset-bottom,0px));z-index:5;box-shadow:0 6px 18px rgba(0,0,0,.18)">Enregistrer les tarifs</button>`;
     root.querySelectorAll('input[data-f]').forEach((i) => i.oninput = () => { T.sections[i.dataset.si].lignes[i.dataset.li][i.dataset.f] = i.value; });
     root.querySelectorAll('input.sec').forEach((i) => i.oninput = () => { T.sections[i.dataset.si].titre = i.value; });
     root.querySelectorAll('[data-add]').forEach((b) => b.onclick = () => { T.sections[b.dataset.add].lignes.push({ libelle: '', detail: '', prix: '' }); tarifs(); });
@@ -5368,7 +5395,7 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
         <label for="s-ad">Adresse</label><input id="s-ad" data-se="adresse" value="${v('adresse', '17 rue de la Chapelle St Sépulcre')}">
         <div class="row2"><div><label for="s-vi">Code postal et ville</label><input id="s-vi" data-se="ville" value="${v('ville', '45200 Paucourt')}"></div><div><label for="s-te">Téléphone</label><input id="s-te" data-se="tel" inputmode="tel" value="${v('tel', '06.69.73.86.73')}"></div></div></div>
       ${window.__KRM === 'pro' ? '<div class="btns" style="margin-bottom:8px"><button type="button" class="btn ghost" id="s-share">📤 Partager mon site</button><button type="button" class="btn ghost" id="s-see">👁 Voir mon site</button></div>' : ''}
-      <button type="button" class="btn" id="s-save" style="position:sticky;bottom:84px">${window.__KRM === 'pro' ? 'Enregistrer' : 'Enregistrer et voir mon site'}</button>`;
+      <button type="button" class="btn" id="s-save" style="position:sticky;bottom:calc(96px + env(safe-area-inset-bottom,0px));z-index:5;box-shadow:0 6px 18px rgba(0,0,0,.18)">${window.__KRM === 'pro' ? 'Enregistrer' : 'Enregistrer et voir mon site'}</button>`;
     root.querySelectorAll('[data-se]').forEach((i) => i.oninput = () => { E[i.dataset.se] = i.value; }); siteIaBind();
     // pages du site : textes des pages de prestations et pages ajoutées par le pro (ex. une spécialité)
     root.querySelectorAll('[data-kp]').forEach((t) => t.oninput = () => { E.kedit = E.kedit || {}; E.kedit[t.dataset.kp] = { ...(E.kedit[t.dataset.kp] || {}), txt: t.value }; });
@@ -5467,11 +5494,15 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
   // ---- Envoi d'une facture à la client(e) : feuille de partage du téléphone (Mail, Messages, WhatsApp…) avec le PDF joint ----
   async function sendInvoice(C, f, how) { const r = await pdfInvoice(C, f, { blob: true }), file = new File([r.blob], r.name, { type: 'application/pdf' }), I = C.ident;
     const txt = `Bonjour, voici votre facture ${f.no} de ${I.ens || I.nom}. Merci de votre confiance !`;
-    if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: `Facture ${f.no}`, text: txt }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+    // coordonnées de la client(e) : celles de la facture, sinon sa fiche (rendez-vous au même nom)
+    const nm = String(f.client || '').trim().toLowerCase(), bk = nm ? (A.data.bookings || []).filter((b) => [b.name, [b.firstName, b.lastName].filter(Boolean).join(' ')].some((x) => String(x || '').trim().toLowerCase() === nm)).sort((a, b) => (b.date || '').localeCompare(a.date || '')) : [];
+    const tel = f.tel || (bk.find((b) => b.phone) || {}).phone || '', mail = f.mail || (bk.find((b) => b.email) || {}).email || '';
+    const dest = how === 'sms' ? tel : how === 'mail' ? mail : '';
+    if (!dest && navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: `Facture ${f.no}`, text: txt }); return; } catch (e) { if (e.name === 'AbortError') return; } }
     await saveBlob(r.blob, r.name);
-    if (how === 'sms') location.href = `sms:${f.tel || ''}${/iPhone|iPad/.test(navigator.userAgent) ? '&' : '?'}body=${encodeURIComponent(fit1(txt + ' (facture jointe en PDF)', `Votre facture ${f.no} (en PDF). Merci !`))}`;
-    else location.href = `mailto:${f.mail || ''}?subject=${encodeURIComponent('Votre facture ' + f.no)}&body=${encodeURIComponent(txt + '\n\nLa facture est jointe en PDF.')}`;
-    toast('PDF téléchargé : joignez-le à votre message'); }
+    if (how === 'sms') location.href = `sms:${String(tel).replace(/[^\d+]/g, '')}${/iPhone|iPad/.test(navigator.userAgent) ? '&' : '?'}body=${encodeURIComponent(fit1(txt + ' (facture jointe en PDF)', `Votre facture ${f.no} (en PDF). Merci !`))}`;
+    else location.href = `mailto:${mail}?subject=${encodeURIComponent('Votre facture ' + f.no)}&body=${encodeURIComponent(txt + '\n\nLa facture est jointe en PDF.')}`;
+    toast(dest ? 'PDF téléchargé : joignez-le au message déjà adressé à ' + f.client : 'PDF téléchargé : joignez-le à votre message'); }
 
   // ================= PARTAGER MON SITE =================
   function partage() {
@@ -6149,7 +6180,7 @@ date;heure;durée en minutes;nom du client;prestation;téléphone
       'BEGIN:VTIMEZONE', 'TZID:Europe/Paris', 'BEGIN:DAYLIGHT', 'TZOFFSETFROM:+0100', 'TZOFFSETTO:+0200', 'TZNAME:CEST', 'DTSTART:19700329T020000', 'RRULE:FREQ=YEARLY;BYMONTH=3;BYDAY=-1SU', 'END:DAYLIGHT', 'BEGIN:STANDARD', 'TZOFFSETFROM:+0200', 'TZOFFSETTO:+0100', 'TZNAME:CET', 'DTSTART:19701025T030000', 'RRULE:FREQ=YEARLY;BYMONTH=10;BYDAY=-1SU', 'END:STANDARD', 'END:VTIMEZONE',
       ...ev, 'END:VCALENDAR'].join('\r\n') + '\r\n'; }
   const myFuture = () => A.data.bookings.filter((b) => isActive(b) && b.status === 'confirmed' && b.date >= now().date && !b.groupOf && (!teamOn() || proOf(b) === ME())).sort((a, b) => a.date.localeCompare(b.date) || a.start - b.start);
-  const icsUrl = () => { if (!A.icsKey) { const a = new Uint8Array(12); crypto.getRandomValues(a); A.icsKey = [...a].map((x) => x.toString(16).padStart(2, '0')).join(''); } return `webcal://kroma.app/agenda/${A.icsKey}.ics`; };
+  const icsUrl = () => { if (!A.icsKey) { const a = new Uint8Array(12); crypto.getRandomValues(a); A.icsKey = [...a].map((x) => x.toString(16).padStart(2, '0')).join(''); } return `webcal://${location.host}/api/ics/${encodeURIComponent((window.__KRU && window.__KRU.slug) || '')}/${A.icsKey}.ics`; };
   function agenda() { const O = (A.icsOpt = A.icsOpt || { names: true }), n = myFuture().length;
     $('#view').innerHTML = `<span class="eyebrow">Plus</span><h1>Mon agenda Google ou iPhone</h1>
       <p class="lead">Retrouvez vos rendez-vous Kroma dans l’agenda que vous utilisez déjà, à côté de vos rendez-vous perso. Kroma reste l’agenda de référence : c’est là que vous créez, déplacez et annulez.</p>
