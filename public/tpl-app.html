@@ -3021,7 +3021,7 @@ const normSearch = (s) => String(s || '').toLowerCase().normalize('NFD').replace
 function smsLink(numbers, body = '', ios = false) {
   const list = (Array.isArray(numbers) ? numbers : [numbers]).map((p) => String(p || '').replace(/[^\d+]/g, '')).filter(Boolean);
   const b = body ? encodeURIComponent(body) : '';
-  if (ios) return list.length > 1 ? `sms://open?addresses=${list.join(',')}${b ? '&body=' + b : ''}` : `sms:${list[0]}${b ? '&body=' + b : ''}`;
+  if (ios) return list.length > 1 ? `sms://open?addresses=${list.join(',')}${b ? '&body=' + b : ''}` : `sms:${list[0] || ''}${b ? '&body=' + b : ''}`;
   return `sms:${list.join(',')}${b ? '?body=' + b : ''}`;
 }
 // Mise en forme d'un prix saisi : « 45 » → « 45,00 € »
@@ -5910,7 +5910,7 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
   // ================= PARTAGER MON SITE =================
   function partage() {
     const site = SITE_URL.replace(/#reserver$/, ''), rdv = SITE_URL.includes('#') ? SITE_URL : site + '#reserver', nom = SITE_EDIT.heroTitle ? '' : 'Bella Nails Concept';
-    const msg = (u) => `Bonjour ! Retrouvez mon institut${nom ? ' ' + nom : ''} et réservez en ligne en quelques secondes : ${u}`;
+    const msg = (u) => `Bonjour ! Retrouvez ${nom || 'mon site'} et réservez en ligne en quelques secondes : ${u}`;
     const qr = qrcode(0, 'M'); qr.addData(rdv); qr.make(); const n = qr.getModuleCount(), cells = []; for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) cells.push(`M${c},${r}h1v1h-1z`);
     $('#view').innerHTML = `<span class="eyebrow">Plus</span><h1>Partager mon site</h1>
       <p class="lead">Envoyez votre site à une client(e), sur vos réseaux ou à vos contacts.</p>
