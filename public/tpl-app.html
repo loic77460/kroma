@@ -2767,8 +2767,8 @@ const visioFor = (id) => SVC_OPT[id]?.visio ? (SVC_OPT[id].link || 'https://meet
 // Cours collectifs : une séance = un RDV « group » ({ places, price }) qui occupe l'agenda du praticien ; chaque inscrit = un RDV avec groupOf
 const groupLabel = (sess, bookings) => { const n = bookings.filter((b) => b.groupOf === sess.id && isActive(b)).length; return `Cours · ${sess.serviceName} (${n}/${sess.group.places})`; };
 const packOf = (s) => SEANCES.find((p) => p.id === s.packId);
-const activePack = (phone, svcId, date) => { const k = String(phone || '').replace(/\D/g, '').slice(-9); if (k.length < 9) return null;
-  return PACKS_SOLD.find((s) => String(s.phone).replace(/\D/g, '').slice(-9) === k && s.used < s.n && (!date || s.exp >= date) && (!packOf(s)?.svcs || packOf(s).svcs.includes(svcId))) || null; }; // liste d'attente : { id, svcId, svcName, proId, name, phone, pref, from, to, at }
+const activePack = (phone, svcId, date) => { const k = String(phone || '').replace(/\D/g, '').slice(-9); if (k.length < 9 && !PACKS_SOLD.some((s) => s.mine)) return null;
+  return PACKS_SOLD.find((s) => (s.mine || String(s.phone).replace(/\D/g, '').slice(-9) === k) && s.used < s.n && (!date || s.exp >= date) && (!packOf(s)?.svcs || packOf(s).svcs.includes(svcId))) || null; }; // liste d'attente : { id, svcId, svcName, proId, name, phone, pref, from, to, at }
 let ADDRESS = '17 rue de la Chapelle Saint-Sépulcre, 45200 Paucourt';
 // Coordonnées principales modifiables (Plus › Lieux, Mon site) : met à jour l'adresse, le téléphone et le bas de page du site
 function krApplyCoords() { try { const E = SITE_EDIT || {}, e = (x) => String(x ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -3140,8 +3140,9 @@ function mountBooking(root, api) {
     $('#coordF').classList.toggle('hidden', full); $('#coordSum').innerHTML = full ? `<div class="card" style="margin-bottom:10px"><b>Vos coordonnées</b><p style="margin:4px 0 0">${esc($('#b-fn').value)} ${esc($('#b-ln').value)}<br>${esc($('#b-em').value)} · ${esc($('#b-ph').value)}<br>${esc($('#b-ad').value)}, ${esc($('#b-zp').value)} ${esc($('#b-ct').value)}</p><button type="button" class="linkbtn" id="cs-ed" style="margin-top:6px">Modifier</button></div>` : '';
     $('#cs-ed')?.addEventListener('click', () => { $('#coordF').classList.remove('hidden'); $('#coordSum').innerHTML = ''; });
     applyPack(); }
+  const pmPack = () => { const PM = window.KR_PACKMODE; return PM ? PACKS_SOLD.find((x) => x.id === PM.psId && x.used < x.n) || null : null; };
   // Forfait du client connecté : la séance est prise dessus, sans acompte
-  function applyPack() { if (!S.svc || !S.date || !$('#recap') || !$('#depLine')) return; const ph = CLIENT_ME?.acc?.phone || CLIENT_ME?.phone || $('#b-ph')?.value || '', pk = ph && activePack(ph, S.svc.id, S.date);
+  function applyPack() { if (!S.svc || !S.date || !$('#recap') || !$('#depLine')) return; const ph = CLIENT_ME?.acc?.phone || CLIENT_ME?.phone || $('#b-ph')?.value || '', pk = pmPack() || (ph && activePack(ph, S.svc.id, S.date));
     $('#packLine')?.remove(); if (!pk) return; const left = pk.n - pk.used; $('#recap').innerHTML = $('#recap').innerHTML.replace(/<br>[^<]*À régler maintenant[^<]*(<[^>]*>[^<]*<\/[^>]*>)?[^<]*/, '').replace(/À régler maintenant[^<]*/, '');
     $('#recap').insertAdjacentHTML('beforeend', `<div id="packLine" style="margin-top:6px"><b>✓ Séance de votre forfait</b> · ${left} séance${left > 1 ? 's' : ''} restante${left > 1 ? 's' : ''} · rien à payer</div>`);
     $('#depLine').textContent = 'Cette séance est comprise dans votre forfait : aucun acompte. Pensez à prévenir au moins ' + CANCEL_HOURS + ' h avant si vous ne pouvez pas venir, sinon la séance est décomptée.'; if ($('#pay')) $('#pay').textContent = 'Réserver ma séance'; }
@@ -3162,6 +3163,11 @@ function mountBooking(root, api) {
     $('#svcs').innerHTML = cats.map((c) => `<h3>${esc(c)}</h3>` + S.services.filter((s) => s.cat === c).map((s) =>
       `<button type="button" class="svc" data-s="${s.id}"><span>${esc(s.name)}${homeOf(s.id) ? ' <em class="homeb">🏠 à domicile</em>' : ''}<small>${esc(s.info || durLabel(s.duration))}${s.detail ? ' · ' + esc(s.detail) : ''}</small></span><span class="p">${esc(s.price)}</span></button>`).join('')).join('');
     root.querySelectorAll('[data-s]').forEach((b) => b.onclick = () => pick(b.dataset.s));
+    const PM = window.KR_PACKMODE; if (PM) { // réservation des séances d'un forfait : seulement sa prestation, sans prix ni acompte
+      root.querySelector('h1').textContent = 'Réserver vos séances'; root.querySelector('.lead').textContent = `${PM.label} : ${PM.left} séance${PM.left > 1 ? 's' : ''} à réserver, déjà réglée${PM.left > 1 ? 's' : ''} ou comprise${PM.left > 1 ? 's' : ''} dans votre forfait. Choisissez une date et une heure, validez, puis réservez la suivante quand vous voulez.`;
+      root.querySelectorAll('#svcs [data-s]').forEach((b) => { if (PM.svcs && PM.svcs.length && !PM.svcs.includes(b.dataset.s)) b.remove(); else b.querySelector('.p')?.remove(); });
+      root.querySelectorAll('#svcs h3').forEach((h) => { let n = h.nextElementSibling; if (!n || n.tagName === 'H3') h.remove(); }); $('#rate-l')?.remove();
+      const only = root.querySelectorAll('#svcs [data-s]'); if (only.length === 1) { pick(only[0].dataset.s); return; } return; }
     sitePacks(); siteGroups();
     const pre = params.get('s');
     if (pre === 'presso') root.querySelector('[data-s^="presso"]')?.scrollIntoView({ behavior: 'smooth' });
@@ -3285,7 +3291,7 @@ function mountBooking(root, api) {
     if (body.address.length < 4 || !/^\d{5}$/.test(body.zip) || body.city.length < 2) return err('Merci d’indiquer votre adresse complète (rue, code postal, ville).');
     if (S.svc.ask && !body.lastDate) return err(`Merci d’indiquer : ${S.svc.ask.toLowerCase()}.`);
     if (!body.acceptPolicy || !body.acceptConsent || (S.svc.presso && !body.acceptPresso)) return err('Merci de cocher toutes les conditions.');
-    const pk = activePack(body.phone, S.svc.id, S.date); if (pk) body.packId = pk.id;
+    const pk = pmPack() || activePack(body.phone, S.svc.id, S.date); if (pk) body.packId = pk.id;
     if (CLIENT_ME?.acc) { const a = CLIENT_ME.acc; a.email = a.email || body.email; a.phone = a.phone || body.phone; a.address = body.address; a.zip = body.zip; a.city = body.city; CLIENT_ME.email = a.email; CLIENT_ME.phone = a.phone; }
     const btn = $('#pay'); btn.disabled = true; btn.textContent = pk ? 'Réservation…' : 'Redirection vers le paiement…';
     try {
@@ -4500,10 +4506,7 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
         const val = () => Math.min(rest, n2(o.querySelector('#qp-m').value)); o.querySelector('#qp-m').oninput = () => { o.querySelector('#qp-t').textContent = eu(val()); o.querySelector('[data-ok]').textContent = 'Encaisser ' + eu(val()); };
         o.querySelector('[data-ok]').onclick = () => { const m = val(); if (!(m > 0)) return toast('Indiquez le montant', 'err'); q.paid = Math.round(((q.paid || 0) + m) * 100) / 100; const C = A.cpt = A.cpt || {}; C.recettes = C.recettes || []; C.recettes.push({ id: 'r' + Date.now(), date: now().date, who: q.client, ck: q.ck || '', lib: `Devis : ${q.title}`, mode: o.querySelector('#qp-w').value, m, kind: (q.svcs || []).length ? 'forfait' : 'vente' });
           closeSheet(); devis(); toast(`${eu(m)} encaissé${q.paid >= q.total - 0.005 ? ' : devis réglé' : ''}`); }; }); });
-    const mkPack = (q, svcs) => { const d = now().date, e = new Date(d + 'T12:00:00Z'); e.setUTCMonth(e.getUTCMonth() + 12);
-      const pk = { id: 'pk' + Date.now(), name: q.title, svcs, n: q.n, price: q.total, months: 12, online: false }; SEANCES.push(pk);
-      const ps = { id: 'ps' + Date.now(), packId: pk.id, name: q.client, phone: q.phone || '', email: q.email || '', n: q.n, used: 0, date: d, exp: e.toISOString().slice(0, 10), price: q.total, mode: 'Devis accepté', source: 'devis' }; PACKS_SOLD.push(ps);
-      q.done = true; q.psId = ps.id; devis(); toast('Forfait créé : il apparaît dans son espace client. Planifiez les séances ou envoyez-lui le lien pour réserver.'); };
+    const mkPack = (q, svcs) => { packFromQuote(q, svcs); devis(); toast('Forfait créé : il apparaît dans son espace client. Planifiez les séances ou envoyez-lui le lien pour réserver.'); };
     // Planifier les séances au cabinet : une série de rendez-vous rattachés au forfait (chacun décompte une séance)
     root.querySelectorAll('[data-qplan]').forEach((b) => b.onclick = () => { const q = Q.find((x) => x.id === b.dataset.qplan), ps = PACKS_SOLD.find((x) => x.id === q.psId) || PACKS_SOLD.find((x) => x.source === 'devis' && x.name === q.client && x.n === q.n), sv = findService((q.svcs || [])[0]);
       if (!ps || !sv) return toast('Forfait introuvable', 'err'); const left = ps.n - ps.used; if (left <= 0) return toast('Toutes les séances du forfait sont déjà planifiées ou utilisées');
@@ -4556,7 +4559,12 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
       : `<h3>Devis créé</h3><div class="msg">Pas d’e-mail pour ${esc(q.client)} : le devis ne peut pas arriver dans un espace client. Ajoutez son e-mail sur un nouveau devis, ou envoyez-lui le lien :</div><div class="btns" style="margin-top:8px">${q.phone ? `<a class="btn" href="${smsHref(q.phone, txt)}">💬 SMS</a>` : ''}<button type="button" class="btn ghost" data-cp>Copier le lien</button></div>`, (o) => {
       o.querySelector('[data-cp]')?.addEventListener('click', async () => { try { await navigator.clipboard.writeText(url); toast('Lien copié'); } catch (x) { toast(url); } }); });
     if (A.tab === 'devis') devis(); }
-  window.__KRquoteAccepted = (id, signed, at) => { const q = QUOTES().find((x) => x.id === id); if (q && q.status !== 'accepted') { q.status = 'accepted'; q.signed = signed; q.acceptedAt = at; if (A.tab === 'devis') devis(); toast(`Devis accepté par ${signed} 🎉`); } };
+  // Forfait créé à partir d'un devis accepté : il part dans l'espace client (onglet Forfaits) et ses séances se réservent sans acompte
+  function packFromQuote(q, svcs) { if (q.done) return; const d = now().date, e = new Date(d + 'T12:00:00Z'); e.setUTCMonth(e.getUTCMonth() + 12);
+    const pk = { id: 'pk' + Date.now(), name: q.title, svcs, n: q.n, price: q.total, months: 12, online: false }; SEANCES.push(pk);
+    const ps = { id: 'ps' + Date.now(), packId: pk.id, name: q.client, phone: q.phone || '', email: q.email || '', n: q.n, used: 0, date: d, exp: e.toISOString().slice(0, 10), price: q.total, mode: 'Devis accepté', source: 'devis' }; PACKS_SOLD.push(ps);
+    q.svcs = svcs; q.done = true; q.psId = ps.id; try { window.__KRquote && window.__KRquote.publish(q); } catch (x) { /* */ } try { window.__Ksave && window.__Ksave(); } catch (x) { /* */ } }
+  window.__KRquoteAccepted = (id, signed, at) => { const q = QUOTES().find((x) => x.id === id); if (q && q.status !== 'accepted') { q.status = 'accepted'; q.signed = signed; q.acceptedAt = at; if ((q.svcs || []).length && !q.done) packFromQuote(q, q.svcs); if (A.tab === 'devis') devis(); toast(`Devis accepté par ${signed} 🎉`); } };
 
   // ---- Abonnements d'entretien (prélèvement mensuel via le lien Stripe d'abonnement du pro) ----
   function abos() { const AB = ABOS(), ym = now().date.slice(0, 7);
@@ -7925,11 +7933,13 @@ window.demoPay = (body, resolve) => {
         <h3>Infos pratiques</h3><div class="acts"><a href="#" data-tel>📞 06 69 73 86 73</a><a href="#" data-addr>📍 Itinéraire</a></div>
         <p class="terms">${body.packId ? `Séance prise sur votre forfait. Pour la déplacer ou l’annuler, faites-le <b>au moins ${CANCEL_HOURS} h à l’avance</b> : passé ce délai, la séance est décomptée.` : `Pour déplacer ou annuler votre rendez-vous, faites-le <b>au moins ${CANCEL_HOURS} h à l’avance</b> : passé ce délai, l’acompte de ${fmtEur(depOfSvc(s))} est perdu.`}</p>
         <p class="muted">Un e-mail de confirmation (date, heure, adresse, téléphone, boutons agenda et itinéraire) ${body.packId ? "part" : "et le reçu Stripe partent"} à ${esc(body.email)}. Isabelle reçoit une notification « Nouveau RDV » sur son téléphone.</p>
-        <button class="btn" id="goMoi" style="margin-top:16px">${body.packId ? 'Voir mon forfait' : 'Voir mes rendez-vous'}</button>
-        <button class="btn ghost" id="again" style="margin-top:10px">Prendre un autre rendez-vous</button>`;
+        ${body.packId ? (() => { const pk = PACKS_SOLD.find((x) => x.id === body.packId), left = pk ? Math.max(0, pk.n - pk.used) : 0; if (window.KR_PACKMODE) window.KR_PACKMODE.left = left;
+          return left > 0 ? `<div class="card" style="margin-top:16px"><b>Il vous reste ${left} séance${left > 1 ? 's' : ''} à réserver</b><p class="muted" style="margin:4px 0 10px">Réservez la suivante maintenant, ou plus tard depuis votre espace client.</p><button class="btn" id="again">Réserver la séance suivante</button><a class="btn ghost" href="/compte#packs" style="margin-top:8px">Je réserverai les autres plus tard</a></div>` : `<div class="msg ok" style="margin-top:16px">Toutes les séances de votre forfait sont réservées.</div><a class="btn ghost" href="/compte#rdv" style="margin-top:10px">Voir mes rendez-vous</a>`; })()
+        : `<button class="btn" id="goMoi" style="margin-top:16px">Voir mes rendez-vous</button>
+        <button class="btn ghost" id="again" style="margin-top:10px">Prendre un autre rendez-vous</button>`}`;
       q('#d-ics').onclick = (e) => { e.preventDefault(); psheet('<h3>Fichier agenda</h3><p class="muted">Sur le vrai site, ce bouton télécharge le RDV (fichier .ics) : il s’ajoute à l’agenda de l’iPhone, d’Outlook ou d’Android, avec un rappel 2 h avant. La démo ne peut pas télécharger de fichier.</p><button class="btn" data-ok>OK</button>', (o) => o.querySelector('[data-ok]').onclick = () => o.remove()); };
-      q('#goMoi').onclick = () => { if (CLIENT_ME) CLIENT_ME.tab = body.packId ? 'forfaits' : 'rdv'; moiPage(); };
-      q('#again').onclick = mountClient;
+      q('#goMoi')?.addEventListener('click', () => { if (CLIENT_ME) CLIENT_ME.tab = body.packId ? 'forfaits' : 'rdv'; moiPage(); });
+      q('#again')?.addEventListener('click', () => mountClient());
       q('#screen').scrollTop = 0;
     });
   });

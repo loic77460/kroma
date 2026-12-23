@@ -80,7 +80,7 @@ window.__KRbook = async (body) => {
     const data = { site: KRU.slug, siteName: KRU.nom || SITE_EDIT.heroTitle || '', owner: KRU.owner, client: KK.auth.currentUser.uid, date: body.date, start: body.start, end: body.start + dur,
       serviceId: body.serviceId || '', serviceName: s ? s.name : (body.serviceName || ''), price: s ? s.price : '', firstName: body.firstName || '', lastName: body.lastName || '',
       email: body.email || '', phone: body.phone || '', address: body.address || '', zip: body.zip || '', city: body.city || '', note: SANTE ? '' : (body.note || ''),
-      optIn: !!body.optIn, status: 'confirmed', source: 'en ligne', slot: body.groupOf ? '' : sid, groupOf: body.groupOf || '', createdAt: Date.now() };
+      optIn: !!body.optIn, status: 'confirmed', source: 'en ligne', slot: body.groupOf ? '' : sid, groupOf: body.groupOf || '', ...(body.packId && /^ps[0-9]{6,20}$/.test(body.packId) ? { packId: body.packId } : {}), createdAt: Date.now() };
     try { const cd = await KK.getDoc(KK.doc(KK.db, 'clients', KK.auth.currentUser.uid)); const av = cd.exists() && cd.data().avatar; if (av && /^data:image\/(jpeg|png|webp);base64,/.test(av) && av.length < 60000) data.avatar = av; } catch (e) { /* */ }
     const dep = (window.__KRpay && s && !body.packId && typeof depOfSvc === 'function') ? Math.max(0, +depOfSvc(s) || 0) : 0;
     if (dep > 0) { data.depositDue = dep; data.depositPaid = false; }
@@ -196,7 +196,7 @@ if (KRM === 'pro' && KK) {
     let changed = false;
     sn.docs.forEach((d) => { const x = d.data(); let b = DEMO.db.bookings.find((y) => y.fb === d.id);
       if (!b && x.status === 'confirmed') { DEMO.db.bookings.push({ id: 'w' + d.id, fb: d.id, slot: x.slot, date: x.date, start: x.start, end: x.end, serviceId: x.serviceId, serviceName: x.serviceName, price: x.price,
-        firstName: x.firstName, lastName: x.lastName, name: [x.firstName, x.lastName].filter(Boolean).join(' '), email: x.email, phone: x.phone, address: x.address, zip: x.zip, city: x.city, note: x.note, optIn: x.optIn, depositDue: x.depositDue || 0, depositPaid: !!x.depositPaid, clientUid: x.client || '', avatar: x.avatar || '', ...(x.groupOf ? { groupOf: x.groupOf } : {}),
+        firstName: x.firstName, lastName: x.lastName, name: [x.firstName, x.lastName].filter(Boolean).join(' '), email: x.email, phone: x.phone, address: x.address, zip: x.zip, city: x.city, note: x.note, optIn: x.optIn, depositDue: x.depositDue || 0, depositPaid: !!x.depositPaid, clientUid: x.client || '', avatar: x.avatar || '', ...(x.groupOf ? { groupOf: x.groupOf } : {}), ...(() => { const ps = x.packId && PACKS_SOLD.find((y) => y.id === x.packId && y.used < y.n && (!y.email || !x.email || String(y.email).toLowerCase() === String(x.email).toLowerCase())); if (!ps) return {}; ps.used++; return { packId: ps.id }; })(),
         status: 'confirmed', source: 'en ligne', createdAt: x.createdAt || Date.now(), accepted: { at: x.createdAt || Date.now() } }); synced[d.id] = ['confirmed', x.date, x.start, x.end].join('|'); changed = true; }
       else if (b && x.status === 'cancelled' && b.status !== 'cancelled') { b.status = 'cancelled'; b.cancelledBy = x.cancelledBy || 'client'; synced[d.id] = ['cancelled', b.date, b.start, b.end].join('|'); changed = true; } });
     if (changed) { try { window.__Krefresh && window.__Krefresh(); } catch (e) { /* */ } save(); }
@@ -245,7 +245,7 @@ if (KRM === 'pro' && KK) {
     for (const m of MSGS) { if (m.who !== 'pro' || !String(m.thread).startsWith('cl:') || sentIds.has(m.id)) continue; const id = TH[m.thread]; if (!id) continue; sentIds.add(m.id);
       try { const d = await KK.getDoc(KK.doc(KK.db, 'cmsg', id)); const x = d.data() || {}; await KK.updateDoc(KK.doc(KK.db, 'cmsg', id), { msgs: [...(x.msgs || []), { who: 'pro', name: m.name || '', txt: m.txt, at: m.at }], unreadClient: true, unreadPro: false, at: Date.now() }); } catch (e) { sentIds.delete(m.id); } }
     // forfaits vendus avec un e-mail : visibles par la cliente dans son espace
-    try { const L = PACKS_SOLD.filter((p) => p.email).map((p) => ({ id: p.id, email: String(p.email).toLowerCase().trim(), name: p.name || '', label: (SEANCES.find((s) => s.id === p.packId) || {}).name || 'Forfait', n: +p.n || 0, used: +p.used || 0, exp: p.exp || '', date: p.date || '' }));
+    try { const L = PACKS_SOLD.filter((p) => p.email).map((p) => ({ id: p.id, email: String(p.email).toLowerCase().trim(), name: p.name || '', label: (SEANCES.find((s) => s.id === p.packId) || {}).name || 'Forfait', svcs: (SEANCES.find((s) => s.id === p.packId) || {}).svcs || [], n: +p.n || 0, used: +p.used || 0, exp: p.exp || '', date: p.date || '' }));
       const j = JSON.stringify(L); if (j !== packLast) { for (const p of L) await KK.setDoc(KK.doc(KK.db, 'packs', KRU.uid + '_' + p.id), { ...p, owner: KRU.uid, site: KRU.slug, siteName: KRU.nom || '', at: Date.now() }); packLast = j; } } catch (e) { /* */ }
   }, 5000);
 }
@@ -334,7 +334,7 @@ if (KRM === 'pro' && KK) setTimeout(async () => { try { const A = window.__KA; i
   A.ref.list = q.docs.map((d) => { const x = d.data(); return { n: (x.cfg && x.cfg.nom) || d.id, d: new Date(x.at || x.created || Date.now()).toISOString().slice(0, 10), paid: !!x.paidOnce }; }); } catch (e) { /* */ } }, 3000);
 // Devis en ligne : publiés pour être lus et acceptés par la client(e) (lien secret)
 if (KRM === 'pro' && KK) {
-  window.__KRquote = { publish: (q) => KK.setDoc(KK.doc(KK.db, 'quotes', q.id), { owner: KRU.uid, site: KRU.slug, siteName: KRU.nom || (SITE_EDIT && SITE_EDIT.heroTitle) || '', client: q.client, email: String(q.email || '').trim().toLowerCase(), title: q.title, svcName: q.svcName, unit: q.unit, n: q.n, sess: !!(q.svcs && q.svcs.length), disc: q.disc, total: q.total, inst: q.inst, msg: q.msg || '', status: q.status === 'accepted' ? 'accepted' : 'sent', at: q.at, pay: (window.__KA && window.__KA.opts && window.__KA.opts.stripeLink) || '' }, { merge: true }),
+  window.__KRquote = { publish: (q) => KK.setDoc(KK.doc(KK.db, 'quotes', q.id), { owner: KRU.uid, site: KRU.slug, siteName: KRU.nom || (SITE_EDIT && SITE_EDIT.heroTitle) || '', client: q.client, email: String(q.email || '').trim().toLowerCase(), title: q.title, svcName: q.svcName, unit: q.unit, n: q.n, sess: !!(q.svcs && q.svcs.length), psId: q.psId || '', disc: q.disc, total: q.total, inst: q.inst, msg: q.msg || '', status: q.status === 'accepted' ? 'accepted' : 'sent', at: q.at, pay: (window.__KA && window.__KA.opts && window.__KA.opts.stripeLink) || '' }, { merge: true }),
     remove: (id) => KK.deleteDoc(KK.doc(KK.db, 'quotes', id)) };
   KK.onSnapshot(KK.query(KK.collection(KK.db, 'quotes'), KK.where('owner', '==', KRU.uid)), (sn) => { sn.docs.forEach((d) => { const x = d.data(); if (x.status === 'accepted') try { window.__KRquoteAccepted && window.__KRquoteAccepted(d.id, x.signed, x.acceptedAt); } catch (e) { /* */ } }); }, () => {});
 }
@@ -369,6 +369,22 @@ if (KRM === 'site') {
         try { const c = await me(), f = new Set(c.favs || []), on = !f.has(KRU.slug); on ? f.add(KRU.slug) : f.delete(KRU.slug); await KK.setDoc(KK.doc(KK.db, 'clients', u.uid), { favs: [...f] }, { merge: true }); paint(on); } catch (e) { alert('Impossible pour le moment, réessayez.'); } };
       h.insertBefore(b, h.firstChild); } };
   addUI(); document.addEventListener('DOMContentLoaded', addUI); setTimeout(addUI, 800);
+  // Forfaits du client connecté (séances déjà réglées) : réservables sans acompte, seulement pour leur prestation
+  if (KK) { const loadPacks = async (u) => { if (!u || u.isAnonymous || !u.email) return [];
+      const q2 = await KK.getDocs(KK.query(KK.collection(KK.db, 'packs'), KK.where('email', '==', String(u.email).toLowerCase()))); const L = q2.docs.map((d) => d.data()).filter((p) => p.site === KRU.slug);
+      for (const p of L) { if (!p.id || PACKS_SOLD.some((x) => x.id === p.id)) continue; const pid = 'kp_' + p.id;
+        if (!SEANCES.some((x) => x.id === pid)) SEANCES.push({ id: pid, name: p.label || 'Forfait', svcs: (p.svcs && p.svcs.length) ? p.svcs : null, n: +p.n || 0, online: false, mine: true });
+        PACKS_SOLD.push({ id: p.id, packId: pid, mine: true, name: p.name || '', phone: '', email: p.email, n: +p.n || 0, used: +p.used || 0, exp: p.exp || '9999-12-31', date: p.date || '' }); }
+      return L; };
+    window.__krPacksReady = new Promise((res) => KK.onAuthStateChanged(KK.auth, async (u) => { try { res(await loadPacks(u)); } catch (e) { res([]); } }));
+    const fid = new URLSearchParams(location.search).get('forfait');
+    if (fid) { const start = async () => { const u = KK.auth.currentUser; if (!u || u.isAnonymous) { try { authSheet(async () => { try { await loadPacks(KK.auth.currentUser); } catch (e) { /* */ } start(); }, 'in'); } catch (e) { location.href = '/compte#packs'; } return; }
+        await window.__krPacksReady; const pk = PACKS_SOLD.find((x) => x.id === fid && x.mine), sv = pk && SEANCES.find((x) => x.id === pk.packId);
+        if (!pk) { try { psheet(`<h3>Forfait introuvable</h3><p>Ce forfait n’est pas rattaché à votre compte (${String(u.email)}). Connectez-vous avec l’adresse e-mail donnée à votre pro, ou contactez-le.</p><button class="btn" data-x>OK</button>`, (o) => { o.querySelector('[data-x]').onclick = () => o.remove(); }); } catch (e) { /* */ } return; }
+        const left = Math.max(0, pk.n - pk.used); if (!left) { location.href = '/compte#packs'; return; }
+        window.KR_PACKMODE = { psId: pk.id, svcs: sv && sv.svcs, label: (sv && sv.name) || 'Votre forfait', left }; mountClient(); };
+      setTimeout(() => window.__krPacksReady.then(start), 900); }
+  }
   // Boutique : produits à commander en ligne, réglés à l'avance, retirés au cabinet
   const SHOP = (P.shop || []).filter((x) => x && x.id && x.price > 0);
   if (SHOP.length && typeof SITE_VIEWS !== 'undefined') {
