@@ -116,6 +116,7 @@
     const siteEdit = { heroEyebrow: sous || cityOnly, heroTitle: nom, heroLead: T.slogan || '', chips: cats.map((c) => c.t).join(', '),
       aboutTitle: T.aboutTitle || `À propos`, aboutText: T.about || T.slogan || '', engage: T.engage || 'Un accueil attentif, des produits de qualité et le respect strict des règles d’hygiène.',
       adresse: adr, ville, tel, seoTitle: [nom, sous || cityOnly].filter(Boolean).join(' · '), seoDesc: ((T.slogan || '') + ' Réservation en ligne 24 h/24.').trim() };
+    { const ig = String(T.ig || '').trim().replace(/^@/, ''); if (ig) siteEdit.soc = { instagram: /^https?:\/\//.test(ig) ? ig : 'https://www.instagram.com/' + ig.replace(/^.*instagram\.com\//, '').replace(/\/$/, '') }; }
     if (P[0]) siteEdit.heroImg = P[0];
     if (P[1]) siteEdit.aboutImg = P[1];
     if (P.length > 2) siteEdit.gallery = P.slice(2);

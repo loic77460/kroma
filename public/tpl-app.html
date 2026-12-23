@@ -128,6 +128,7 @@ input[type=radio]{accent-color:var(--plum)}
 .seg2 button{flex:1;border:0;background:none;color:var(--muted);border-radius:999px;padding:9px 6px;font:500 .9rem var(--f-body);cursor:pointer;min-height:42px}
 .seg2 button.on{background:var(--plum);color:var(--on-plum)}
 details summary{cursor:pointer;margin:6px 0}
+.gbtn[hidden]{display:none!important}
 .gbtn{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--gold);color:var(--gold)!important;border-radius:999px;padding:8px 14px;text-decoration:none;font-weight:500}
 .kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin:12px 0}
 .kpi{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 12px}
@@ -2706,7 +2707,7 @@ var qrcode = function() {
 //  Tout ce qui se règle est ici.
 // ===================================================================
 const TZ = 'Europe/Paris';
-const PHONE = '06 69 73 86 73';
+let PHONE = '06 69 73 86 73';
 const WAITLIST = [];
 // Messagerie : fils « cl:<client> » (client ↔ institut, seulement pour les clients qui ont un RDV) et « team:… » (entre praticiens). En ligne : Firestore + notification.
 const MSGS = [];
@@ -2751,7 +2752,13 @@ const groupLabel = (sess, bookings) => { const n = bookings.filter((b) => b.grou
 const packOf = (s) => SEANCES.find((p) => p.id === s.packId);
 const activePack = (phone, svcId, date) => { const k = String(phone || '').replace(/\D/g, '').slice(-9); if (k.length < 9) return null;
   return PACKS_SOLD.find((s) => String(s.phone).replace(/\D/g, '').slice(-9) === k && s.used < s.n && (!date || s.exp >= date) && (!packOf(s)?.svcs || packOf(s).svcs.includes(svcId))) || null; }; // liste d'attente : { id, svcId, svcName, proId, name, phone, pref, from, to, at }
-const ADDRESS = '17 rue de la Chapelle Saint-Sépulcre, 45200 Paucourt';
+let ADDRESS = '17 rue de la Chapelle Saint-Sépulcre, 45200 Paucourt';
+// Coordonnées principales modifiables (Plus › Lieux, Mon site) : met à jour l'adresse, le téléphone et le bas de page du site
+function krApplyCoords() { try { const E = SITE_EDIT || {}, e = (x) => String(x ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  if (E.adresse) ADDRESS = [E.adresse, E.ville].filter(Boolean).join(', '); if (E.tel) PHONE = E.tel;
+  const f = document.querySelector('footer.site'); if (f) { const a = f.querySelector('[data-addr]'); if (a && E.adresse) a.innerHTML = e(E.adresse) + (E.ville ? '<br>' + e(E.ville) : ''); const t = f.querySelector('[data-tel]'); if (t && E.tel) { t.textContent = E.tel; t.href = 'tel:' + String(E.tel).replace(/[^\d+]/g, ''); } }
+  const so = E.soc || {}; document.querySelectorAll('[data-social]').forEach((a) => { const u = so[a.dataset.social]; a.hidden = !u; if (u) a.href = u; else a.removeAttribute('href'); });
+} catch (x) { /* */ } }
 const DEPOSIT = 5;              // acompte en €
 const CANCEL_HOURS = 72;        // délai pour modifier / annuler / déplacer
 const STEP = 15;                // pas des créneaux (min)
@@ -4104,7 +4111,7 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
   }
 
   // ---------------- RÉSEAUX SOCIAUX (liens affichés sur le site) ----------------
-  const SOC = { instagram: '', facebook: '', tiktok: '' };
+  const SOC = { instagram: '', facebook: '', tiktok: '', ...((typeof SITE_EDIT !== 'undefined' && SITE_EDIT.soc) || {}) };
   const SOC_BASE = { instagram: 'https://www.instagram.com/', facebook: 'https://www.facebook.com/', tiktok: 'https://www.tiktok.com/@' };
   const socUrl = (k, v) => { v = (v || '').trim(); if (!v) return ''; if (/^https:\/\//.test(v)) return v; return SOC_BASE[k] + v.replace(/^@/, '').replace(/^(www\.)?(instagram|facebook|tiktok)\.com\/@?/, ''); };
   function applySocials() { document.querySelectorAll('[data-social]').forEach((a) => { const u = SOC[a.dataset.social]; a.hidden = !u; if (u) a.href = u; }); }
@@ -4115,7 +4122,7 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
         <div id="so-err"></div><button type="button" class="btn" id="so-save" style="margin-top:14px">Enregistrer</button></div>
       <p class="muted">Astuce : dans la bio de votre Instagram, mettez le lien de votre site pour que vos abonnées réservent en un geste. Les clics vers Instagram sont comptés dans Plus › Statistiques.</p>`;
     $('#so-save').onclick = () => { const out = {}; for (const k of Object.keys(SOC)) { const raw = $('#so-' + k).value.trim(); const u = socUrl(k, raw); if (raw && !/^https:\/\/[^\s]+$/.test(u)) { $('#so-err').innerHTML = `<div class="msg err">Le lien ${k} ne semble pas valide.</div>`; return; } out[k] = u; }
-      Object.assign(SOC, out); applySocials(); reseaux(); toast('Réseaux enregistrés : boutons ajoutés en bas du site'); };
+      Object.assign(SOC, out); SITE_EDIT.soc = { ...SOC }; applySocials(); reseaux(); toast('Réseaux enregistrés : boutons ajoutés en bas du site'); };
   }
 
   // ---------------- AVIS GOOGLE ----------------
@@ -5375,7 +5382,7 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
     root.querySelectorAll('[data-phrm]').forEach((b) => b.onclick = () => { delete E[b.dataset.phrm]; monsite(); });
     $('#s-gal')?.addEventListener('change', async (e) => { const fs = [...e.target.files].slice(0, 12 - gal.length); E.gallery = gal.slice(); for (const f of fs) { try { E.gallery.push(await compressImg(f, 1400, 0.8)); } catch {} } monsite(); toast(`${fs.length} photo${fs.length > 1 ? 's' : ''} ajoutée${fs.length > 1 ? 's' : ''}`); });
     root.querySelectorAll('[data-grm]').forEach((b) => b.onclick = () => { E.gallery.splice(+b.dataset.grm, 1); if (!E.gallery.length) delete E.gallery; monsite(); });
-    $('#s-save').onclick = () => { toast('Site mis à jour'); document.getElementById('mC')?.click(); setTimeout(() => { try { sitePage('accueil'); } catch {} }, 30); };
+    $('#s-save').onclick = () => { try { krApplyCoords(); } catch (x) { /* */ } toast('Site mis à jour'); document.getElementById('mC')?.click(); setTimeout(() => { try { sitePage('accueil'); } catch {} }, 30); };
   }
   function sitePagesCard() { const E = SITE_EDIT, ke = E.kedit || {}, xp = E.xpages || [];
     return `<div class="card"><b>Pages de mon site</b><p class="muted" style="margin:4px 0 0">Le texte de chaque page, visible par vos clients. Ajoutez une page pour présenter une spécialité, votre cabinet, une offre…</p>
@@ -5391,13 +5398,33 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
   // ---- Paiements : Stripe, acomptes, paiement par carte sur place via QR code ----
   const PAY = { fee: 0, out: [] }; // fee = commission Kroma en %, réglée par l'éditeur (0 par défaut)
   const stripeFee = (m) => +(m * 0.015 + 0.25).toFixed(2);
+  const stripeLink = () => (OPT().stripeLink || '');
+  function stripeSetup(after) {
+    sheet(`<h3>Configurer mon compte Stripe</h3>
+      <p class="muted">Stripe encaisse les cartes bancaires, Apple Pay et Google Pay, puis vire l’argent sur votre compte bancaire. Kroma ne touche jamais à l’argent.</p>
+      <ol style="padding-left:20px;line-height:1.6;margin:8px 0">
+        <li><b>Créez votre compte Stripe</b> (gratuit) : votre identité, votre SIRET et l’IBAN de votre compte pro.<br><a class="btn ghost sm" href="https://dashboard.stripe.com/register" target="_blank" rel="noopener" style="display:inline-block;margin-top:6px">Ouvrir Stripe ↗</a></li>
+        <li>Dans Stripe : <b>Liens de paiement › + Nouveau</b>, choisissez <b>« Laisser les clients choisir le montant »</b>, nommez-le (ex. « Paiement au cabinet »), puis <b>Créer le lien</b>.</li>
+        <li><b>Copiez le lien</b> (il commence par https://buy.stripe.com/) et collez-le ci-dessous.</li></ol>
+      <label for="st-l">Mon lien de paiement Stripe</label><input id="st-l" type="url" inputmode="url" placeholder="https://buy.stripe.com/…" value="${esc(stripeLink())}">
+      <p class="muted" id="st-e" style="margin:4px 0 0;font-size:.85rem">Pour changer de compte bancaire plus tard : dans Stripe, Paramètres › Comptes bancaires. Rien à changer dans Kroma.</p>
+      <button type="button" class="btn" data-ok style="margin-top:10px">Enregistrer</button>${stripeLink() ? '<button type="button" class="btn ghost" data-rm style="margin-top:8px">Retirer le lien</button>' : ''}<button type="button" class="btn ghost" data-x style="margin-top:8px">Fermer</button>`, (o) => {
+      o.querySelector('[data-x]').onclick = () => closeSheet();
+      o.querySelector('[data-rm]')?.addEventListener('click', () => { delete OPT().stripeLink; closeSheet(); toast('Lien Stripe retiré'); if (typeof after === 'function') after(false); });
+      o.querySelector('[data-ok]').onclick = () => { const v = o.querySelector('#st-l').value.trim();
+        if (!/^https:\/\/(buy|checkout|donate)\.stripe\.com\/[A-Za-z0-9_\/-]+(\?.*)?$/.test(v)) { o.querySelector('#st-e').innerHTML = '<b style="color:var(--danger,#b3261e)">Ce lien ne ressemble pas à un lien de paiement Stripe (https://buy.stripe.com/…).</b>'; return; }
+        OPT().stripeLink = v; closeSheet(); toast('Lien Stripe enregistré : vos QR codes de paiement sont prêts'); if (typeof after === 'function') after(true); }; }); }
   function payQR(m, lib, b) {
-    const url = `https://pay.carnet.app/p/${Date.now().toString(36)}`, qr = qrcode(0, 'M'); qr.addData(url); qr.make();
+    const real = window.__KRM === 'pro', link = stripeLink();
+    if (real && !link) { sheet(`<h3>Veuillez configurer votre compte Stripe</h3><p class="muted">Pour être payé(e) par carte avec un QR code, reliez d’abord votre compte Stripe. C’est gratuit et ça prend quelques minutes.</p>
+      <button type="button" class="btn" data-go>Configurer mon compte Stripe</button><button type="button" class="btn ghost" data-x style="margin-top:8px">Plus tard</button>`, (o) => {
+        o.querySelector('[data-x]').onclick = () => closeSheet(); o.querySelector('[data-go]').onclick = () => { closeSheet(); setTimeout(() => stripeSetup((ok) => { if (ok) payQR(m, lib, b); }), 50); }; }); return; }
+    const url = real ? link : `https://pay.carnet.app/p/${Date.now().toString(36)}`, qr = qrcode(0, 'M'); qr.addData(url); qr.make();
     const n = qr.getModuleCount(), cells = []; for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) cells.push(`M${c},${r}h1v1h-1z`);
     sheet(`<h3>${e2(m)}</h3><p class="muted">${esc(lib)}${b ? ' · ' + esc(b.name) : ''} · frais Stripe ${e2(stripeFee(m))}, vous recevez ${e2(m - stripeFee(m))}</p>
       <div style="background:#fff;padding:14px;border-radius:14px;max-width:260px;margin:10px auto"><svg viewBox="-2 -2 ${n + 4} ${n + 4}" style="width:100%;display:block" role="img" aria-label="QR code de paiement"><path d="${cells.join('')}" fill="#111"/></svg></div>
-      <p class="muted" style="text-align:center">La client(e) scanne avec l’appareil photo de son téléphone, puis paie.</p>
-      <p class="muted" style="text-align:center;font-size:.8rem">Démo : le paiement est simulé.</p>
+      <p class="muted" style="text-align:center">La client(e) scanne avec l’appareil photo de son téléphone${real ? `, saisit <b>${e2(m)}</b> sur la page Stripe` : ''}, puis paie.</p>
+      ${real ? '<p class="muted" style="text-align:center;font-size:.8rem">Attendez la confirmation de paiement sur son écran (ou dans l’appli Stripe) avant de valider.</p>' : '<p class="muted" style="text-align:center;font-size:.8rem">Démo : le paiement est simulé.</p>'}
       <button type="button" class="btn" data-paid>✓ Paiement reçu</button><button type="button" class="btn ghost" data-x style="margin-top:8px">Annuler</button>`, (o) => {
       o.querySelector('[data-x]').onclick = () => closeSheet();
       o.querySelector('[data-paid]').onclick = async () => { closeSheet();
@@ -5470,7 +5497,7 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
   }
   // ================= ENCAISSER (barre du bas), IMPAYÉS, FACTURE DEPUIS UN RDV =================
   // Wero : la pro enregistre une capture de son QR code Wero (appli de sa banque) ; la cliente le scanne et saisit le montant
-  const WERO = { qr: null };
+  const WERO = { get qr() { return OPT().weroQr || null; }, set qr(v) { if (v) OPT().weroQr = v; else delete OPT().weroQr; } };
   function weroPay(m, lib, b) {
     if (!WERO.qr) return sheet(`<h3>Wero</h3><p>Ajoutez d’abord votre QR code Wero : dans l’appli de votre banque, Wero › Recevoir, faites une capture d’écran du QR code.</p><label class="btn" for="w-qr2" style="display:block;text-align:center">Ajouter ma capture</label><input type="file" id="w-qr2" accept="image/*" hidden>`, (o) => { o.querySelector('#w-qr2').onchange = async (e) => { const f = e.target.files[0]; if (!f) return; try { WERO.qr = await compressImg(f, 1000, 0.9); closeSheet(); toast('QR code Wero enregistré'); weroPay(m, lib, b); } catch { toast('Image illisible', 'err'); } }; });
     sheet(`<h3>${e2(m)} par Wero</h3><p class="muted">${esc(lib)}${b ? ' · ' + esc(b.name) : ''} · sans frais</p>
@@ -5500,6 +5527,7 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
       <div class="row2"><div><label for="py-m">Montant (€)</label><input id="py-m" type="number" step="0.01" min="1" inputmode="decimal" placeholder="45"></div><div><label for="py-l">Pour</label><input id="py-l" placeholder="Ex. vente d’un soin"></div></div>
       <p class="muted" id="py-fee" style="margin:4px 0 0">Frais Stripe : 1,5 % + 0,25 € par paiement par carte. Wero : sans frais.</p>
       <div class="paybig"><button type="button" data-pq><b><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" style="vertical-align:-5px;margin-right:6px"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4M20 17v3"/></svg>QR code (carte)</b><small>Carte, Apple Pay, Google Pay via Stripe · frais 1,5 % + 0,25 €</small></button><button type="button" data-pw><b><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" style="vertical-align:-5px;margin-right:6px"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M9 9h6l-2-2M15 13H9l2 2"/></svg>Wero</b><small>Virement instantané depuis l’appli de la banque · sans frais</small></button></div>
+      ${window.__KRM === 'pro' ? `<div class="card"><div class="switch"><div><b>Mon compte Stripe</b><br><span class="muted">${stripeLink() ? 'Relié : le QR code (carte) ouvre votre page de paiement Stripe.' : 'Pas encore relié : nécessaire pour le QR code (carte).'}</span></div></div><div class="acts" style="margin-top:8px"><button type="button" class="btn ${stripeLink() ? 'ghost ' : ''}sm" data-stset>${stripeLink() ? 'Modifier' : 'Configurer Stripe'}</button></div></div>` : ''}
       <div class="card"><div class="switch"><div><b>Mon QR code Wero</b><br><span class="muted">${WERO.qr ? 'Enregistré : il s’affiche quand vous choisissez Wero.' : 'Dans l’appli de votre banque (Wero › Recevoir), faites une capture d’écran de votre QR code, puis ajoutez-la ici.'}</span></div>${WERO.qr ? `<img src="${WERO.qr}" alt="QR code Wero" style="width:56px;height:56px;object-fit:cover;border-radius:8px">` : ''}</div>
         <div class="acts" style="margin-top:8px"><label class="btn ghost sm" for="w-qr" style="cursor:pointer">${WERO.qr ? 'Changer' : 'Ajouter ma capture'}</label><input type="file" id="w-qr" data-wqr accept="image/*" hidden>${WERO.qr ? '<button type="button" class="btn ghost sm" data-wrm>Retirer</button>' : ''}</div></div>
       <h3>Rendez-vous du jour à encaisser · ${T.length}</h3>
@@ -5518,6 +5546,7 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
       <p class="muted">Frais Stripe : 1,5 % + 0,25 € par paiement avec une carte européenne standard (un peu plus pour les cartes premium ou hors Europe), prélevés par Stripe et ajoutés seuls en dépenses quand le virement arrive. Wero : aucun frais, l’argent arrive directement sur votre compte bancaire. Aucune commission Kroma.</p>`;
     const amt = () => { const m = parseFloat($('#py-m').value); if (!(m >= 1)) { toast('Indiquez le montant.', 'err'); $('#py-m').focus(); return null; } return m; };
     $('[data-pq]').onclick = () => { const m = amt(); if (m) payQR(m, $('#py-l').value.trim() || 'Paiement sur place', null); };
+    root.querySelector('[data-stset]')?.addEventListener('click', () => stripeSetup(() => encaisser()));
     $('[data-pw]').onclick = () => { const m = amt(); if (m) weroPay(m, $('#py-l').value.trim() || 'Paiement sur place', null); };
     $('#py-m').oninput = () => { const m = parseFloat($('#py-m').value); $('#py-fee').innerHTML = m >= 1 ? `Par carte : frais Stripe <b>${e2(stripeFee(m))}</b>, vous recevez <b>${e2(m - stripeFee(m))}</b>. Par Wero : vous recevez <b>${e2(m)}</b>, sans frais.` : 'Frais Stripe : 1,5 % + 0,25 € par paiement par carte. Wero : sans frais.'; };
     root.querySelector('[data-wqr]')?.addEventListener('change', async (e) => { const f = e.target.files[0]; if (!f) return; try { WERO.qr = await compressImg(f, 1000, 0.9); encaisser(); toast('QR code Wero enregistré'); } catch { toast('Image illisible', 'err'); } });
@@ -5600,10 +5629,13 @@ date;capital;intérêts;assurance;capital restant dû
     $('#view').innerHTML = `<span class="eyebrow">Plus</span><h1>Mon compte</h1>
       <div class="card"><b>E-mail de connexion</b><p style="margin:6px 0 0">${esc(K.email())}</p></div>
       <div class="card"><b>Lien de mon site</b><div style="display:flex;gap:8px;margin-top:6px"><input value="${esc(K.url)}" readonly style="flex:1;min-width:0"><button type="button" class="btn sm" id="ac-cp">Copier</button></div></div>
-      <div class="card"><b>Mot de passe</b><p class="muted" style="margin:6px 0 10px">Un lien pour choisir un nouveau mot de passe vous est envoyé par e-mail (pensez aux indésirables).</p><button type="button" class="btn ghost" id="ac-pw">Changer mon mot de passe</button></div>
+      <div class="card"><b>Mot de passe</b><p class="muted" style="margin:6px 0 10px">Un lien pour choisir un nouveau mot de passe vous est envoyé par e-mail (pensez aux indésirables).</p><button type="button" class="btn ghost" id="ac-pw">Changer mon mot de passe</button><p id="ac-pwm" role="status" style="margin:10px 0 0;display:none;padding:10px 12px;border-radius:10px;background:#e8f7ee;color:#14633a;font-weight:600"></p></div>
       <button type="button" class="btn ghost" id="ac-out" style="width:100%;margin-top:6px">Se déconnecter</button>`;
     $('#ac-cp').onclick = () => navigator.clipboard?.writeText(K.url).then(() => toast('Lien copié'));
-    $('#ac-pw').onclick = async () => { try { await K.pw(); toast('E-mail envoyé à ' + K.email()); } catch (e) { toast('Envoi impossible, réessayez'); } };
+    $('#ac-pw').onclick = async () => { const bt = $('#ac-pw'), m = $('#ac-pwm'); bt.disabled = true; bt.textContent = 'Envoi…';
+      try { await K.pw(); m.style.display = 'block'; m.style.background = '#e8f7ee'; m.style.color = '#14633a'; m.textContent = '✓ Un e-mail vous a été envoyé à ' + K.email() + '. Ouvrez-le et cliquez sur le lien pour choisir votre nouveau mot de passe (pensez à regarder dans les indésirables).'; bt.textContent = 'Renvoyer l’e-mail'; }
+      catch (e) { m.style.display = 'block'; m.style.background = '#fdecea'; m.style.color = '#b3261e'; m.textContent = 'Envoi impossible, réessayez dans un instant.'; bt.textContent = 'Changer mon mot de passe'; }
+      bt.disabled = false; };
     $('#ac-out').onclick = () => K.out(); }
   // ================= INFOS ET NOUVEAUTÉS =================
   function infos() {
@@ -5626,10 +5658,13 @@ date;capital;intérêts;assurance;capital restant dû
       <div class="card"><b>📱 Une publication Instagram ou Facebook</b>
         <label for="ik-pb">De quoi voulez-vous parler ?</label><textarea id="ik-pb" rows="2" placeholder="Ex. : nouvelle prestation, créneaux libres samedi, offre de Noël…"></textarea>
         <div class="row2"><div><label for="ik-pr">Réseau</label><select id="ik-pr"><option value="instagram">Instagram</option><option value="facebook">Facebook</option></select></div><div><label for="ik-pt">Ton</label><select id="ik-pt"><option>chaleureux</option><option>dynamique</option><option>élégant</option><option>drôle</option></select></div></div>
+        <label style="margin-top:10px">Photo (facultatif)</label><div style="display:flex;gap:10px;align-items:center"><label class="btn ghost sm" for="ik-pp" style="cursor:pointer;margin:0">📷 Ajouter une photo</label><input type="file" id="ik-pp" accept="image/*" hidden><img id="ik-pp-pv" alt="" style="display:none;width:52px;height:52px;object-fit:cover;border-radius:8px"><button type="button" class="btn ghost sm" id="ik-pp-rm" style="display:none">Retirer</button></div>
         <button type="button" class="btn" id="ik-post" style="margin-top:10px">Écrire la publication</button><div id="ik-po"></div></div>
       <div class="card"><b>🖼️ Une affiche ou un visuel</b><p class="muted" style="margin:4px 0 8px">Un visuel prêt à publier ou à imprimer, aux couleurs de votre site.</p>
         <label for="ik-ab">Le message</label><textarea id="ik-ab" rows="2" placeholder="Ex. : -20 % sur les soins du visage en janvier"></textarea>
         <div class="row2"><div><label for="ik-af">Format</label><select id="ik-af"><option value="post">Post carré (1080 × 1080)</option><option value="story">Story (1080 × 1920)</option><option value="a4">Affiche A4</option></select></div><div></div></div>
+        <label style="margin-top:10px">Photo (facultatif)</label><div style="display:flex;gap:10px;align-items:center"><label class="btn ghost sm" for="ik-ap" style="cursor:pointer;margin:0">📷 Ajouter une photo</label><input type="file" id="ik-ap" accept="image/*" hidden><img id="ik-ap-pv" alt="" style="display:none;width:52px;height:52px;object-fit:cover;border-radius:8px"><button type="button" class="btn ghost sm" id="ik-ap-rm" style="display:none">Retirer</button></div>
+        <p class="muted" style="margin:4px 0 0;font-size:.85rem">La photo passe en fond du visuel, sous vos couleurs, pour que le texte reste lisible.</p>
         <button type="button" class="btn" id="ik-aff" style="margin-top:10px">Créer le visuel</button><div id="ik-ao"></div></div>
       <div class="card"><b>⭐ Répondre à un avis</b>
         <label for="ik-vt">Collez l’avis</label><textarea id="ik-vt" rows="2"></textarea>
@@ -5637,6 +5672,10 @@ date;capital;intérêts;assurance;capital restant dû
         <button type="button" class="btn" id="ik-avis" style="margin-top:10px">Écrire la réponse</button><div id="ik-vo"></div></div>
       <div class="card"><b>📒 Compta</b><p class="muted" style="margin:4px 0 0">La lecture automatique des relevés et des tableaux d’emprunt par l’IA arrive bientôt, sur une offre où vos données ne servent jamais à entraîner l’IA. En attendant, Compta › Imports classe déjà vos lignes, et vous pointez pour valider.</p></div>
       <p class="muted" style="font-size:.85rem">L’IA Kroma utilise Google Gemini. Seuls les textes que vous lui demandez d’écrire lui sont envoyés (jamais vos clients ni votre compta). Relisez toujours avant de publier.</p>`;
+    const PH = {}; const bindPh = (k) => { const inp = $('#' + k), pv = $('#' + k + '-pv'), rm = $('#' + k + '-rm');
+      inp.onchange = () => { const f = inp.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => { const im = new Image(); im.onload = () => { PH[k] = { img: im, file: f }; pv.src = r.result; pv.style.display = 'block'; rm.style.display = ''; }; im.src = r.result; }; r.readAsDataURL(f); inp.value = ''; };
+      rm.onclick = () => { delete PH[k]; pv.style.display = 'none'; pv.removeAttribute('src'); rm.style.display = 'none'; }; };
+    bindPh('ik-pp'); bindPh('ik-ap');
     const busy = (b, on, t) => { b.disabled = on; if (on) { b.dataset.t = b.textContent; b.textContent = t || 'L’IA écrit…'; } else b.textContent = b.dataset.t || b.textContent; };
     const err = (el, e) => { el.innerHTML = `<div class="msg err">${esc(e.message || e)}</div>`; };
     const copyBtn = (id) => `<button type="button" class="btn ghost sm" data-ikcp="${id}">Copier</button>`;
@@ -5646,12 +5685,13 @@ date;capital;intérêts;assurance;capital restant dû
       try { const r = await window.__krIA('post', { brief: $('#ik-pb').value, reseau: $('#ik-pr').value, ton: $('#ik-pt').value, nom: nomPro }); const d = r.data || {};
         const txt = (d.texte || r.text || '') + (d.hashtags && d.hashtags.length ? '\n\n' + d.hashtags.map((h) => (String(h).startsWith('#') ? h : '#' + h)).join(' ') : '');
         o.innerHTML = `<textarea id="ik-ptx" rows="8" style="margin-top:10px">${esc(txt)}</textarea><div class="btns" style="margin-top:6px">${copyBtn('ik-ptx')}${navigator.share ? '<button type="button" class="btn ghost sm" id="ik-psh">Partager…</button>' : ''}</div>`; bindCopy(o);
-        $('#ik-psh')?.addEventListener('click', () => navigator.share({ text: $('#ik-ptx').value }).catch(() => {})); } catch (e) { err(o, e); } busy(b, false); };
+        if (PH['ik-pp']) { const pi = document.createElement('img'); pi.src = $('#ik-pp-pv').src; pi.alt = ''; pi.style.cssText = 'width:100%;max-width:360px;display:block;margin:10px auto 0;border-radius:12px'; o.insertBefore(pi, o.firstChild); }
+        $('#ik-psh')?.addEventListener('click', () => { const t = $('#ik-ptx').value, f = PH['ik-pp'] && PH['ik-pp'].file; if (f && navigator.canShare && navigator.canShare({ files: [f] })) navigator.share({ text: t, files: [f] }).catch(() => {}); else navigator.share({ text: t }).catch(() => {}); }); } catch (e) { err(o, e); } busy(b, false); };
     $('#ik-avis').onclick = async (ev) => { const b = ev.currentTarget, o = $('#ik-vo'); if (!$('#ik-vt').value.trim()) return err(o, 'Collez d’abord l’avis.'); busy(b, true);
       try { const r = await window.__krIA('avis', { avis: $('#ik-vt').value, note: $('#ik-vn').value, nom: nomPro }); o.innerHTML = `<textarea id="ik-vtx" rows="5" style="margin-top:10px">${esc((r.data || {}).reponse || r.text || '')}</textarea><div class="btns" style="margin-top:6px">${copyBtn('ik-vtx')}</div>`; bindCopy(o); } catch (e) { err(o, e); } busy(b, false); };
     $('#ik-aff').onclick = async (ev) => { const b = ev.currentTarget, o = $('#ik-ao'); if (!$('#ik-ab').value.trim()) return err(o, 'Écrivez le message de votre visuel.'); busy(b, true);
       try { const r = await window.__krIA('affiche', { brief: $('#ik-ab').value, nom: nomPro }); const d = r.data || {}; const fmt = $('#ik-af').value;
-        const cv = krPoster(fmt, { titre: d.titre || $('#ik-ab').value, sous: d.sous_titre || '', points: (d.points || []).slice(0, 3), appel: d.appel || 'Réservez en ligne', nom: nomPro, url: SITE_URL.replace(/^https?:\/\//, '').replace(/#.*$/, '') });
+        const cv = krPoster(fmt, { titre: d.titre || $('#ik-ab').value, sous: d.sous_titre || '', points: (d.points || []).slice(0, 3), appel: d.appel || 'Réservez en ligne', img: PH['ik-ap'] && PH['ik-ap'].img, nom: nomPro, url: SITE_URL.replace(/^https?:\/\//, '').replace(/#.*$/, '') });
         o.innerHTML = ''; cv.style.cssText = 'width:100%;max-width:360px;display:block;margin:12px auto;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.15)'; o.appendChild(cv);
         const bt = document.createElement('div'); bt.className = 'btns'; bt.innerHTML = '<button type="button" class="btn sm" id="ik-adl">Télécharger l’image</button><button type="button" class="btn ghost sm" id="ik-ash">Partager…</button><button type="button" class="btn ghost sm" id="ik-are">Autre version</button>'; o.appendChild(bt);
         const blob = () => new Promise((res) => cv.toBlob(res, 'image/png'));
@@ -5663,7 +5703,9 @@ date;capital;intérêts;assurance;capital restant dû
     const W = 1080, H = fmt === 'story' ? 1920 : fmt === 'a4' ? 1528 : 1080, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d');
     const cs = getComputedStyle(document.documentElement), c1 = (cs.getPropertyValue('--plum') || '#4f46e5').trim() || '#4f46e5', c2 = (cs.getPropertyValue('--gold') || '#ec4899').trim() || '#ec4899';
     const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, c1); g.addColorStop(1, c2); x.fillStyle = g; x.fillRect(0, 0, W, H);
-    x.fillStyle = 'rgba(255,255,255,.08)'; x.beginPath(); x.arc(W * .85, H * .12, 260, 0, 7); x.fill(); x.beginPath(); x.arc(W * .1, H * .92, 320, 0, 7); x.fill();
+    if (d.img && d.img.naturalWidth) { const iw = d.img.naturalWidth, ih = d.img.naturalHeight, sc = Math.max(W / iw, H / ih); x.drawImage(d.img, (W - iw * sc) / 2, (H - ih * sc) / 2, iw * sc, ih * sc);
+      x.globalAlpha = .62; x.fillStyle = g; x.fillRect(0, 0, W, H); x.globalAlpha = 1; const sh = x.createLinearGradient(0, 0, 0, H); sh.addColorStop(0, 'rgba(0,0,0,.15)'); sh.addColorStop(1, 'rgba(0,0,0,.35)'); x.fillStyle = sh; x.fillRect(0, 0, W, H); }
+    if (!d.img) x.fillStyle = 'rgba(255,255,255,.08)'; else x.fillStyle = 'rgba(255,255,255,0)'; x.beginPath(); x.arc(W * .85, H * .12, 260, 0, 7); x.fill(); x.beginPath(); x.arc(W * .1, H * .92, 320, 0, 7); x.fill();
     const font = (w, s) => `${w} ${s}px Outfit, system-ui, -apple-system, sans-serif`;
     const wrap = (t, size, w, maxL) => { x.font = font(800, size); const words = String(t).split(/\s+/), L = []; let l = ''; words.forEach((m) => { const n = l ? l + ' ' + m : m; if (x.measureText(n).width > w && l) { L.push(l); l = m; } else l = n; }); if (l) L.push(l); return L.slice(0, maxL); };
     x.fillStyle = '#fff'; x.textAlign = 'center'; let y = H * (fmt === 'story' ? .26 : .2);
@@ -5983,10 +6025,17 @@ date;heure;durée en minutes;nom du client;prestation;téléphone
   function lieux() { const wd = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
     $('#view').innerHTML = `<span class="eyebrow">Plus</span><h1>Lieux et téléphones</h1>
       <p class="lead">Vous travaillez à plusieurs endroits ? Indiquez les jours de chaque lieu : vos client(e)s voient la bonne adresse et le bon numéro selon le jour du rendez-vous, sur le site, dans la confirmation et dans les rappels.</p>
-      <div class="card"><div class="it"><span><b>Lieu principal</b><br><span class="muted">${esc(ADDRESS)} · ${esc(PHONE)}</span></span><span class="muted">les autres jours</span></div>
+      <div class="card"><div class="it"><span><b>Lieu principal</b><br><span class="muted">${esc([SITE_EDIT.adresse, SITE_EDIT.ville].filter(Boolean).join(', ') || ADDRESS)} · ${esc(SITE_EDIT.tel || PHONE)}<br>${LIEUX.length ? 'les autres jours' : 'tous les jours'}</span></span><button type="button" class="linkbtn" data-lmain>Modifier</button></div>
         ${LIEUX.map((l, i) => `<div class="it"><span><b>${esc(l.n)}</b><br><span class="muted">${esc(l.adr)}, ${esc(l.ville)}${l.tel ? ' · ' + esc(l.tel) : ''}<br>${l.days.map((d) => wd[d]).join(', ') || 'aucun jour'}</span></span><button type="button" class="linkbtn" data-le="${i}">Modifier</button></div>`).join('')}
         <button type="button" class="btn ghost" id="le-add" style="width:100%;margin-top:10px">+ Ajouter un lieu</button></div>`;
-    root.querySelectorAll('[data-le]').forEach((b) => b.onclick = () => lieuSheet(+b.dataset.le)); $('#le-add').onclick = () => lieuSheet(-1); }
+    root.querySelectorAll('[data-le]').forEach((b) => b.onclick = () => lieuSheet(+b.dataset.le)); $('#le-add').onclick = () => lieuSheet(-1); $('[data-lmain]').onclick = mainLieuSheet; }
+  function mainLieuSheet() { const E = SITE_EDIT, ad = E.adresse ?? ADDRESS.split(',')[0], vi = E.ville ?? ADDRESS.split(',').slice(1).join(',').trim();
+    sheet(`<h3>Lieu principal</h3><p class="muted">L’adresse et le téléphone affichés sur votre site, dans les confirmations et les rappels.</p><label for="lm-a">Adresse</label><input id="lm-a" value="${esc(ad)}"><label for="lm-v">Code postal et ville</label><input id="lm-v" value="${esc(vi)}">
+      <label for="lm-t">Téléphone professionnel</label><input id="lm-t" type="tel" inputmode="tel" value="${esc(E.tel ?? PHONE)}"><div id="lm-e"></div><button type="button" class="btn" data-ok style="margin-top:10px">Enregistrer</button><button type="button" class="btn ghost" data-x style="margin-top:8px">Annuler</button>`, (o) => {
+      o.querySelector('[data-x]').onclick = () => closeSheet();
+      o.querySelector('[data-ok]').onclick = () => { const a = o.querySelector('#lm-a').value.trim(), v = o.querySelector('#lm-v').value.trim(), t = o.querySelector('#lm-t').value.trim();
+        if (!a || !v) { o.querySelector('#lm-e').innerHTML = '<div class="msg err">Adresse, code postal et ville sont nécessaires.</div>'; return; }
+        SITE_EDIT.adresse = a; SITE_EDIT.ville = v; if (t) SITE_EDIT.tel = t; krApplyCoords(); closeSheet(); lieux(); toast('Lieu principal enregistré : votre site est à jour'); }; }); }
   function lieuSheet(i) { const l = i >= 0 ? LIEUX[i] : { id: 'l' + Date.now().toString(36), n: '', adr: '', ville: '', tel: '', days: [] }, wd = ['Dim', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam'];
     sheet(`<h3>${i >= 0 ? 'Modifier le lieu' : 'Nouveau lieu'}</h3><label for="le-n">Nom</label><input id="le-n" value="${esc(l.n)}" placeholder="Ex. Cabinet de Nemours, Maison de santé…">
       <label for="le-a">Adresse</label><input id="le-a" value="${esc(l.adr)}"><label for="le-v">Code postal et ville</label><input id="le-v" value="${esc(l.ville)}">
@@ -6812,12 +6861,12 @@ const SITE_VIEWS = (() => {
   const JOURS = DAY_NAMES, horaires = () => currentHours(), hline = hoursLine;
   return {
 accueil: () => `
-<section class="view">${profilCard()}
+<section class="view">
   <div class="hero">
     <div class="txt">
       <span class="eyebrow">${esc(SITE_EDIT.heroEyebrow ?? 'Prothésie ongulaire à Paucourt')}</span>
       <h1>${esc(SITE_EDIT.heroTitle ?? 'Des ongles qui vous ressemblent')}</h1>
-      <span class="bar" aria-hidden="true"></span>
+      <span class="bar" aria-hidden="true"></span>${profilCard()}
       <p class="lead">${esc(SITE_EDIT.heroLead ?? 'Bienvenue chez Bella Nails Concept, à moins de 10 minutes de Montargis. Je suis Isabelle, passionnée par le modelage de l’ongle : gel, capsules, renforcement et nail art, réalisés sur-mesure pour la forme de votre main.')}</p>
       <div class="chips">${(SITE_EDIT.chips ?? 'Carré, Amande, Ballerine, Plus de 500 teintes').split(',').map((c) => c.trim()).filter(Boolean).map((c) => `<span class="chip">${esc(c)}</span>`).join('')}</div>
       <div class="btns"><a class="btn" href="#reserver">Prendre rendez-vous</a><a class="btn ghost" href="#honoraires">Voir les tarifs</a></div>
@@ -7000,10 +7049,7 @@ contact: () => {
 //  - un élément [data-addr] ouvre un choix d'itinéraire (Plans sur iPhone, Google Maps, Waze) ;
 //  - un élément [data-tel] ouvre un choix « Appeler » ou « Envoyer un SMS ».
 (function () {
-  const ADDRESS = '17 rue de la Chapelle Saint-Sépulcre, 45200 Paucourt';
-  const PHONE = '06 69 73 86 73', TEL = '+33669738673';
-  const LAT = 48.0361516, LNG = 2.7945626;
-  const q = encodeURIComponent(ADDRESS);
+  const telIntl = () => { const d = String(PHONE).replace(/[^\d+]/g, ''); return d.startsWith('+') ? d : d.startsWith('0') ? '+33' + d.slice(1) : d; };
   const ua = navigator.userAgent;
   const ios = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const android = /android/i.test(ua);
@@ -7027,12 +7073,14 @@ contact: () => {
   }
   function directions() {
     const links = [];
+    const q = encodeURIComponent(ADDRESS);
     if (ios) links.push([`maps://?daddr=${q}&dirflg=d`, '🗺️ Plans (Apple)', true]);
     links.push([`https://www.google.com/maps/dir/?api=1&destination=${q}&travelmode=driving`, '📍 Google Maps', !ios, true]);
-    links.push([`https://waze.com/ul?ll=${LAT},${LNG}&navigate=yes`, '🚗 Waze', false, true]);
+    links.push([`https://waze.com/ul?q=${q}&navigate=yes`, '🚗 Waze', false, true]);
     sheet('Itinéraire', ADDRESS, links);
   }
   function phone() {
+    const TEL = telIntl();
     if (!mobile) return sheet('Bella Nails Concept', `Téléphone : <b>${PHONE}</b>`, [[`tel:${TEL}`, '📞 Appeler', true]]);
     sheet('Contacter Isabelle', PHONE, [[`tel:${TEL}`, '📞 Appeler', true], [`sms:${TEL}`, '💬 Envoyer un SMS']]);
   }
@@ -7210,7 +7258,7 @@ function profilCard() { const P = PROFIL; if (!P.on) return '';
   const yrs = P.depuis ? Math.max(0, new Date().getFullYear() - Number(P.depuis)) : 0;
   const rows = [P.jeune ? (P.niveau ? ['🎓', 'En études', P.niveau + (P.age ? ' · ' + P.age + ' ans' : '')] : null) : (P.depuis ? ['📅', 'Installé(e) depuis', `${P.depuis}${yrs ? ` (${yrs} an${yrs > 1 ? 's' : ''})` : ''}`] : null),
     P.etudes ? ['🏫', 'Formation', P.etudes] : null, P.diplomes ? ['📜', 'Diplômes', P.diplomes] : null, P.specialites ? ['✨', 'Spécialités', P.specialites] : null].filter(Boolean);
-  return `<div class="card profil-c" style="margin:0 0 18px"><span class="eyebrow">À propos</span>${P.bio ? `<p style="margin:6px 0 10px">${esc(P.bio)}</p>` : ''}<dl class="kv">${rows.map(([i, k, v]) => `<dt>${i} ${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl></div>`; }
+  return `<div class="card profil-c" style="margin:16px 0 14px"><span class="eyebrow">À propos</span>${P.bio ? `<p style="margin:6px 0 10px">${esc(P.bio)}</p>` : ''}<dl class="kv">${rows.map(([i, k, v]) => `<dt>${i} ${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl></div>`; }
 function moiList() { const ph = CLIENT_ME.phone || '', mine = DEMO.client.mine(ph, CLIENT_ME.email), all = [...mine, ...CLIENT_ME.others].sort((a, b) => a.date.localeCompare(b.date) || a.start - b.start), t = parisNow().date;
   const fut = all.filter((b) => b.status === 'confirmed' && b.date >= t), past = all.filter((b) => b.status !== 'confirmed' || b.date < t).reverse().slice(0, 12);
   const packs = ph ? PACKS_SOLD.filter((x) => x.phone.replace(/\D/g, '').slice(-9) === ph.replace(/\D/g, '').slice(-9)) : [];

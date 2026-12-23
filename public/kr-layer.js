@@ -43,7 +43,12 @@ if (KRM === 'site' && window.__KRP) {
   if (P.svcOpt) krObj(SVC_OPT, P.svcOpt);
   if (P.svcDep) krObj(SVC_DEP, P.svcDep);
   if (P.profil) PROFIL = P.profil;
+  if (Array.isArray(P.lieux)) LIEUX = P.lieux;
 }
+// Coordonnées et réseaux sociaux à jour (adresse, téléphone, bas de page)
+try { krApplyCoords(); } catch (e) { /* */ }
+setTimeout(() => { try { krApplyCoords(); } catch (e) { /* */ } }, 0);
+document.addEventListener('DOMContentLoaded', () => { try { krApplyCoords(); } catch (e) { /* */ } });
 // E-mails (Brevo, côté serveur) : confirmation, nouvelle réservation, annulation
 const krMail = async (type, id) => { try { const u = KK && KK.auth.currentUser; if (!u || !id) return; const t = await u.getIdToken(); await fetch('/api/mail', { method: 'POST', headers: { 'content-type': 'application/json', Authorization: 'Bearer ' + t }, body: JSON.stringify({ type, booking: id }) }); } catch (e) { /* l'e-mail ne bloque jamais la réservation */ } };
 // Réservation d'un client : enregistrée dans la base, le créneau est bloqué pour les autres
@@ -116,7 +121,7 @@ if (KRM === 'pro' && KK) {
   const snap = () => ({ v: 1, db: DEMO.db, tarifs: DEMO.tarifs, SITE_EDIT, PROFIL, TEAM, RES, SVC_RES, LIEUX, SVC_COLORS, SVC_DEP, SVC_OPT, MSGS, PACKS_SOLD, WAITLIST, SEANCES, SERVICES, REVIEWS, A: krPick(window.__KA, KR_AKEYS) });
   const pub = () => { const t = parisNow().date, act = DEMO.db.bookings.filter((b) => isActive(b) && b.date >= addDays(t, -1));
     return { busy: act.map((b) => [b.date, b.start, b.end]), openings: DEMO.db.openings.filter((o) => o.date >= t), closures: DEMO.db.closures, settings: DEMO.db.settings, hours: DEMO.tarifs.horaires || null,
-      services: SERVICES, tarifs: { sections: DEMO.tarifs.sections }, siteEdit: {}, svcOpt: SVC_OPT, svcDep: SVC_DEP, profil: PROFIL, at: Date.now() }; };
+      services: SERVICES, tarifs: { sections: DEMO.tarifs.sections }, siteEdit: {}, svcOpt: SVC_OPT, svcDep: SVC_DEP, profil: PROFIL, lieux: LIEUX, at: Date.now() }; };
   let last = '', lastPub = '', saving = false;
   const synced = {};
   const save = async (force) => {

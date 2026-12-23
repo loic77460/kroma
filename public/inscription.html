@@ -219,10 +219,10 @@ input[type=text],input[type=number],input[type=tel],input[type=time]{font:16px O
         </div>
         <label class="f">Phrase d'accueil<input type="text" id="slogan" value="Ongles, soins du visage et bien-être, dans un institut calme et chaleureux."></label>
         <div class="two">
-          <label class="f">Adresse<input type="text" id="adr" value="12 place de la République"></label>
-          <label class="f">Code postal et ville<input type="text" id="ville" value="77140 Nemours"></label>
+          <label class="f">Adresse<input type="text" id="adr" placeholder="Ex. 12 place de la République" autocomplete="street-address"></label>
+          <label class="f">Code postal et ville<input type="text" id="ville" placeholder="Ex. 77140 Nemours"></label>
         </div>
-        <div class="two"><label class="f">Téléphone<input type="tel" id="tel" value="06 00 00 00 00"></label><label class="f">Instagram (facultatif)<input type="text" id="ig" placeholder="@votre.compte" autocapitalize="off"></label></div>
+        <div class="two"><label class="f">Téléphone<input type="tel" id="tel" placeholder="Votre numéro professionnel" inputmode="tel"></label><label class="f">Instagram (facultatif)<input type="text" id="ig" placeholder="@votre.compte" autocapitalize="off"></label></div>
       </section>
 
       <section class="step">
@@ -609,14 +609,15 @@ $('#a-ics').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return
   const fut=L.filter(x=>x.date>=new Date().toISOString().slice(0,10)).length;$('#icsMsg').textContent=L.length?`✓ ${L.length} rendez-vous trouvés (dont ${fut} à venir), sur les 12 derniers mois et l’avenir. Ils seront dans votre agenda.`:'Aucun rendez-vous trouvé dans ce fichier. Vérifiez qu’il s’agit bien d’un export .ics ou .csv.'}catch(x){$('#icsMsg').textContent='Fichier illisible : essayez un export .ics.'}};r.readAsText(f);e.target.value=''});
 /* essai complet */
 $('#testFill').addEventListener('click',()=>{const set=(id,v)=>{const x=$(id);if(x){x.value=v;x.dispatchEvent(new Event('input',{bubbles:true}))}};
-  set('#a-fn','Léa');set('#a-ln','Test');set('#a-mail','lea.test@exemple.fr');set('#a-pw','essai-kroma-1');
+  set('#adr','12 place de la République');set('#ville','77140 Nemours');set('#tel','06 00 00 00 00');set('#a-fn','Léa');set('#a-ln','Test');set('#a-mail','lea.test@exemple.fr');set('#a-pw','essai-kroma-1');
   if(S.statut==='cesu'){S.statut='micro';seg()}set('#a-siret','');SIR.ok=true;SIR.name='Mode test';const so=document.getElementById('siretOk');if(so){so.textContent='Mode test : SIRET non vérifié.';so.style.color=''}
   S.cats.forEach((c,i)=>{if(!c.txt)c.txt=`Présentation de « ${c.t} » : ma façon de travailler, les produits que j’utilise et les conseils que je donne. Texte à remplacer par le vôtre.`});catsUI();
   ['#a-cgu','#a-cpt','#a-rgpd'].forEach(i=>{const x=$(i);if(x)x.checked=true});render();
   $('#go').scrollIntoView({behavior:'smooth',block:'center'});$('#err').textContent='Exemple rempli : touchez le bouton ci-dessous pour créer le compte.';$('#err').style.color='var(--acc)'});
 /* Version en ligne : création réelle du compte, du site et de l'espace pro */
 async function realSignup(){const K=window.__K,m=$('#err'),v=id=>($(id)?.value||'').trim(),go=$('#go');m.style.color='var(--acc)';m.textContent='Création de votre compte…';go.disabled=true;
-  try{const KS=window.KS||{set:{signup:false},code:()=>''},open=!!KS.set.signup,code=open?'':KS.code();
+  try{if(!v('#adr')||!v('#ville')||!v('#tel'))throw{m:'Indiquez l’adresse, le code postal et la ville, et le téléphone de votre activité (rubrique Coordonnées).'};
+    const KS=window.KS||{set:{signup:false},code:()=>''},open=!!KS.set.signup,code=open?'':KS.code();
     if(!open){if(!code)throw{m:'Indiquez votre code d’invitation, tout en haut.'};const ex=await K.getDoc(K.doc(K.db,'invites',code));if(ex.exists()&&(!K.auth.currentUser||ex.data().uid!==K.auth.currentUser.uid))throw{m:'Ce code d’invitation a déjà été utilisé.'}}
     const mail=v('#a-mail').toLowerCase(),pw=$('#a-pw').value;let u=K.auth.currentUser;if(!u||u.isAnonymous||u.email!==mail){try{u=(await K.createUserWithEmailAndPassword(K.auth,mail,pw)).user}catch(x){if(x&&x.code==='auth/email-already-in-use'){try{u=(await K.signInWithEmailAndPassword(K.auth,mail,pw)).user}catch(y){throw{m:'Cette adresse e-mail a déjà un compte Kroma. Indiquez son mot de passe, ou utilisez « mot de passe oublié » sur la page de connexion.'}}}else throw x}}
     const had=await K.getDoc(K.doc(K.db,'pros',u.uid));if(had.exists()){(()=>{try{localStorage.removeItem('krDraft')}catch(e){}location.href='/pro'})();return}
