@@ -6514,7 +6514,7 @@ date;heure;durée en minutes;nom du client;prestation;téléphone
 
   // ---------------- MA PRÉSENTATION ----------------
   function profil() { const P = PROFIL;
-    $('#view').innerHTML = `<span class="eyebrow">Plus</span><h1>Ma présentation</h1><p class="lead">Une petite fiche « À propos » en haut de votre site : vos client(e)s savent à qui ils ont affaire.</p>
+    $('#view').innerHTML = `<span class="eyebrow">Plus</span><h1>Ma présentation</h1><p class="lead">Une petite fiche ajoutée à la partie « À propos » de votre page d’accueil : vos client(e)s savent à qui ils ont affaire.</p>
       <form class="card" id="pf"><label class="switch"><span><b>Afficher sur mon site</b></span><input type="checkbox" id="pf-on" ${P.on ? 'checked' : ''}></label>
         <label class="switch"><span><b>Profession de santé (mode santé)</b><br><span class="muted">Kiné, infirmier… : rendez-vous et compta seulement. Pas de compte rendu, de commentaire client ni de notes, car Kroma n’héberge pas de données de santé. Réglé à l’inscription ; modifiable ici pour la démo.</span></span><input type="checkbox" id="pf-sante" ${SANTE ? 'checked' : ''}></label>
         <label class="switch"><span><b>Je suis étudiant(e) ou jeune</b><br><span class="muted">Niveau d’études et âge à la place des années d’installation</span></span><input type="checkbox" id="pf-j" ${P.jeune ? 'checked' : ''}></label>
@@ -7710,7 +7710,9 @@ function profilCard() { const P = PROFIL; if (!P.on) return '';
   const yrs = P.depuis ? Math.max(0, new Date().getFullYear() - Number(P.depuis)) : 0;
   const rows = [P.jeune ? (P.niveau ? ['🎓', 'En études', P.niveau + (P.age ? ' · ' + P.age + ' ans' : '')] : null) : (P.depuis ? ['📅', 'Installé(e) depuis', `${P.depuis}${yrs ? ` (${yrs} an${yrs > 1 ? 's' : ''})` : ''}`] : null),
     P.etudes ? ['🏫', 'Formation', P.etudes] : null, P.diplomes ? ['📜', 'Diplômes', P.diplomes] : null, P.specialites ? ['✨', 'Spécialités', P.specialites] : null].filter(Boolean);
-  return `<div class="card profil-c" style="margin:16px 0 14px"><span class="eyebrow">À propos</span>${P.bio ? `<p style="margin:6px 0 10px">${esc(P.bio)}</p>` : ''}<dl class="kv">${rows.map(([i, k, v]) => `<dt>${i} ${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl></div>`; }
+  const inner = `${P.bio ? `<p style="margin:6px 0 10px">${esc(P.bio)}</p>` : ''}${rows.length ? `<dl class="kv">${rows.map(([i, k, v]) => `<dt>${i} ${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>` : ''}`;
+  if (arguments[0] === 'inner') return inner;
+  return `<div class="card profil-c" style="margin:16px 0 14px"><span class="eyebrow">À propos</span>${inner}</div>`; }
 function moiList() { const ph = CLIENT_ME.phone || '', mine = DEMO.client.mine(ph, CLIENT_ME.email), all = [...mine, ...CLIENT_ME.others].sort((a, b) => a.date.localeCompare(b.date) || a.start - b.start), t = parisNow().date;
   const fut = all.filter((b) => b.status === 'confirmed' && b.date >= t), past = all.filter((b) => b.status !== 'confirmed' || b.date < t).reverse().slice(0, 12);
   const packs = ph ? PACKS_SOLD.filter((x) => x.phone.replace(/\D/g, '').slice(-9) === ph.replace(/\D/g, '').slice(-9)) : [];
