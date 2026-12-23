@@ -64,6 +64,7 @@ body{background:radial-gradient(900px 520px at 0% -8%,#ede9fe,transparent 62%),r
       <button role="tab" data-t="fid" aria-selected="false"><i>💎</i>Fidélité</button>
       <button role="tab" data-t="packs" aria-selected="false"><i>🎟️</i>Forfaits</button>
       <button role="tab" data-t="docs" aria-selected="false"><i>📄</i>Documents</button>
+      <button role="tab" data-t="ord" aria-selected="false"><i>🛍️</i>Commandes</button>
       <button role="tab" data-t="msgs" aria-selected="false"><i>💬</i>Messages</button>
       <button role="tab" data-t="me" aria-selected="false"><i>👤</i>Profil</button>
     </nav>
@@ -103,7 +104,7 @@ function start(){
   document.querySelectorAll('.tabs [data-t]').forEach(b=>b.onclick=()=>tab(b.dataset.t));
 }
 function tab(t){TAB=t;history.replaceState(null,'','#'+t);document.querySelectorAll('.tabs [data-t]').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));
-  ({rdv:paneRdv,find:paneFind,packs:panePacks,msgs:paneMsgs,me:paneMe,favs:paneFavs,wait:paneWait,fid:paneFid,docs:paneDocs}[t]||paneRdv)()}
+  ({rdv:paneRdv,find:paneFind,packs:panePacks,msgs:paneMsgs,me:paneMe,favs:paneFavs,wait:paneWait,fid:paneFid,docs:paneDocs,ord:paneOrd}[t]||paneRdv)()}
 const P=h=>$('pane').innerHTML=h;
 const avHtml=(a,z=40)=>a&&/^data:image\/(jpeg|png|webp);base64,/.test(a)?`<img src="${a}" alt="" style="width:${z}px;height:${z}px;border-radius:50%;object-fit:cover">`:`<span style="width:${z}px;height:${z}px;border-radius:50%;display:inline-grid;place-items:center;background:linear-gradient(135deg,#c7d2fe,#f5d0fe);color:#3730a3;font-weight:700;font-size:${Math.round(z/2.4)}px">${esc(((ME.first||U&&U.email||'?')[0]||'?').toUpperCase())}</span>`;
 async function avSet(file){const img=await new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ko;i.src=r.result};r.onerror=ko;r.readAsDataURL(file)});
@@ -127,6 +128,14 @@ async function paneFid(){P('<h2>Mes cartes de fidélité</h2><p class="mut">Char
     <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:12px 0">${Array.from({length:g},(_,i)=>`<span style="aspect-ratio:1;border-radius:12px;display:grid;place-items:center;${i<(full?g:n)?'background:linear-gradient(135deg,#eef2ff,#fdf2f8);border:1px solid #c7d2fe':'border:1.5px dashed var(--line)'}">${i<(full?g:n)?DIAM:''}</span>`).join('')}</div>
     <p style="margin:0">${full?'🎉 Carte complète ! ':''}<b>${full?g:n} / ${g}</b> tampons${c.reward?' · '+esc(c.reward):''}</p></div>`}).join(''):'<div class="card">Pas encore de carte de fidélité. Elle apparaît ici après une prestation chez un pro qui la propose.</div>'}`)}
 // Documents partagés par mes pros
+const eu2=n=>(Math.round((+n||0)*100)/100).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
+async function ordApi(b){const tk=await U.getIdToken();const r=await fetch('/api/order',{method:'POST',headers:{authorization:'Bearer '+tk,'content-type':'application/json'},body:JSON.stringify(b)});return r.json()}
+async function paneOrd(){P('<h2>Mes commandes</h2><p class="mut">Chargement…</p>');let L=[];try{const j=await ordApi({action:'mine'});if(j.error)throw 0;L=j.orders||[]}catch(e){return P('<h2>Mes commandes</h2><div class="card">Impossible de charger vos commandes pour le moment.</div>')}
+  if(TAB!=='ord')return;const ST={pending:'⏳ En attente de paiement',paid:'✅ Payée · réservée à votre nom',ready:'📦 Prête : vous pouvez venir la chercher',done:'✔︎ Retirée',cancelled:'Annulée'};
+  P(`<h2>Mes commandes</h2><p class="mut">Les produits commandés sur le site de vos pros. Une fois réglée, votre commande est réservée à votre nom : vous venez la chercher au cabinet.</p>${L.length?L.map(o=>`<div class="card"><b>${esc(o.siteName||o.site)}</b> · ${new Date(o.at).toLocaleDateString('fr-FR')}<br><span style="font-size:15px">${(o.items||[]).map(x=>esc(x.q+' × '+x.name)).join('<br>')}</span><br><b>${eu2(o.total)}</b><br><span class="mut">${ST[o.status]||esc(o.status)}</span>
+    ${o.status==='pending'?`<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">${o.pay?`<a class="btn sm" href="${esc(o.pay)}" target="_blank" rel="noopener">Payer ${eu2(o.total)}</a>`:''}<button class="btn gh sm" data-oc="${esc(o.id)}">Annuler</button></div>${o.pay?`<p class="mut" style="font-size:13px;margin:6px 0 0">Saisissez le montant de ${eu2(o.total)} sur la page de paiement. Votre pro confirme ensuite la réception du paiement.</p>`:'<p class="mut" style="font-size:13px;margin:6px 0 0">Votre pro vous indique comment régler.</p>'}`:''}
+    ${o.site?`<div style="margin-top:6px"><a href="/${esc(o.site)}#contact">Adresse et horaires du cabinet ›</a></div>`:''}</div>`).join(''):'<div class="card">Aucune commande pour l’instant.</div>'}`);
+  document.querySelectorAll('[data-oc]').forEach(b=>b.onclick=async()=>{if(b.dataset.s!=='1'){b.dataset.s='1';b.textContent='Touchez encore pour annuler';return}try{const j=await ordApi({action:'cancel',id:b.dataset.oc});if(j.error){b.textContent=j.error;return}}catch(e){}paneOrd()})}
 async function paneDocs(){P('<h2>Mes documents</h2><p class="mut">Chargement…</p>');let L=[];try{const q=await K.getDocs(K.query(K.collection(K.db,'docs'),K.where('client','==',U.uid)));L=q.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.at||0)-(a.at||0))}catch(e){return P('<h2>Mes documents</h2><div class="card">Impossible de charger vos documents pour le moment.</div>')}
   if(TAB!=='docs')return;P(`<h2>Mes documents</h2><p class="mut">Les comptes rendus, conseils et documents que vos pros partagent avec vous.</p>${L.length?L.map(d=>`<details class="card"><summary style="cursor:pointer"><b>${esc(d.title||'Document')}</b><br><span class="mut" style="font-size:14px">${esc(d.siteName||'')} · ${new Date(d.at||Date.now()).toLocaleDateString('fr-FR')}</span></summary><div style="margin-top:10px;white-space:pre-wrap">${esc(d.text||'')}</div><button class="btn gh sm" data-dd="${esc(d.id)}" style="margin-top:8px">Supprimer</button></details>`).join(''):'<div class="card">Aucun document pour l’instant.</div>'}`);
   document.querySelectorAll('[data-dd]').forEach(b=>b.onclick=async()=>{if(b.dataset.s!=='1'){b.dataset.s='1';b.textContent='Touchez encore pour supprimer';return}try{await K.deleteDoc(K.doc(K.db,'docs',b.dataset.dd))}catch(e){}paneDocs()})}

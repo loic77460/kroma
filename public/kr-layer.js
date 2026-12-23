@@ -63,6 +63,9 @@ try { krApplyCoords(); } catch (e) { /* */ }
 setTimeout(() => { try { krApplyCoords(); } catch (e) { /* */ } }, 0);
 document.addEventListener('DOMContentLoaded', () => { try { krApplyCoords(); } catch (e) { /* */ } });
 // E-mails (Brevo, côté serveur) : confirmation, nouvelle réservation, annulation
+// Boutique (click & collect) : commandes vérifiées par le serveur (/api/order)
+window.__krOrder = async (body) => { const u = KK && KK.auth.currentUser; if (!u || u.isAnonymous) return { error: 'Connectez-vous à votre compte Kroma.' };
+  const r = await fetch('/api/order', { method: 'POST', headers: { 'content-type': 'application/json', Authorization: 'Bearer ' + await u.getIdToken() }, body: JSON.stringify(body) }); let j = {}; try { j = await r.json(); } catch (e) { j = { error: 'Service indisponible, réessayez.' }; } return j; };
 const krMail = async (type, id) => { try { const u = KK && KK.auth.currentUser; if (!u || !id) return; const t = await u.getIdToken(); await fetch('/api/mail', { method: 'POST', headers: { 'content-type': 'application/json', Authorization: 'Bearer ' + t }, body: JSON.stringify({ type, booking: id }) }); } catch (e) { /* l'e-mail ne bloque jamais la réservation */ } };
 // Réservation d'un client : enregistrée dans la base, le créneau est bloqué pour les autres
 window.__KRbook = async (body) => {
@@ -143,7 +146,9 @@ if (KRM === 'pro' && KK) {
   const snap = () => ({ v: 1, db: DEMO.db, tarifs: DEMO.tarifs, SITE_EDIT, PROFIL, TEAM, RES, SVC_RES, LIEUX, SVC_COLORS, SVC_DEP, SVC_OPT, MSGS, PACKS_SOLD, WAITLIST, SEANCES, SERVICES, REVIEWS, A: krPick(window.__KA, KR_AKEYS) });
   const pub = () => { const t = parisNow().date, act = DEMO.db.bookings.filter((b) => isActive(b) && b.date >= addDays(t, -1));
     return { busy: act.map((b) => [b.date, b.start, b.end]), openings: DEMO.db.openings.filter((o) => o.date >= t), closures: DEMO.db.closures, settings: DEMO.db.settings, hours: DEMO.tarifs.horaires || null,
-      services: SERVICES, tarifs: { sections: DEMO.tarifs.sections }, siteEdit: {}, svcOpt: SVC_OPT, svcDep: SVC_DEP, profil: PROFIL, sante: SANTE, lieux: LIEUX, seances: SEANCES.filter((x) => x.online !== false), groups: DEMO.db.bookings.filter((b) => b.group && b.status === 'confirmed' && b.date >= t).map((b) => ({ id: b.id, serviceId: b.serviceId, serviceName: b.serviceName, date: b.date, start: b.start, end: b.end, proId: b.proId, group: b.group, taken: DEMO.db.bookings.filter((x) => x.groupOf === b.id && isActive(x)).length })), pay: (window.__KA && window.__KA.opts && window.__KA.opts.stripeLink) || '', promos: (window.__KA && window.__KA.opts && window.__KA.opts.promos) || [], banner: (window.__KA && window.__KA.opts && window.__KA.opts.banner) || '', at: Date.now() }; };
+      services: SERVICES, tarifs: { sections: DEMO.tarifs.sections }, siteEdit: {}, svcOpt: SVC_OPT, svcDep: SVC_DEP, profil: PROFIL, sante: SANTE, lieux: LIEUX, seances: SEANCES.filter((x) => x.online !== false), groups: DEMO.db.bookings.filter((b) => b.group && b.status === 'confirmed' && b.date >= t).map((b) => ({ id: b.id, serviceId: b.serviceId, serviceName: b.serviceName, date: b.date, start: b.start, end: b.end, proId: b.proId, group: b.group, taken: DEMO.db.bookings.filter((x) => x.groupOf === b.id && isActive(x)).length })), pay: (window.__KA && window.__KA.opts && window.__KA.opts.stripeLink) || '', promos: (window.__KA && window.__KA.opts && window.__KA.opts.promos) || [], banner: (window.__KA && window.__KA.opts && window.__KA.opts.banner) || '',
+      shop: (() => { const O = (window.__KA && window.__KA.opts && window.__KA.opts.products) || [], K = window.__KORD || []; const held = (id) => K.filter((o) => ['pending', 'paid', 'ready'].includes(o.status)).reduce((a, o) => a + (o.items || []).filter((x) => x.id === id).reduce((c, x) => c + x.q, 0), 0);
+        return O.filter((x) => x.online && x.name && x.price > 0).map((x) => ({ id: x.id, name: x.name, desc: x.desc || '', photo: x.photo || '', price: x.price, stock: x.stock || 0, left: Math.max(0, (x.stock || 0) - held(x.id)) })); })() }; };
   let last = '', lastPub = '', saving = false;
   // Plusieurs appareils (iPhone, iPad, ordinateur) : un appareil resté ouvert avec d'anciennes données
   // ne doit jamais écraser ce qui a été enregistré ailleurs. myAt = date de la version qu'on a sous les yeux.
@@ -173,6 +178,14 @@ if (KRM === 'pro' && KK) {
   };
   try { last = JSON.stringify(snap()); } catch (e) { /* */ }
   window.__Ksave = () => save(true);
+  // Commandes de la boutique en ligne : relevées toutes les minutes (et à l'ouverture)
+  window.__KORD = window.__KORD || [];
+  const ordPoll = async () => { try { if (document.visibilityState === 'hidden' && window.__KORDseen) return; const j = await window.__krOrder({ action: 'list' }); if (!j || !Array.isArray(j.orders)) return;
+    const sig = (L) => JSON.stringify(L.map((o) => [o.id, o.status])), ch = sig(j.orders) !== sig(window.__KORD), fresh = j.orders.filter((o) => o.status === 'pending' && !window.__KORD.some((x) => x.id === o.id));
+    window.__KORD = j.orders; if (ch) { try { window.__Krefresh && window.__Krefresh(); } catch (e) { /* */ } }
+    if (fresh.length && window.__KORDseen) try { const t = document.getElementById('toast'); if (t) { t.innerHTML = `<div class="t ok">🛍️ Nouvelle commande en ligne : ${fresh[0].name}</div>`; setTimeout(() => { t.innerHTML = ''; }, 5000); } } catch (e) { /* */ }
+    window.__KORDseen = true; } catch (e) { /* */ } };
+  window.__KORDpoll = ordPoll; setTimeout(ordPoll, 2500); setInterval(ordPoll, 60000); addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') ordPoll(); });
   try { KK.onSnapshot(KK.doc(KK.db, 'state', KRU.uid), (d) => { if (!d.exists() || (d.metadata && d.metadata.hasPendingWrites)) return; const at = +d.data().at || 0; if (at > myAt && d.data().json !== last) krStale(); }, () => {}); } catch (e) { /* */ }
   window.__KSITE = SITE_EDIT; window.__KPACKS = PACKS_SOLD; window.__KMSGS = MSGS;
   setInterval(save, 4000);
@@ -355,6 +368,33 @@ if (KRM === 'site') {
         try { const c = await me(), f = new Set(c.favs || []), on = !f.has(KRU.slug); on ? f.add(KRU.slug) : f.delete(KRU.slug); await KK.setDoc(KK.doc(KK.db, 'clients', u.uid), { favs: [...f] }, { merge: true }); paint(on); } catch (e) { alert('Impossible pour le moment, réessayez.'); } };
       h.insertBefore(b, h.firstChild); } };
   addUI(); document.addEventListener('DOMContentLoaded', addUI); setTimeout(addUI, 800);
+  // Boutique : produits à commander en ligne, réglés à l'avance, retirés au cabinet
+  const SHOP = (P.shop || []).filter((x) => x && x.id && x.price > 0);
+  if (SHOP.length && typeof SITE_VIEWS !== 'undefined') {
+    const ee = (x) => String(x ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])), eu = (n) => `${(Math.round(n * 100) / 100).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
+    const navAdd = () => { const nav = document.getElementById('nav'); if (!nav || nav.querySelector('[data-page="boutique"]')) return; const a = document.createElement('a'); a.href = '#boutique'; a.dataset.page = 'boutique'; a.textContent = 'Boutique'; const ct = nav.querySelector('[data-page="contact"]'); ct ? nav.insertBefore(a, ct) : nav.appendChild(a); };
+    navAdd(); document.addEventListener('DOMContentLoaded', navAdd);
+    const where = () => { try { return [ADDRESS, ''].join('') || ''; } catch (e) { return ''; } };
+    SITE_VIEWS.boutique = () => `<section class="view"><span class="eyebrow">Boutique</span><h1>Nos produits</h1><span class="bar" aria-hidden="true"></span>
+      <p class="lead" style="margin-top:14px">Commandez et réglez en ligne, puis venez chercher votre commande au cabinet.</p>
+      <div class="cbox" style="margin:16px 0"><h3 style="margin-top:0">Comment ça marche ?</h3><ol style="margin:6px 0 0;padding-left:20px;line-height:1.6"><li>Choisissez vos produits et touchez « Commander » (avec votre compte client Kroma).</li><li>Réglez votre commande en ligne : une fois le paiement reçu, elle est <b>réservée à votre nom</b>.</li><li>Venez la chercher au cabinet${where() ? ' (' + ee(where().replace(/<br>/g, ', ')) + ')' : ''}. Vous êtes prévenu(e) quand elle est prête.</li></ol><p class="muted" style="margin:8px 0 0">Le suivi de vos commandes est dans votre espace client, onglet « Commandes ».</p></div>
+      <div class="cards">${SHOP.map((x) => `<div class="card">${x.photo ? `<img src="${x.photo}" alt="${ee(x.name)}">` : ''}<div class="in"><h3>${ee(x.name)}</h3>${x.desc ? `<p>${ee(x.desc)}</p>` : ''}<p><b>${eu(x.price)}</b>${x.left > 0 ? (x.left <= 3 ? ` · <span class="muted">plus que ${x.left}</span>` : '') : ' · <span class="muted">rupture de stock</span>'}</p>
+        ${x.left > 0 ? `<div style="display:flex;gap:8px;align-items:center"><label class="muted" for="q-${ee(x.id)}">Quantité</label><select id="q-${ee(x.id)}" style="width:auto">${Array.from({ length: Math.min(10, x.left) }, (_, i) => `<option>${i + 1}</option>`).join('')}</select><button type="button" class="btn small" data-buy="${ee(x.id)}">Commander</button></div>` : ''}</div></div>`).join('')}</div></section>`;
+    const buy = (id) => { const x = SHOP.find((y) => y.id === id); if (!x) return; const n = +(document.getElementById('q-' + id)?.value || 1);
+      const go = () => { const a = (typeof CLIENT_ME !== 'undefined' && CLIENT_ME && CLIENT_ME.acc) || {};
+        psheet(`<h3>Commander</h3><p><b>${n} × ${ee(x.name)}</b> · ${eu(x.price * n)}</p><label for="ob-n">Nom</label><input id="ob-n" value="${ee([a.first, a.last].filter(Boolean).join(' '))}" autocomplete="name"><label for="ob-p">Téléphone (pour vous prévenir quand c’est prêt)</label><input id="ob-p" type="tel" value="${ee(a.phone || '')}" autocomplete="tel"><label for="ob-x">Message (facultatif)</label><input id="ob-x" maxlength="300">
+          <p class="muted" style="margin:10px 0 0">Après la commande, vous la réglez en ligne : elle est alors réservée à votre nom, à retirer au cabinet.</p><div id="ob-e"></div><button type="button" class="btn" data-ok style="margin-top:10px">Valider la commande</button><button type="button" class="btn ghost" data-x style="margin-top:8px">Annuler</button>`, (o) => {
+          o.querySelector('[data-x]').onclick = () => o.remove();
+          o.querySelector('[data-ok]').onclick = async (ev) => { const b = ev.currentTarget; b.disabled = true; b.textContent = 'Envoi…';
+            const r = await window.__krOrder({ action: 'create', slug: KRU.slug, items: [{ id: x.id, q: n }], name: o.querySelector('#ob-n').value, phone: o.querySelector('#ob-p').value, note: o.querySelector('#ob-x').value }).catch(() => ({ error: 'Connexion impossible, réessayez.' }));
+            if (!r || r.error || !r.order) { b.disabled = false; b.textContent = 'Valider la commande'; o.querySelector('#ob-e').innerHTML = `<div class="msg err">${ee((r && r.error) || 'Commande impossible, réessayez.')}</div>`; return; }
+            const od = r.order; o.querySelector('.isheet-box').innerHTML = `<h3>Commande enregistrée 🎉</h3><p>${n} × ${ee(x.name)} · <b>${eu(od.total)}</b></p>
+              ${od.pay ? `<p>Pour la réserver, réglez maintenant <b>${eu(od.total)}</b> (montant à saisir sur la page de paiement) :</p><a class="btn" href="${ee(od.pay)}" target="_blank" rel="noopener">Payer ${eu(od.total)}</a>` : '<p>Le cabinet vous indique comment la régler.</p>'}
+              <p class="muted" style="margin-top:12px">Dès que le paiement est reçu, votre commande est réservée à votre nom : venez la chercher au cabinet. Vous la retrouvez dans votre espace client, onglet « Commandes ».</p><a class="btn ghost" href="/compte#ord" style="margin-top:8px">Mes commandes</a><button type="button" class="btn ghost" data-x style="margin-top:8px">Fermer</button>`;
+            o.querySelector('[data-x]').onclick = () => o.remove(); }; }); };
+      const u = KK && KK.auth.currentUser; if (!u || u.isAnonymous) { try { authSheet(() => go(), 'in'); } catch (e) { location.href = '/compte'; } } else go(); };
+    document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('[data-buy]'); if (b) { e.preventDefault(); buy(b.dataset.buy); } });
+  }
   // inscription en liste d'attente (depuis la page de réservation)
   window.__KRwaitJoin = async (svcId, comment) => { const u = KK && KK.auth.currentUser; if (!u || u.isAnonymous) return { ok: false, error: 'Connectez-vous à votre compte Kroma pour vous inscrire.' };
     try { const c = (await KK.getDoc(KK.doc(KK.db, 'clients', u.uid))).data() || {}, sv = SERVICES.find((x) => x.id === svcId);
