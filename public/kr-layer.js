@@ -17,8 +17,11 @@ const krPack = async (str, coll) => { const found = new Set(); let i = 0; while 
       KM.set(d, ref); }
     str = str.split('"' + d + '"').join(JSON.stringify(ref)); }
   return str; };
+// Mode santé : choisi à l'inscription, modifiable dans Plus › Ma présentation (enregistré avec les réglages)
+if (KRM) try { SANTE = typeof KT_SANTE !== 'undefined' && KT_SANTE; } catch (e) { /* */ }
 if (KRM === 'pro' && window.__KRS) {
   const S0 = window.__KRS;
+  try { const o0 = S0.A && S0.A.opts; if (o0 && typeof o0.sante === 'boolean') SANTE = o0.sante; } catch (e) { /* */ }
   if (S0.db) Object.assign(DEMO.db, S0.db);
   if (S0.tarifs) Object.assign(DEMO.tarifs, S0.tarifs);
   if (S0.SITE_EDIT) Object.assign(SITE_EDIT, S0.SITE_EDIT);
@@ -33,6 +36,7 @@ if (KRM === 'pro' && window.__KRS) {
 }
 if (KRM === 'site' && window.__KRP) {
   const P = window.__KRP;
+  if (typeof P.sante === 'boolean') SANTE = P.sante;
   if (P.services && P.services.length) krSet(SERVICES, P.services);
   if (P.tarifs) Object.assign(DEMO.tarifs, P.tarifs);
   if (P.siteEdit) Object.assign(SITE_EDIT, P.siteEdit);
@@ -71,7 +75,7 @@ window.__KRbook = async (body) => {
     const ref = KK.doc(KK.collection(KK.db, 'bookings')), sid = `${KRU.slug}_${body.date}_${body.start}`;
     const data = { site: KRU.slug, siteName: KRU.nom || SITE_EDIT.heroTitle || '', owner: KRU.owner, client: KK.auth.currentUser.uid, date: body.date, start: body.start, end: body.start + dur,
       serviceId: body.serviceId || '', serviceName: s ? s.name : (body.serviceName || ''), price: s ? s.price : '', firstName: body.firstName || '', lastName: body.lastName || '',
-      email: body.email || '', phone: body.phone || '', address: body.address || '', zip: body.zip || '', city: body.city || '', note: KT_SANTE ? '' : (body.note || ''),
+      email: body.email || '', phone: body.phone || '', address: body.address || '', zip: body.zip || '', city: body.city || '', note: SANTE ? '' : (body.note || ''),
       optIn: !!body.optIn, status: 'confirmed', source: 'en ligne', slot: body.groupOf ? '' : sid, groupOf: body.groupOf || '', createdAt: Date.now() };
     try { const cd = await KK.getDoc(KK.doc(KK.db, 'clients', KK.auth.currentUser.uid)); const av = cd.exists() && cd.data().avatar; if (av && /^data:image\/(jpeg|png|webp);base64,/.test(av) && av.length < 60000) data.avatar = av; } catch (e) { /* */ }
     const dep = (window.__KRpay && s && !body.packId && typeof depOfSvc === 'function') ? Math.max(0, +depOfSvc(s) || 0) : 0;
@@ -138,7 +142,7 @@ if (KRM === 'pro' && KK) {
   const snap = () => ({ v: 1, db: DEMO.db, tarifs: DEMO.tarifs, SITE_EDIT, PROFIL, TEAM, RES, SVC_RES, LIEUX, SVC_COLORS, SVC_DEP, SVC_OPT, MSGS, PACKS_SOLD, WAITLIST, SEANCES, SERVICES, REVIEWS, A: krPick(window.__KA, KR_AKEYS) });
   const pub = () => { const t = parisNow().date, act = DEMO.db.bookings.filter((b) => isActive(b) && b.date >= addDays(t, -1));
     return { busy: act.map((b) => [b.date, b.start, b.end]), openings: DEMO.db.openings.filter((o) => o.date >= t), closures: DEMO.db.closures, settings: DEMO.db.settings, hours: DEMO.tarifs.horaires || null,
-      services: SERVICES, tarifs: { sections: DEMO.tarifs.sections }, siteEdit: {}, svcOpt: SVC_OPT, svcDep: SVC_DEP, profil: PROFIL, lieux: LIEUX, seances: SEANCES.filter((x) => x.online !== false), groups: DEMO.db.bookings.filter((b) => b.group && b.status === 'confirmed' && b.date >= t).map((b) => ({ id: b.id, serviceId: b.serviceId, serviceName: b.serviceName, date: b.date, start: b.start, end: b.end, proId: b.proId, group: b.group, taken: DEMO.db.bookings.filter((x) => x.groupOf === b.id && isActive(x)).length })), pay: (window.__KA && window.__KA.opts && window.__KA.opts.stripeLink) || '', promos: (window.__KA && window.__KA.opts && window.__KA.opts.promos) || [], banner: (window.__KA && window.__KA.opts && window.__KA.opts.banner) || '', at: Date.now() }; };
+      services: SERVICES, tarifs: { sections: DEMO.tarifs.sections }, siteEdit: {}, svcOpt: SVC_OPT, svcDep: SVC_DEP, profil: PROFIL, sante: SANTE, lieux: LIEUX, seances: SEANCES.filter((x) => x.online !== false), groups: DEMO.db.bookings.filter((b) => b.group && b.status === 'confirmed' && b.date >= t).map((b) => ({ id: b.id, serviceId: b.serviceId, serviceName: b.serviceName, date: b.date, start: b.start, end: b.end, proId: b.proId, group: b.group, taken: DEMO.db.bookings.filter((x) => x.groupOf === b.id && isActive(x)).length })), pay: (window.__KA && window.__KA.opts && window.__KA.opts.stripeLink) || '', promos: (window.__KA && window.__KA.opts && window.__KA.opts.promos) || [], banner: (window.__KA && window.__KA.opts && window.__KA.opts.banner) || '', at: Date.now() }; };
   let last = '', lastPub = '', saving = false;
   // Plusieurs appareils (iPhone, iPad, ordinateur) : un appareil resté ouvert avec d'anciennes données
   // ne doit jamais écraser ce qui a été enregistré ailleurs. myAt = date de la version qu'on a sous les yeux.
