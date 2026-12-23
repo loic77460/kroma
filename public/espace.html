@@ -84,7 +84,7 @@ async function proFlow() {
       let S = null; const st = await K.getDoc(K.doc(K.db, 'state', u.uid)); if (st.exists()) { try { S = JSON.parse(await unpack(st.data().json)); } catch (e) { S = null; } }
       const T = await tOf(sd.data());
       if (S && !S.db && S.imported) { T.imported = S.imported; S = null; }
-      await openApp(T, 'pro', { __KRU: { uid: u.uid, slug, owner: u.uid, email: u.email, nom: ((sd.data().cfg || {}).nom) || '' }, __KRS: S });
+      await openApp(T, 'pro', { __KRU: { uid: u.uid, slug, owner: u.uid, email: u.email, nom: ((sd.data().cfg || {}).nom) || '', stAt: (st.exists() && st.data().at) || 0 }, __KRS: S });
     } catch (e) { console.error(e); fail('Impossible d’ouvrir votre espace pour le moment. Réessayez dans un instant.'); }
   });
 }

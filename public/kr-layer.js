@@ -140,6 +140,13 @@ if (KRM === 'pro' && KK) {
     return { busy: act.map((b) => [b.date, b.start, b.end]), openings: DEMO.db.openings.filter((o) => o.date >= t), closures: DEMO.db.closures, settings: DEMO.db.settings, hours: DEMO.tarifs.horaires || null,
       services: SERVICES, tarifs: { sections: DEMO.tarifs.sections }, siteEdit: {}, svcOpt: SVC_OPT, svcDep: SVC_DEP, profil: PROFIL, lieux: LIEUX, seances: SEANCES.filter((x) => x.online !== false), groups: DEMO.db.bookings.filter((b) => b.group && b.status === 'confirmed' && b.date >= t).map((b) => ({ id: b.id, serviceId: b.serviceId, serviceName: b.serviceName, date: b.date, start: b.start, end: b.end, proId: b.proId, group: b.group, taken: DEMO.db.bookings.filter((x) => x.groupOf === b.id && isActive(x)).length })), pay: (window.__KA && window.__KA.opts && window.__KA.opts.stripeLink) || '', promos: (window.__KA && window.__KA.opts && window.__KA.opts.promos) || [], banner: (window.__KA && window.__KA.opts && window.__KA.opts.banner) || '', at: Date.now() }; };
   let last = '', lastPub = '', saving = false;
+  // Plusieurs appareils (iPhone, iPad, ordinateur) : un appareil resté ouvert avec d'anciennes données
+  // ne doit jamais écraser ce qui a été enregistré ailleurs. myAt = date de la version qu'on a sous les yeux.
+  let myAt = +KRU.stAt || 0, stale = false;
+  const krStale = () => { if (stale) return; stale = true; const go = () => location.reload();
+    if (document.visibilityState === 'hidden') { go(); return; }
+    const d = document.createElement('div'); d.id = 'kr-stale'; d.style.cssText = 'position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));z-index:99999;background:#0b0b12;color:#fff;border-radius:14px;padding:12px 14px;font:600 14px/1.35 system-ui;box-shadow:0 8px 30px rgba(0,0,0,.3);display:flex;gap:10px;align-items:center';
+    d.innerHTML = '<span style="flex:1">Des modifications ont été faites sur un autre appareil. Mise à jour…</span>'; document.body.appendChild(d); setTimeout(go, 1200); };
   const synced = {};
   const save = async (force) => {
     if (saving) return; let s, p;
@@ -149,7 +156,10 @@ if (KRM === 'pro' && KK) {
     if (!force && s === last && p === lastPub) return;
     saving = true;
     try {
-      if (s !== last) { if (s.length > 950000) console.warn('Kroma : données volumineuses'); await KK.setDoc(KK.doc(KK.db, 'state', KRU.uid), { json: s, at: Date.now() }); last = s; }
+      if (stale) { saving = false; return; }
+      if (s !== last) { if (s.length > 950000) console.warn('Kroma : données volumineuses');
+        try { const cur = await KK.getDoc(KK.doc(KK.db, 'state', KRU.uid)); if (cur.exists() && (+cur.data().at || 0) > myAt && cur.data().json !== s) { saving = false; krStale(); return; } } catch (e) { /* hors ligne : on enregistre quand même */ }
+        const at = Date.now(); myAt = at; await KK.setDoc(KK.doc(KK.db, 'state', KRU.uid), { json: s, at }); last = s; }
       if (p !== lastPub) { await KK.setDoc(KK.doc(KK.db, 'avail', KRU.slug), { json: p, owner: KRU.uid, at: Date.now() }); lastPub = p; }
       for (const b of DEMO.db.bookings) { if (!b.fb) continue; const k = [b.status, b.date, b.start, b.end].join('|'); if (synced[b.fb] === k) continue;
         try { await KK.updateDoc(KK.doc(KK.db, 'bookings', b.fb), { status: b.status, date: b.date, start: b.start, end: b.end }); synced[b.fb] = k; if (b.status === 'cancelled') { if (b.slot) KK.deleteDoc(KK.doc(KK.db, 'slots', b.slot)).catch(() => {}); if (b.cancelledBy !== 'client') krMail('cancel', b.fb); } } catch (e) { synced[b.fb] = k; } }
@@ -158,6 +168,7 @@ if (KRM === 'pro' && KK) {
   };
   try { last = JSON.stringify(snap()); } catch (e) { /* */ }
   window.__Ksave = () => save(true);
+  try { KK.onSnapshot(KK.doc(KK.db, 'state', KRU.uid), (d) => { if (!d.exists() || (d.metadata && d.metadata.hasPendingWrites)) return; const at = +d.data().at || 0; if (at > myAt && d.data().json !== last) krStale(); }, () => {}); } catch (e) { /* */ }
   window.__KSITE = SITE_EDIT; window.__KPACKS = PACKS_SOLD; window.__KMSGS = MSGS;
   setInterval(save, 4000);
   addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') save(true); });
