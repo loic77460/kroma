@@ -108,7 +108,7 @@ label.check input{width:22px;height:22px;min-height:0;flex:none;margin:2px 0 0;a
 
 /* Style « verre » de l'espace pro : fond coloré doux et cartes translucides */
 .agenda-app{background:radial-gradient(900px 520px at 0% -8%,color-mix(in srgb,#a855f7 16%,transparent),transparent 62%),radial-gradient(800px 480px at 105% 6%,color-mix(in srgb,#06b6d4 13%,transparent),transparent 60%),radial-gradient(900px 600px at 50% 112%,color-mix(in srgb,#ec4899 11%,transparent),transparent 60%),var(--bg);background-attachment:fixed}
-.agenda-app .card,.agenda-app .svc,.agenda-app .kpi,.agenda-app .dash .gl,.agenda-app .dash .kp div{background:color-mix(in srgb,var(--surface) 72%,transparent);-webkit-backdrop-filter:blur(16px) saturate(1.25);backdrop-filter:blur(16px) saturate(1.25);border-color:color-mix(in srgb,var(--line) 70%,transparent);box-shadow:0 10px 30px rgba(20,20,60,.07)}
+.agenda-app .card,.agenda-app .svc,.agenda-app .kpi,.agenda-app .dash .gl,.agenda-app .dash .kp div{background:color-mix(in srgb,var(--surface) 88%,transparent);border-color:color-mix(in srgb,var(--line) 70%,transparent);box-shadow:0 10px 30px rgba(20,20,60,.07)}
 .agenda-app .svc{border-radius:18px}
 .tabs{background:color-mix(in srgb,var(--surface) 78%,transparent);-webkit-backdrop-filter:blur(18px) saturate(1.3);backdrop-filter:blur(18px) saturate(1.3)}
 .tabs button.on{background:color-mix(in srgb,var(--accent,#4f46e5) 14%,transparent);border-radius:14px}
@@ -3361,7 +3361,7 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
   function go(tab, extra = {}, noHist) { try { closeSheet(); document.querySelectorAll('.isheet').forEach((x) => x.remove()); document.documentElement.style.overflow = ''; document.body.style.overflow = ''; } catch (x) { /* */ } if (A.tab === 'plus' && tab !== 'plus') A.plusY = scGet();
     const back = tab === 'plus' && A.tab !== 'plus' && (PARENT[A.tab] === 'plus' || !['jour', 'ajout', 'encaisser', 'clientes', 'compta'].includes(A.tab));
     A.tab = tab; Object.assign(A, extra); render();
-    if (back && A.plusY) requestAnimationFrame(() => scSet(A.plusY)); else scSet(0);
+    if (back && A.plusY) requestAnimationFrame(() => { scSet(A.plusY); if (KR_IOS) setTimeout(() => { const y = scGet(); scSet(y + 1); scSet(y); }, 80); }); else scSet(0);
     if (!noHist && !KR_IOS) try { history.pushState({ krTab: tab }, ''); } catch (x) { /* */ } }
   // retour : bouton « précédent » du téléphone, ou glisser depuis le bord gauche de l'écran
   let swipeBack = null;
@@ -4193,7 +4193,7 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
     .dash .hero small{opacity:.8;letter-spacing:.12em;text-transform:uppercase;font-size:.7rem}.dash .hero b{display:block;font-size:2.3rem;line-height:1.1;font-weight:700;margin:6px 0}
     .dash .bar2{height:8px;border-radius:5px;background:rgba(255,255,255,.25);overflow:hidden;margin-top:10px}.dash .bar2 span{display:block;height:100%;background:linear-gradient(90deg,#fde68a,#f59e0b)}
     .dash .kp{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
-    .dash .kp div,.dash .gl{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:12px 14px;box-shadow:0 6px 20px rgba(20,20,60,.06);backdrop-filter:blur(12px)}
+    .dash .kp div,.dash .gl{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:12px 14px;box-shadow:0 6px 20px rgba(20,20,60,.06)}
     .dash .kp small{display:block;color:var(--muted);font-size:.72rem;letter-spacing:.08em;text-transform:uppercase}.dash .kp b{font-size:1.5rem;display:block;margin-top:2px}.dash .kp em{font-style:normal;color:var(--muted);font-size:.8rem}
     .dash .gl{margin:12px 0}.dash .gl h3{margin:0 0 8px;font-size:1rem;display:flex;justify-content:space-between;align-items:center}
     .dash .row{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line)}.dash .row:first-of-type{border-top:0}
