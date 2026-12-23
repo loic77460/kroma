@@ -214,7 +214,7 @@ function paneMe(){P(`<h2>Mon profil</h2><div class="card" style="display:flex;al
   $('mPw').onclick=async()=>{try{await K.sendPasswordResetEmail(K.auth,U.email,{url:location.origin+'/compte'});$('mPwMsg').textContent='✓ Un e-mail vous a été envoyé à '+U.email+' : cliquez sur le lien qu’il contient pour choisir votre nouveau mot de passe (pensez aux indésirables).';$('mPwMsg').style.cssText='display:block;margin-top:10px;padding:10px 12px;border-radius:10px;background:#e8f7ee;color:#14633a;font-weight:600;font-size:14px'}catch(x){$('mPwMsg').textContent=K.errFr?K.errFr(x):'Envoi impossible, réessayez.'}};
   $('fMe').onsubmit=async e=>{e.preventDefault();const v={};Object.entries(f).forEach(([id,k])=>v[k]=$(id).value.trim());v.optIn=$('m-o').checked;v.email=U.email;
     try{await K.setDoc(K.doc(K.db,'clients',U.uid),v,{merge:true});Object.assign(ME,v);$('hello').textContent='Bonjour'+(ME.first?' '+ME.first:'')+' !';$('mMsg').className='msg ok';$('mMsg').textContent='Profil enregistré.'}catch(x){$('mMsg').className='msg bad';$('mMsg').textContent=K.errFr(x)}};
-  $('pw').onclick=async()=>{try{await K.sendPasswordResetEmail(K.auth,U.email,{url:location.origin+'/compte'});$('pw').textContent='Lien envoyé ✓'}catch(x){$('pw').textContent=K.errFr(x)}}}
+  if($('pw'))$('pw').onclick=async()=>{try{await K.sendPasswordResetEmail(K.auth,U.email,{url:location.origin+'/compte'});$('pw').textContent='Lien envoyé ✓'}catch(x){$('pw').textContent=K.errFr(x)}}}
 </script>
 <script>
 /* Installer l'appli cliente sur l'écran d'accueil (bouton caché une fois installée) */
