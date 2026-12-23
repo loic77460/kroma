@@ -1,5 +1,6 @@
 
 // ===== Kroma en ligne : données enregistrées (Firebase) =====
+if (window.__KRM === 'pro') document.documentElement.classList.add('kr-pro');
 const KRM = window.__KRM || null, KRU = window.__KRU || {}, KK = window.__K || null;
 const KR_AKEYS = ['cpt', 'cptBy', 'cptOwner', 'posterKind', 'posterFmt', 'sms', 'scKey', 'me', 'icsOpt', 'icsKey', 'iaKey', 'theme', 'teamCost', 'notDup', 'iaTexts', 'iaOn', 'fisc', 'bill', 'struct', 'ref', 'payslips', 'opts', 'mergeLog', 'iaApp', 'gifts', 'cnotes', 'cinv', 'cdob', 'cesu', 'delReq', 'msgSeed'];
 const krPick = (o, keys) => { const r = {}; if (!o) return r; keys.forEach((k) => { if (o[k] !== undefined) r[k] = o[k]; }); return r; };
