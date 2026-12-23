@@ -336,7 +336,7 @@ if (KRM === 'pro' && KK) setTimeout(async () => { try { const A = window.__KA; i
 if (KRM === 'pro' && KK) {
   window.__KRquote = { publish: (q) => KK.setDoc(KK.doc(KK.db, 'quotes', q.id), { owner: KRU.uid, site: KRU.slug, siteName: KRU.nom || (SITE_EDIT && SITE_EDIT.heroTitle) || '', client: q.client, email: String(q.email || '').trim().toLowerCase(), title: q.title, svcName: q.svcName, unit: q.unit, n: q.n, sess: !!(q.svcs && q.svcs.length) || !!(q.lines && q.lines.some((l) => l.kind === 'svc' || l.kind === 'custom')), ...(q.psIds && q.psIds.length ? { psIds: q.psIds, psId: q.psIds[0] } : q.psId ? { psId: q.psId, psIds: [q.psId] } : {}), svcId: (q.svcs || [])[0] || '', lines: (q.lines || []).map((l) => ({ kind: l.kind, id: l.id || '', name: l.name, unit: l.unit, n: l.n, dur: l.dur || 0 })), disc: q.disc, total: q.total, inst: q.inst, msg: q.msg || '', status: q.status === 'accepted' ? 'accepted' : 'sent', at: q.at, pay: (window.__KA && window.__KA.opts && window.__KA.opts.stripeLink) || '', wero: (window.__KA && window.__KA.opts && window.__KA.opts.weroQr) || '', weroTel: (window.__KA && window.__KA.opts && window.__KA.opts.weroTel) || '' }, { merge: true }),
     remove: (id) => KK.deleteDoc(KK.doc(KK.db, 'quotes', id)) };
-  KK.onSnapshot(KK.query(KK.collection(KK.db, 'quotes'), KK.where('owner', '==', KRU.uid)), (sn) => { sn.docs.forEach((d) => { const x = d.data(); if (x.status === 'accepted') try { window.__KRquoteAccepted && window.__KRquoteAccepted(d.id, x.signed, x.acceptedAt, x); } catch (e) { /* */ } }); }, () => {});
+  KK.onSnapshot(KK.query(KK.collection(KK.db, 'quotes'), KK.where('owner', '==', KRU.uid)), (sn) => { sn.docs.forEach((d) => { const x = d.data(); if (x.status === 'refused') try { window.__KRquoteRefused && window.__KRquoteRefused(d.id, x.refusedAt); } catch (e) { /* */ } if (x.status === 'accepted') try { window.__KRquoteAccepted && window.__KRquoteAccepted(d.id, x.signed, x.acceptedAt, x); } catch (e) { /* */ } }); }, () => {});
 }
 // Documents partagés avec la client(e) (comptes rendus hors mode santé)
 if (KRM === 'pro' && KK) window.__KRdoc = async (client, title, text, old) => { if (old) { try { await KK.deleteDoc(KK.doc(KK.db, 'docs', old)); } catch (e) { /* */ } }
@@ -442,6 +442,7 @@ if ((KRM === 'site' || KRM === 'pro') && KK) {
     const s = await KK.getDocs(KK.query(KK.collection(KK.db, 'reviews'), q));
     s.docs.forEach((d) => { const r = d.data(); if (REVIEWS.some((x) => x.id === 'fb_' + d.id)) return;
       REVIEWS.push({ id: 'fb_' + d.id, pro: 'bella', stars: Math.max(1, Math.min(5, +r.stars || 5)), text: String(r.text || ''), name: String(r.name || 'Client(e)'), svc: String(r.svc || ''), date: String(r.date || ''), reply: r.reply || '', hidden: !!r.hidden, fb: d.id }); });
+    if (KRM === 'site') { const el = document.getElementById('kr-rv'); if (el && typeof krReviewsBlock === 'function') el.innerHTML = krReviewsBlock(); }
   } catch (e) { /* pas d'avis lisibles : rien à afficher */ } }, 0);
 }
 // Bandeau Kroma : le logo et le nom ramènent à la page de vente
