@@ -334,7 +334,7 @@ if (KRM === 'pro' && KK) setTimeout(async () => { try { const A = window.__KA; i
   A.ref.list = q.docs.map((d) => { const x = d.data(); return { n: (x.cfg && x.cfg.nom) || d.id, d: new Date(x.at || x.created || Date.now()).toISOString().slice(0, 10), paid: !!x.paidOnce }; }); } catch (e) { /* */ } }, 3000);
 // Devis en ligne : publiés pour être lus et acceptés par la client(e) (lien secret)
 if (KRM === 'pro' && KK) {
-  window.__KRquote = { publish: (q) => KK.setDoc(KK.doc(KK.db, 'quotes', q.id), { owner: KRU.uid, site: KRU.slug, siteName: KRU.nom || (SITE_EDIT && SITE_EDIT.heroTitle) || '', client: q.client, email: String(q.email || '').trim().toLowerCase(), title: q.title, svcName: q.svcName, unit: q.unit, n: q.n, sess: !!(q.svcs && q.svcs.length), psId: q.psId || '', disc: q.disc, total: q.total, inst: q.inst, msg: q.msg || '', status: q.status === 'accepted' ? 'accepted' : 'sent', at: q.at, pay: (window.__KA && window.__KA.opts && window.__KA.opts.stripeLink) || '' }, { merge: true }),
+  window.__KRquote = { publish: (q) => KK.setDoc(KK.doc(KK.db, 'quotes', q.id), { owner: KRU.uid, site: KRU.slug, siteName: KRU.nom || (SITE_EDIT && SITE_EDIT.heroTitle) || '', client: q.client, email: String(q.email || '').trim().toLowerCase(), title: q.title, svcName: q.svcName, unit: q.unit, n: q.n, sess: !!(q.svcs && q.svcs.length) || !!(q.lines && q.lines.some((l) => l.kind === 'svc')), psId: q.psId || '', psIds: q.psIds || (q.psId ? [q.psId] : []), lines: (q.lines || []).map((l) => ({ kind: l.kind, name: l.name, unit: l.unit, n: l.n })), disc: q.disc, total: q.total, inst: q.inst, msg: q.msg || '', status: q.status === 'accepted' ? 'accepted' : 'sent', at: q.at, pay: (window.__KA && window.__KA.opts && window.__KA.opts.stripeLink) || '' }, { merge: true }),
     remove: (id) => KK.deleteDoc(KK.doc(KK.db, 'quotes', id)) };
   KK.onSnapshot(KK.query(KK.collection(KK.db, 'quotes'), KK.where('owner', '==', KRU.uid)), (sn) => { sn.docs.forEach((d) => { const x = d.data(); if (x.status === 'accepted') try { window.__KRquoteAccepted && window.__KRquoteAccepted(d.id, x.signed, x.acceptedAt); } catch (e) { /* */ } }); }, () => {});
 }
@@ -379,10 +379,11 @@ if (KRM === 'site') {
     window.__krPacksReady = new Promise((res) => KK.onAuthStateChanged(KK.auth, async (u) => { try { res(await loadPacks(u)); } catch (e) { res([]); } }));
     const fid = new URLSearchParams(location.search).get('forfait');
     if (fid) { const start = async () => { const u = KK.auth.currentUser; if (!u || u.isAnonymous) { try { authSheet(async () => { try { await loadPacks(KK.auth.currentUser); } catch (e) { /* */ } start(); }, 'in'); } catch (e) { location.href = '/compte#packs'; } return; }
-        await window.__krPacksReady; const pk = PACKS_SOLD.find((x) => x.id === fid && x.mine), sv = pk && SEANCES.find((x) => x.id === pk.packId);
+        await window.__krPacksReady; const ids = fid.split(',').filter(Boolean), pks = PACKS_SOLD.filter((x) => ids.includes(x.id) && x.mine), pk = pks[0], sv = pk && SEANCES.find((x) => x.id === pk.packId);
         if (!pk) { try { psheet(`<h3>Forfait introuvable</h3><p>Ce forfait n’est pas rattaché à votre compte (${String(u.email)}). Connectez-vous avec l’adresse e-mail donnée à votre pro, ou contactez-le.</p><button class="btn" data-x>OK</button>`, (o) => { o.querySelector('[data-x]').onclick = () => o.remove(); }); } catch (e) { /* */ } return; }
-        const left = Math.max(0, pk.n - pk.used); if (!left) { location.href = '/compte#packs'; return; }
-        window.KR_PACKMODE = { psId: pk.id, svcs: sv && sv.svcs, label: (sv && sv.name) || 'Votre forfait', left }; mountClient(); };
+        const open = pks.filter((x) => x.used < x.n), left = open.reduce((a, x) => a + (x.n - x.used), 0); if (!left) { location.href = '/compte#packs'; return; }
+        const svcs = [...new Set(open.flatMap((x) => (SEANCES.find((k) => k.id === x.packId) || {}).svcs || []))];
+        window.KR_PACKMODE = { psId: open[0].id, psIds: open.map((x) => x.id), svcs: svcs.length ? svcs : null, label: open.length > 1 ? 'Votre cure' : ((sv && sv.name) || 'Votre forfait'), left }; mountClient(); };
       setTimeout(() => window.__krPacksReady.then(start), 900); }
   }
   // Boutique : produits à commander en ligne, réglés à l'avance, retirés au cabinet
