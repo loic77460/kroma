@@ -182,7 +182,10 @@ if (KRM === 'pro' && KK) {
   window.__KORD = window.__KORD || [];
   const ordPoll = async () => { try { if (document.visibilityState === 'hidden' && window.__KORDseen) return; const j = await window.__krOrder({ action: 'list' }); if (!j || !Array.isArray(j.orders)) return;
     const sig = (L) => JSON.stringify(L.map((o) => [o.id, o.status])), ch = sig(j.orders) !== sig(window.__KORD), fresh = j.orders.filter((o) => o.status === 'pending' && !window.__KORD.some((x) => x.id === o.id));
-    window.__KORD = j.orders; if (ch) { try { window.__Krefresh && window.__Krefresh(); } catch (e) { /* */ } }
+    window.__KORD = j.orders;
+    // commandes payées sans facture (avant la mise à jour, ou payées ailleurs) : la facture est éditée et envoyée à l'espace client
+    for (const o of j.orders) if (['paid', 'ready', 'done'].includes(o.status) && !o.inv && window.__KRinvSnap) { try { const snap = window.__KRinvSnap(o); const r = await window.__krOrder({ action: 'set', id: o.id, status: o.status, inv: snap }); if (r && r.ok) o.inv = JSON.parse(snap); } catch (e) { /* */ } }
+    if (ch) { try { window.__Krefresh && window.__Krefresh(); } catch (e) { /* */ } }
     if (fresh.length && window.__KORDseen) try { const t = document.getElementById('toast'); if (t) { t.innerHTML = `<div class="t ok">🛍️ Nouvelle commande en ligne : ${fresh[0].name}</div>`; setTimeout(() => { t.innerHTML = ''; }, 5000); } } catch (e) { /* */ }
     window.__KORDseen = true; } catch (e) { /* */ } };
   window.__KORDpoll = ordPoll; setTimeout(ordPoll, 2500); setInterval(ordPoll, 60000); addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') ordPoll(); });
@@ -251,7 +254,7 @@ if (KRM === 'pro' && KK) {
 }
 // Site public : on arrive sur l'accueil (sauf lien direct vers une page)
 if (KRM === 'site') {
-  addEventListener('load', () => setTimeout(() => { if (location.hash && location.hash.length > 1) return; const a = document.querySelector('#nav a[data-page="accueil"]') || document.querySelector('a.brand[data-page="accueil"]'); if (a) a.click(); }, 60));
+  addEventListener('load', () => setTimeout(() => { const h = (location.hash || '').slice(1); if (h && /^[a-z0-9-]{2,30}$/.test(h) && !h.startsWith('reserver') && !new URLSearchParams(location.search).get('forfait') && !new URLSearchParams(location.search).get('devis')) { const l = document.querySelector(`#nav a[href="#${h}"], #nav a[data-page="${h}"]`); if (l) { l.click(); return; } } if (location.hash && location.hash.length > 1) return; const a = document.querySelector('#nav a[data-page="accueil"]') || document.querySelector('a.brand[data-page="accueil"]'); if (a) a.click(); }, 60));
 }
 
 // Réglage « Pressothérapie » (spécifique à certains instituts) masqué si aucune prestation ne l'utilise
