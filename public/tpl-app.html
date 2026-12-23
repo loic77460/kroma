@@ -5448,7 +5448,7 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
     doc.setFont('helvetica', 'bold'); doc.setFontSize(22); doc.setTextColor(...AC); doc.text('FACTURE', 195, 22, { align: 'right' }); doc.setTextColor(0); doc.setFontSize(10); doc.setFont('helvetica', 'normal');
     doc.text([`N° ${f.no}`, `Date d'émission : ${fd(f.emis)}`, `Date de la prestation : ${fd(f.date)}`], 195, 30, { align: 'right' });
     doc.setFillColor(...AC.map((v) => Math.round(v + (255 - v) * 0.9))); doc.roundedRect(110, 50, 85, 30, 2, 2, 'F'); doc.setFont('helvetica', 'bold'); doc.text('Facturé à', 115, 57); doc.setFont('helvetica', 'normal');
-    doc.text([pdfTxt(f.client), ...doc.splitTextToSize(pdfTxt(f.adr), 75), f.sir ? `SIREN ${pdfTxt(f.sir)}` : ''].filter(Boolean), 115, 63);
+    doc.text([pdfTxt(f.client), ...doc.splitTextToSize(pdfTxt(f.adr), 75), f.sir ? `SIREN ${pdfTxt(f.sir)}` : '', f.mail ? pdfTxt(f.mail) : '', f.tel ? pdfTxt(f.tel) : ''].filter(Boolean), 115, 63);
     let y = 95; doc.setFont('helvetica', 'bold'); doc.setFillColor(...AC); doc.rect(15, y - 5.5, 180, 8, 'F'); doc.setTextColor(255);
     doc.text('Désignation', 18, y); doc.text('Qté', 130, y, { align: 'right' }); doc.text(fr ? 'Prix unitaire' : 'PU HT', 162, y, { align: 'right' }); doc.text(fr ? 'Total' : 'Total HT', 192, y, { align: 'right' }); doc.setTextColor(0); doc.setFont('helvetica', 'normal'); y += 9;
     f.lines.forEach((l) => { const D = doc.splitTextToSize(pdfTxt(l.d), 100); doc.text(D, 18, y); doc.text(String(l.q), 130, y, { align: 'right' }); doc.text(eu(l.pu), 162, y, { align: 'right' }); doc.text(eu(l.q * l.pu), 192, y, { align: 'right' }); y += D.length * 5 + 3; doc.setDrawColor(225); doc.line(15, y - 4, 195, y - 4); });
@@ -6474,7 +6474,10 @@ date;heure;durée en minutes;nom du client;prestation;téléphone
       if (!cl.length) return toast('Aucun(e) client(e) inactif(ve) depuis plus de 3 ans.'); for (const c of cl) await anonClient(c); await refresh(); toast(`${cl.length} client(e)${cl.length > 1 ? 's' : ''} anonymisé(e)${cl.length > 1 ? 's' : ''}`); };
     $('#dn-del')?.addEventListener('click', () => { if ($('#dn-conf').value.trim().toUpperCase() !== 'SUPPRIMER') return toast('Tapez SUPPRIMER pour confirmer.', 'err'); A.delReq = addDays(now().date, 30); donnees(); toast('Démo : rien n’est supprimé ici.'); });
     $('#dn-undo')?.addEventListener('click', () => { A.delReq = null; donnees(); toast('Suppression annulée'); });
-  }
+    // Sauvegardes de cet appareil : revenir à un état précédent si des réglages ont disparu
+    if (window.__krBackups) window.__krBackups().then((L) => { const box = document.createElement('div'); box.innerHTML = `<h3>Sauvegardes de cet appareil</h3><div class="card"><p class="muted" style="margin:0 0 8px">Une copie de vos données est gardée sur ce téléphone toutes les 10 minutes (les 30 dernières). Si des réglages ont disparu (bandeau, adresses, textes…), revenez à une sauvegarde d’avant.</p>${L.length ? L.slice(0, 30).map((b, i) => `<div class="it"><span>${new Date(b.at).toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}<br><small class="muted">${Math.round(b.size / 1024)} Ko</small></span><button type="button" class="pill" data-bk="${i}" style="cursor:pointer">Restaurer</button></div>`).join('') : '<p class="muted" style="margin:0">Pas encore de sauvegarde sur cet appareil : la première sera faite dans quelques minutes.</p>'}</div>`;
+      const v = $('#view'); if (!v || A.tab !== 'donnees') return; v.appendChild(box);
+      box.querySelectorAll('[data-bk]').forEach((b) => b.onclick = async () => { if (b.dataset.s !== '1') { b.dataset.s = '1'; b.textContent = 'Confirmer : remplacer mes données'; return; } b.textContent = 'Restauration…'; try { await window.__krRestore(L[+b.dataset.bk].json); } catch (x) { toast('Restauration impossible, réessayez', 'err'); } }); }); }
 
   // ---------- Trésorerie prévisionnelle ----------
   function tresoView(X) { const { C, rec, e0 } = X, t = now().date, ym0 = t.slice(0, 7); C.tres = C.tres || { solde: 3000, n: 6 };
@@ -7158,7 +7161,12 @@ Réponds UNIQUEMENT avec un objet JSON dont les clés sont ${SITE_F.map((f) => f
   function ensureCpt() { const t = now().date;
     if (!A.cpt || !A.cpt.ym) { const pre = A.cpt; A.cpt = null; let n = 1; const ch = (k, lib, m, cat, sub) => ({ id: 'ch' + (n++), date: addDays(t, -k), lib, m, cat, sub: sub || firstSub(cat) });
       A.cpt = { statut: 'micro', mtype: 'bic', per: 'trim', vl: false, view: 'home', ym: t.slice(0, 7), pick: {}, immos: [{ id: 'im1', lib: 'Table de manucure et fauteuil', type: 'mobilier', v: 1450, dur: 10, date: addDays(t, -400) }, { id: 'im2', lib: 'Appareil de pressothérapie', type: 'materiel', v: 2490, dur: 5, date: addDays(t, -150) }], charges: [ch(3, 'Commande gels et capsules', 86.4, 'achats'), ch(5, 'Commissions Stripe', 6.2, 'banque', 'Frais bancaires, commissions Stripe'), ch(8, 'Loyer institut', 450, 'loyer'), ch(11, 'Assurance RC Pro', 32.5, 'assur'), ch(16, 'Carburant', 58, 'vehicule'), ch(20, 'Forfait téléphone et internet', 39.99, 'bureau'), ch(27, 'Formation nail art', 180, 'recep', 'Formation, salon professionnel'), ch(38, 'Loyer institut', 450, 'loyer'), ch(45, 'Commande vernis semi-permanent', 64.9, 'achats'), ch(52, 'URSSAF', 310, 'cotob'), ch(60, 'Lampe UV LED', 89, 'outillage'), ch(68, 'Loyer institut', 450, 'loyer'), ch(75, 'CFE', 196, 'cfe'), ch(90, 'Logiciel de caisse', 19, 'divers', 'Logiciel, abonnement (agenda, site)')] };  if (pre?.recettes) A.cpt.recettes = (A.cpt.recettes || []).concat(pre.recettes); if (pre?.factures) A.cpt.factures = pre.factures; }
-    cptExtraInit(A.cpt, t); return A.cpt; }
+    cptExtraInit(A.cpt, t); krIdent(A.cpt); return A.cpt; }
+  // Identité sur les factures : reprise des vraies infos du pro (inscription, Mon site) tant que les champs d'exemple n'ont pas été remplacés
+  function krIdent(C) { const U = window.__KRU || {}; if (!U.uid) return; const I = C.ident = C.ident || {}, E = SITE_EDIT || {}, demo = (v, d) => !v || v === d;
+    const nom = [U.fn, U.ln].filter(Boolean).join(' '), adr = [E.adresse, E.ville].filter(Boolean).join(', ').replace(/<br>/g, ', ');
+    if (demo(I.nom, 'Prénom Nom') && nom) I.nom = nom; if (demo(I.ens, 'Votre institut') && U.nom) I.ens = U.nom; if (demo(I.adr, '1 rue de l’Exemple, 00000 Ville') && adr) I.adr = adr;
+    if (demo(I.mail, 'contact@exemple.fr') && U.email) I.mail = U.email; if (!I.siren && U.siret) { I.siret = I.siret || U.siret; I.siren = String(U.siret).slice(0, 9); } }
   function compta() { const sc = document.getElementById('screen'), was = !!document.querySelector('#view .cpt'), y = sc ? sc.scrollTop : window.scrollY;
     comptaRender(); if (was) requestAnimationFrame(() => { if (sc) sc.scrollTop = y; else window.scrollTo(0, y); }); }
   function comptaRender() {
