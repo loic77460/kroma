@@ -3401,7 +3401,7 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
 
   function contactSheet(b, kind) {
     if (kind === 'mail') return sheet(`<h3>${esc(b.name)}</h3><p>${esc(b.email)}</p><div class="acts">
-      <a class="pri" href="mailto:${esc(b.email)}?subject=${encodeURIComponent('Votre rendez-vous Bella Nails')}">✉︎ Écrire un e-mail</a></div>`);
+      <a class="pri" href="mailto:${esc(b.email)}?subject=${encodeURIComponent('Votre rendez-vous' + ((window.__KRU && window.__KRU.nom) ? ' · ' + window.__KRU.nom : ''))}">✉︎ Écrire un e-mail</a></div>`);
     sheet(`<h3>${esc(b.name)}</h3><p>${esc(b.phone)}</p><div class="acts">
       <a class="pri" href="tel:${telHref(b.phone)}">📞 Appeler</a><a href="${smsHref(b.phone)}">💬 SMS</a>
       ${b.date ? `<a href="${smsHref(b.phone, reminderText(b))}">🔔 SMS de rappel</a>` : ''}</div>
