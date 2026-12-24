@@ -46,6 +46,7 @@
   "/manifest-console.webmanifest",
   "/manifest-site.webmanifest",
   "/devis.html",
-  "/devis"
+  "/devis",
+  "/kr-rot.js"
  ]
 }
