@@ -214,7 +214,7 @@ input[type=text],input[type=number],input[type=tel],input[type=time]{font:16px O
           <input type="file" id="logoFile" accept="image/*" hidden>
         </div>
         <div class="two">
-          <label class="f">Nom du salon<input type="text" id="nom" placeholder="Ex. Institut Lila"></label>
+          <label class="f">Nom de votre activité<input type="text" id="nom" placeholder="Ex. Institut Lila"></label>
           <label class="f">Sous-titre<input type="text" id="sous" placeholder="Ex. Soins et beauté · Nemours"></label>
         </div>
         <label class="f">Phrase d'accueil<input type="text" id="slogan" placeholder="Ex. Ongles, soins du visage et bien-être, dans un institut calme et chaleureux."></label>
@@ -342,7 +342,8 @@ const comptaTxt={
 /* métiers */
 const JOBS={
  institut:{n:'Institut, ongles',theme:'sauge',nom:'Institut Lila',sous:'Soins et beauté · Nemours',slogan:'Ongles, soins du visage et bien-être, dans un institut calme et chaleureux.',cats:null},
- coiffure:{n:'Coiffure, barbier',theme:'nuit',nom:'Salon Mèche Folle',sous:'Coiffure femme et homme · Nemours',slogan:'Coupes, couleurs et barbe, avec ou sans rendez-vous.',cats:[{t:'Coupes',l:[{n:'Coupe femme',d:45,p:35},{n:'Coupe homme',d:30,p:22},{n:'Brushing',d:30,p:25}]},{t:'Couleur',l:[{n:'Couleur racines',d:90,p:55},{n:'Mèches',d:120,p:75}]},{t:'Barbe',l:[{n:'Taille de barbe',d:20,p:15}]}]},
+ coiffure:{n:'Coiffure',theme:'bella',nom:'Salon Mèche Folle',sous:'Coiffure femme et homme · Nemours',slogan:'Coupes, couleurs et coiffages, avec un vrai conseil à chaque visite.',cats:[{t:'Coupes',l:[{n:'Coupe femme',d:45,p:35},{n:'Coupe homme',d:30,p:22},{n:'Brushing',d:30,p:25}]},{t:'Couleur',l:[{n:'Couleur racines',d:90,p:55},{n:'Mèches',d:120,p:75}]}]},
+ barbier:{n:'Barbier',theme:'nuit',nom:'Le Comptoir',sous:'Barbier · Nemours',slogan:'Coupe et barbe, sans attendre.',cats:[{t:'Coupe',l:[{n:'Coupe homme',d:30,p:25},{n:'Coupe enfant',d:30,p:18},{n:'Coupe et barbe',d:45,p:38}]},{t:'Barbe',l:[{n:'Taille de barbe',d:20,p:18},{n:'Rasage à l’ancienne',d:30,p:25}]}]},
  coach:{n:'Coach sportif',theme:'corail',nom:'Move with Sam',sous:'Coaching sportif · Nemours',slogan:'Séances individuelles, en duo ou en petit groupe, en salle ou en extérieur.',cats:[{t:'Coaching',l:[{n:'Séance individuelle',d:60,p:50},{n:'Séance en duo',d:60,p:70},{n:'Bilan forme',d:45,p:40}]}]},
  bienetre:{n:'Sophro, bien-être',theme:'lavande',nom:'Respire',sous:'Sophrologie · Nemours',slogan:'Gestion du stress, sommeil et confiance en soi, au cabinet ou en visio.',cats:[{t:'Séances',l:[{n:'Première séance',d:75,p:60},{n:'Séance de suivi',d:60,p:55},{n:'Séance en visio',d:60,p:50}]}]},
  sante:{n:'Kiné, infirmier, santé',theme:'marine',nom:'Cabinet du Loing',sous:'Kinésithérapie · Nemours',slogan:'Rééducation, suivi sportif et prise en charge au cabinet ou à domicile.',cats:[{t:'Séances',l:[{n:'Séance de kinésithérapie',d:30,p:0},{n:'Bilan',d:45,p:0}]},{t:'Hors nomenclature',l:[{n:'Ondes de choc',d:20,p:40},{n:'Pressothérapie',d:30,p:25}]}],sante:true},
@@ -353,6 +354,7 @@ const JOBS={
  menage:{n:'Ménage, repassage',theme:'emeraude',nom:'Maison Nette',sous:'Ménage et repassage à domicile · Nemours',slogan:'Ménage régulier, grand ménage ou entre deux locations Airbnb : je viens chez vous avec mon matériel.',cats:[{t:'Ménage',l:[{n:'Ménage à domicile',d:120,p:50},{n:'Ménage entre deux locations Airbnb',d:150,p:62},{n:'Grand ménage',d:240,p:100}]},{t:'Repassage',l:[{n:'Repassage à domicile, 1 h',d:60,p:25}]}],home:true},
  jardin:{n:'Espaces verts, jardinage',theme:'emeraude',nom:'Vert Loing Jardins',sous:'Entretien de jardins · Nemours',slogan:'Tonte, taille de haies, désherbage et petits travaux de jardin, chez vous.',cats:[{t:'Jardin',l:[{n:'Tonte de pelouse',d:60,p:35},{n:'Taille de haies',d:120,p:70},{n:'Désherbage et entretien',d:120,p:60}]}],home:true},
  babysit:{n:'Babysitting (étudiant)',theme:'corail',nom:'Léa, babysitting',sous:'Garde d’enfants · Nemours',slogan:'Étudiante sérieuse, BAFA, je garde vos enfants le soir, le week-end et pendant les vacances.',cats:[{t:'Garde',l:[{n:'Soirée (forfait 4 h)',d:240,p:48},{n:'Sortie d’école et goûter',d:120,p:24},{n:'Journée vacances',d:480,p:90}]}],home:true,jeune:true},
+ musique:{n:'Piano, musique',theme:'marine',nom:'Studio Do Ré',sous:'Cours de piano · Nemours',slogan:'Le piano à tout âge et à tout niveau, au studio ou en visio.',cats:[{t:'Cours de piano',l:[{n:'Cours individuel',d:45,p:35},{n:'Cours découverte',d:30,p:20},{n:'Cours en visio',d:45,p:30}]},{t:'Pour progresser',l:[{n:'Préparation concours et examens',d:60,p:50},{n:'Stage vacances (5 × 45 min)',d:45,p:160}]}]},
  cours:{n:'Cours, aide aux devoirs',theme:'lavande',nom:'Maths et Français avec Tom',sous:'Soutien scolaire · Nemours',slogan:'Étudiant en licence, j’aide vos enfants du CP à la 3e, à domicile ou en visio.',cats:[{t:'Cours',l:[{n:'Aide aux devoirs',d:60,p:18},{n:'Cours de maths collège',d:60,p:22},{n:'Stage de révisions (5 × 1 h)',d:60,p:95}]}],home:true,jeune:true},
  tonte:{n:'Tonte, petits jobs (jeune)',theme:'sauge',nom:'Hugo, coups de main',sous:'Petits travaux · Nemours',slogan:'Lycéen motivé : tonte, ramassage de feuilles, lavage de voiture, aide au déménagement.',cats:[{t:'Coups de main',l:[{n:'Tonte de pelouse',d:60,p:15},{n:'Ramassage de feuilles',d:60,p:15},{n:'Lavage de voiture',d:45,p:15}]}],home:true,jeune:true},
  animaux:{n:'Garde d’animaux',theme:'terracotta',nom:'Patounes & Co',sous:'Garde et promenade d’animaux · Nemours',slogan:'Promenades, visites à domicile et garde pendant vos vacances.',cats:[{t:'Animaux',l:[{n:'Promenade de chien (1 h)',d:60,p:15},{n:'Visite à domicile (chat)',d:30,p:12},{n:'Garde à la journée',d:480,p:30}]}],home:true,jeune:true},
@@ -362,7 +364,8 @@ S.job='institut';const CATS0=JSON.parse(JSON.stringify(S.cats));
 function jobsUI(){$('#jobs').innerHTML=Object.entries(JOBS).map(([k,j])=>`<button data-j="${k}" aria-pressed="${k===S.job}">${esc(j.n)}</button>`).join('');
   const j=JOBS[S.job],h=$('#jobHint'),cesu=S.statut==='cesu'?'':' Pas de SIRET ? <a href="#statut" id="toCesu" style="color:var(--acc)">Choisissez « payé(e) en CESU »</a> à l’étape 2.';
   h.hidden=!(S.job==='menage'||j.jeune||j.home);h.innerHTML=S.job==='menage'?`À domicile : vos clients donnent leur surface, Kroma estime la durée et le prix, et compte vos trajets entre deux clients.${cesu}`:j.jeune?`Étudiant(e) ou lycéen(ne) ? Chez les particuliers, ces petits jobs se paient souvent en CESU : vos clients vous déclarent et ont 50 % de crédit d’impôt.${cesu} Moins de 18 ans : cochez la case à l’étape 1.`:j.home?`Prestations à domicile : l’adresse du client est demandée avant le créneau et vos trajets sont comptés.`:'';}
-$('#jobs').addEventListener('click',e=>{const b=e.target.closest('[data-j]');if(!b)return;if(b.dataset.j===S.job)return;if(S.touched&&!confirm('Changer de métier remplace vos prestations, vos spécialités et vos textes par l’exemple du nouveau métier. Continuer ?'))return;S.touched=false;S.job=b.dataset.j;const j=JOBS[S.job];$('#nom').placeholder='Ex. '+j.nom;$('#sous').placeholder='Ex. '+j.sous;$('#slogan').placeholder='Ex. '+j.slogan;if(!S.sloganMine)$('#slogan').value='';S.cats=JSON.parse(JSON.stringify(j.cats||CATS0));S.theme=j.theme;S.tab='accueil';if(j.sante)$('#a-sante').checked=true;jobsUI();themesUI();$('#spec').value='';specChipsUI();writeSite(false)});
+function setJob(k){S.touched=false;S.job=k;const j=JOBS[k];$('#nom').placeholder='Ex. '+j.nom;$('#sous').placeholder='Ex. '+j.sous;$('#slogan').placeholder='Ex. '+j.slogan;$('#spec').placeholder='Ex. '+((TXT[k]||{}).sp||[]).slice(0,3).join(', ');if(!S.sloganMine)$('#slogan').value='';S.cats=JSON.parse(JSON.stringify(j.cats||CATS0));S.theme=j.theme;S.tab='accueil';$('#a-sante').checked=!!j.sante;jobsUI();themesUI();$('#spec').value='';specChipsUI();writeSite(false)}
+$('#jobs').addEventListener('click',e=>{const b=e.target.closest('[data-j]');if(!b)return;if(b.dataset.j===S.job)return;if(S.touched&&!confirm('Changer de métier remplace vos prestations, vos spécialités et vos textes par l’exemple du nouveau métier. Continuer ?'))return;setJob(b.dataset.j)});
 document.addEventListener('click',e=>{if(e.target.id==='toCesu'){e.preventDefault();S.statut='cesu';seg();jobsUI();$('#statut').scrollIntoView({behavior:'smooth',block:'center'})}});
 /* spécialités */
 const specList=()=>$('#spec').value.split(/[,;\n]+/).map(x=>x.trim()).filter(x=>x.length>1).slice(0,8);
@@ -373,10 +376,14 @@ const TXT={
   about:'Je vous accueille {ville_a} dans un espace calme, pensé pour que vous preniez un vrai moment pour vous.{ans_s} Chaque soin commence par un échange : vos envies, votre peau, vos ongles, pour un résultat qui vous ressemble.',
   engage:'Des produits de qualité, une hygiène irréprochable et des conseils pour faire durer le résultat chez vous.',
   cat:'{cat} : je prends le temps de vous écouter avant de commencer, pour un résultat soigné et adapté à vos envies. {items}'},
- coiffure:{sp:['Coupe femme','Coupe homme','Coupe enfant','Couleur','Balayage','Mèches','Brushing','Chignon et mariage','Lissage','Barbe'],
+ coiffure:{sp:['Coupe femme','Coupe homme','Coupe enfant','Couleur','Balayage','Mèches','Brushing','Chignon et mariage','Lissage','Soin des cheveux'],
   about:'Bienvenue {ville_a} !{ans_s} Au salon, chaque coupe commence par un vrai diagnostic : votre nature de cheveux, votre style, le temps que vous voulez y passer le matin.',
   engage:'Des conseils honnêtes, des produits respectueux du cheveu et une coupe pensée pour votre quotidien.',
   cat:'{cat} : un moment rien que pour vous, avec un diagnostic et des conseils pour entretenir le résultat. {items}'},
+ barbier:{sp:['Coupe homme','Coupe enfant','Dégradé','Taille de barbe','Rasage à l’ancienne','Contours','Soin du visage homme'],
+  about:'Bienvenue au fauteuil, {ville_a}.{ans_s} On prend le temps de parler de votre coupe et de votre barbe, puis on s’y met, proprement.',
+  engage:'Des contours nets, des outils désinfectés entre chaque client et l’heure du rendez-vous respectée.',
+  cat:'{cat} : un travail précis, adapté à votre style et à votre visage. {items}'},
  coach:{sp:['Perte de poids','Renforcement musculaire','Remise en forme','Préparation physique','Course à pied','Cours collectifs','Coaching en extérieur','Mobilité et souplesse','Coaching en visio'],
   about:'Coach sportif {ville_a},{ans_s_c} je vous accompagne pas à pas vers vos objectifs, quel que soit votre niveau de départ. On commence par un bilan, puis un programme qui s’adapte à votre rythme.',
   engage:'Des séances motivantes, un suivi régulier et des objectifs réalistes que l’on atteint ensemble.',
@@ -417,6 +424,10 @@ const TXT={
   about:'Je garde vos enfants {ville_a} et alentours, en m’adaptant à vos horaires et à vos habitudes.',
   engage:'Ponctualité, patience et des activités adaptées à l’âge de vos enfants.',
   cat:'{cat} : une garde sérieuse et ponctuelle, adaptée à vos horaires. {items}'},
+ musique:{sp:['Piano débutant','Piano adulte','Solfège','Éveil musical','Préparation concours','Jazz et variété','Cours en visio'],
+  about:'Je donne des cours de piano {ville_a}, pour les enfants comme pour les adultes.{ans_s} On avance à votre rythme, avec les morceaux que vous aimez.',
+  engage:'De la patience, des objectifs clairs et le plaisir de jouer dès les premiers cours.',
+  cat:'{cat} : un enseignement adapté à votre niveau et aux musiques que vous aimez. {items}'},
  cours:{sp:['Maths','Français','Anglais','Physique-chimie','Aide aux devoirs','Préparation au brevet','Préparation au bac'],
   about:'Je donne des cours {ville_a} et en visio.{ans_s} Je m’adapte au niveau de chaque élève pour lui redonner confiance et méthode.',
   engage:'De la patience, des explications claires et des progrès que l’on mesure ensemble.',
@@ -463,13 +474,15 @@ document.addEventListener('click',e=>{if(e.target.id==='specUndo'){e.preventDefa
    const d={at:Date.now(),v,S:{job:S.job,theme:S.theme,hours:S.hours,about:S.about,engage:S.engage,touched:S.touched,sloganMine:S.sloganMine,cats:S.cats.map(c=>({...c,photos:undefined}))}};
    localStorage.setItem(KEY,JSON.stringify(d))}catch(e){}},600)};
  addEventListener('input',save,true);addEventListener('change',save,true);addEventListener('click',()=>setTimeout(save,50),true);
- const met=new URLSearchParams(location.search).get('metier'),pick=()=>{if(met&&JOBS[met]&&met!==S.job&&!S.touched)document.querySelector(`#jobs [data-j="${met}"]`)?.click()}; // métier choisi sur la page de vente
- setTimeout(()=>{let d=null;try{d=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}if(!d||Date.now()-d.at>14*864e5||!d.S)return pick();
+ const met=new URLSearchParams(location.search).get('metier'),pick=neuf=>{if(!met||!Object.hasOwn(JOBS,met))return; // métier choisi sur la page de vente : il passe avant l'ancien brouillon
+   if(neuf||met!==S.job||!S.touched){const j=JOBS[met];S.sloganMine=false;if(neuf)$('#nom').value='';setJob(met);$('#sous').value=j.sous.split(' · ')[0];$('#slogan').value=j.slogan;render()}
+   document.getElementById('metN')?.remove();const n=document.createElement('div');n.id='metN';n.setAttribute('role','status');n.style.cssText='background:#ede9fe;color:#3730a3;font-size:15px;line-height:1.4;padding:11px 16px;text-align:center';n.innerHTML=`Votre site est prérempli avec un exemple pour <b>${esc(JOBS[met].n)}</b>. Tout se modifie plus bas.`;document.body.prepend(n)};
+ setTimeout(()=>{let d=null;try{d=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}if(!d||Date.now()-d.at>14*864e5||!d.S)return pick();const autre=met&&Object.hasOwn(JOBS,met)&&d.S.job!==met;
    // Lien d'invitation avec un autre code : c'est un nouveau compte, on part d'une page vierge
    if(lien&&String((d.v||{})['a-inv']||'').toUpperCase()!==lien){try{localStorage.removeItem(KEY)}catch(e){}return}
    try{Object.assign(S,{job:d.S.job||S.job,theme:d.S.theme||S.theme,hours:d.S.hours||S.hours,about:d.S.about||S.about,engage:d.S.engage||S.engage,touched:!!d.S.touched,sloganMine:!!d.S.sloganMine});if(Array.isArray(d.S.cats)&&d.S.cats.length)S.cats=d.S.cats;
      Object.entries(d.v||{}).forEach(([id,val])=>{const el=document.getElementById(id);if(!el||skip(el))return;if(el.type==='checkbox'||el.type==='radio')el.checked=!!val;else el.value=val});
-     jobsUI();themesUI();hrsUI();catsUI();specChipsUI();render();
+     if(d.S.job&&!Object.hasOwn(JOBS,d.S.job))S.job='institut';if(autre){pick(true);return}jobsUI();themesUI();hrsUI();catsUI();specChipsUI();render();
      const n=document.createElement('div');n.style.cssText='position:sticky;top:0;z-index:50;background:#ede9fe;color:#3730a3;font-size:14px;padding:9px 14px;text-align:center';
      n.innerHTML='Votre saisie précédente a été reprise. <a href="#" style="color:inherit;font-weight:700">Recommencer à zéro</a>';n.querySelector('a').onclick=e=>{e.preventDefault();try{localStorage.removeItem(KEY)}catch(x){}location.reload()};
      document.body.prepend(n)}catch(e){console.error(e)}},60)})();
@@ -537,11 +550,13 @@ $('#stripeLater').addEventListener('click',()=>{S.stripeLater=true;stripeUI()});
 $('#stripeBtn').addEventListener('click',()=>{S.stripe=!S.stripe;stripeUI()});
 ['#o-acompte','#o-resa'].forEach(s=>$(s).addEventListener('input',stripeUI));
 /* formule (ton abonnement) */
-const plans=[{id:'essentiel',n:'Essentiel',p:19,f:['Votre site','Réservation en ligne','Acompte Stripe']},{id:'complet',n:'Complet',p:29,was:39,f:['Tout l’Essentiel','Compta intégrée','Import du relevé bancaire']}];
+const plans=[{id:'essentiel',n:'Essentiel',p:19,f:['Votre site','Réservation en ligne','Acompte Stripe']},{id:'complet',n:'Pro',p:29,was:39,f:['Tout l’Essentiel','Compta intégrée','Import du relevé bancaire']}];
 S.plan=location.hash==='#essentiel'?'essentiel':'complet';
 const BETA=true;if(BETA){document.title='Créer mon compte Kroma'}
-function plansUI(){if(BETA){const n=document.getElementById('betaNote');if(n)n.hidden=false}$('#plans').innerHTML=plans.map(p=>`<button class="opt" data-p="${p.id}" aria-pressed="${p.id===S.plan}"><b>${p.n}</b><span class="price">${p.was?`<s style="opacity:.55;font-size:.7em;margin-right:4px">${p.was} €</s>`:''}${p.p} € <small>HT / mois</small></span>${p.was?'<small style="display:block;color:var(--acc);font-weight:600">Prix de lancement : 50 premières inscrites, garanti 12 mois</small>':''}<ul>${p.f.map(x=>`<li>${x}</li>`).join('')}</ul></button>`).join('');totalUI()}
+function plansUI(){if(BETA){const n=document.getElementById('betaNote');if(n)n.hidden=false}$('#plans').innerHTML=plans.map(p=>`<button class="opt" data-p="${p.id}" aria-pressed="${p.id===S.plan}"><b>${p.n}</b><span class="price">${p.was?`<s style="opacity:.55;font-size:.7em;margin-right:4px">${p.was} €</s>`:''}${p.p} € <small>HT / mois</small></span>${p.was?`<small style="display:block;color:var(--acc);font-weight:600">${window.__left>0&&window.__left<50?`Prix de lancement pendant 12 mois. Plus que ${window.__left} place${window.__left>1?'s':''} sur 50`:'Prix de lancement pendant 12 mois, pour les 50 premiers inscrits'}</small>`:''}<ul>${p.f.map(x=>`<li>${x}</li>`).join('')}</ul></button>`).join('');totalUI()}
 window.__kTotal=()=>totalUI();
+// Prix de lancement : 29 € HT pour les 50 premiers, puis 39 € HT (compteur tenu par le serveur)
+fetch('/api/places').then(r=>r.ok?r.json():null).then(j=>{if(!j||typeof j.left!=='number')return;window.__left=j.left;const c=plans[1];if(j.left>0){c.p=29;c.was=39}else{c.p=39;delete c.was}plansUI()}).catch(()=>{});
 function totalUI(){const p=plans.find(x=>x.id===S.plan),n=window.__frM,l=(a,b)=>`<div style="display:flex;justify-content:space-between;gap:14px;padding:3px 0"><span style="flex:1;min-width:0">${a}</span><b style="white-space:nowrap">${b}</b></div>`;let h;
   if(n){const d=new Date(),j=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+n);d.setDate(Math.min(j,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()));h=l(`Jusqu’au ${d.toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})}`,'0 €')+l('Ensuite, seulement si vous continuez',`${p.p} € HT / mois`)+'<small style="display:block;margin-top:4px;opacity:.8">Rien n’est prélevé sans votre accord.</small>'}
   else h=n===0?l('Compte offert, sans limite de durée','0 €'):l('Aujourd’hui','0 €');
@@ -617,6 +632,7 @@ async function realSignup(){const K=window.__K,m=$('#err'),v=id=>($(id)?.value||
     try{await wb.commit()}catch(x){if(x.code==='permission-denied')throw{m:'Ce code d’invitation n’est pas valable.'};throw x}
     await K.setDoc(K.doc(K.db,'pros',u.uid),{email:mail,fn:cfg.fn,ln:cfg.ln,slug,siret:v('#a-siret').replace(/\D/g,''),statut:S.statut,job:S.job,code:code||'',beta:true,free:true,createdAt:Date.now()});
     if((S.imported||[]).length)await K.setDoc(K.doc(K.db,'state',u.uid),{json:JSON.stringify({imported:S.imported}),at:Date.now()});
+    try{const tk=await u.getIdToken();await Promise.race([fetch('/api/places',{method:'POST',keepalive:true,headers:{'content-type':'application/json',authorization:'Bearer '+tk},body:JSON.stringify({plan:S.plan})}),new Promise(ok=>setTimeout(ok,4000))])}catch(e){}
     K.sendEmailVerification(u,{url:location.origin+'/pro'}).catch(()=>{});m.textContent='C’est prêt ! Ouverture de votre espace pro…';(()=>{window.__krFini=true;try{localStorage.setItem('krWelcome',slug);localStorage.removeItem('krDraft2')}catch(e){}location.href='/pro'})();
   }catch(e){console.error(e);m.style.color='';m.textContent=e&&e.m?e.m:K.errFr(e);go.disabled=false}}
 /* construit et ouvre l'application complète du pro (modèle app.html + vos réponses) */

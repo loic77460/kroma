@@ -105,6 +105,7 @@ const key=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const add=(n)=>{const d=new Date(today);d.setDate(d.getDate()+n);return key(d)};
 const fd=k=>{const [y,m,d]=k.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('fr-FR',{day:'numeric',month:'short',year:'numeric'})};
 const nextFirst=()=>{const d=new Date(today.getFullYear(),today.getMonth()+1,1);return key(d)};
+fetch('/api/places').then(r=>r.ok?r.json():null).then(j=>{if(j&&typeof j.left==='number')window.__places=j}).catch(()=>{});
 const PLANS={essentiel:{n:'Essentiel',p:19,c:'#e5a03c'},complet:{n:'Pro',p:39,launch:29,launchMax:50,c:'#e5533d'}};
 const STATUS={actif:'Actif',essai:'Essai gratuit',arret:'Arrêt programmé',impaye:'Paiement échoué',pause:'En pause',resilie:'Résilié'};
 // Exemples (à remplacer par les vrais abonnés une fois Stripe branché)
@@ -287,7 +288,7 @@ function codes(){return `<h1>Remises et codes promo</h1><p class="sub">Les codes
    <label for="c-m">Pendant</label><select id="c-m"><option>1 mois</option><option selected>3 mois</option><option>6 mois</option></select>
    <div class="acts"><button class="btn sm">Créer le code</button></div></form></div>`}
 function tarifs(){return `<h1>Tarifs</h1><p class="sub">Les prix hors taxes (HT) affichés sur la page de vente et facturés aux nouvelles inscriptions. Les abonnés existants gardent leur prix sauf si vous les changez.</p>
-  <div class="grid2"><div class="sec" style="margin:0"><h3>Formules</h3>${Object.entries(PLANS).map(([k,p])=>`<label for="t-${k}">${p.n} (€ par mois)</label><input id="t-${k}" type="number" min="0" step="0.5" value="${p.p}">`).join('')}<label for="t-launch">Complet · prix de lancement (€ par mois, garanti 12 mois)</label><input id="t-launch" type="number" min="0" step="0.5" value="${PLANS.complet.launch||''}"><label for="t-lmax">Places au prix de lancement</label><input id="t-lmax" type="number" min="0" step="1" value="${PLANS.complet.launchMax}"><p class="note">${(()=>{const n=S.subs.filter(s=>s.plan==='complet'&&s.launch!==false&&s.status!=='resilie').length,m=PLANS.complet.launchMax;return `${n} place${n>1?'s':''} prise${n>1?'s':''} sur ${m} · ${Math.max(0,m-n)} restante${m-n>1?'s':''}. Le compteur de la page de vente suit ce chiffre. Au-delà, les nouvelles inscrites paient ${PLANS.complet.p} €.`})()}</p><div class="acts"><button class="btn sm" data-a="savetarifs">Enregistrer</button></div></div>
+  <div class="grid2"><div class="sec" style="margin:0"><h3>Formules</h3>${Object.entries(PLANS).map(([k,p])=>`<label for="t-${k}">${p.n} (€ par mois)</label><input id="t-${k}" type="number" min="0" step="0.5" value="${p.p}">`).join('')}<label for="t-launch">Pro · prix de lancement (€ par mois, garanti 12 mois)</label><input id="t-launch" type="number" min="0" step="0.5" value="${PLANS.complet.launch||''}"><label for="t-lmax">Places au prix de lancement</label><input id="t-lmax" type="number" min="0" step="1" value="${PLANS.complet.launchMax}"><p class="note">${(()=>{const m=PLANS.complet.launchMax,n=window.__places?m-window.__places.left:S.subs.filter(s=>s.plan==='complet'&&s.launch!==false&&s.status!=='resilie').length;return `${n} place${n>1?'s':''} prise${n>1?'s':''} sur ${m} · ${Math.max(0,m-n)} restante${m-n>1?'s':''}. Le compteur est tenu tout seul : au-delà, la page de vente et l’inscription passent à ${PLANS.complet.p} € HT.`})()}</p><div class="acts"><button class="btn sm" data-a="savetarifs">Enregistrer</button></div></div>
   <div class="sec" style="margin:0"><h3>Option rappels SMS automatiques</h3><dl>${S.conn.brevo.packs.map(p=>`<dt>${p[0]} SMS par mois</dt><dd>${eur(p[1])} HT par mois</dd>`).join('')}</dl><p class="note" style="margin-top:10px">Prélevée chaque mois avec l’abonnement, sans engagement. Les SMS non utilisés ne sont pas reportés ; quota atteint : les rappels repassent en manuel jusqu’au 1er. Les rappels manuels (depuis le téléphone du pro) restent gratuits, ainsi que les e-mails (factures, relances d’impayés).</p></div></div>`}
 // ================= ÉDITEUR : MES INFOS, REVENUS, FACTURES, BARÈMES, CONNEXIONS =================
 S.me={nom:'BOSCHI Loïc',statut:'Entrepreneur individuel (EI)',adr:'',siret:'',mail:'',tva:'franchise',tvaNum:''};try{Object.assign(S.me,JSON.parse(localStorage.getItem('kroma-console-me')||'{}'))}catch{}
@@ -613,7 +614,7 @@ const MAIL_VARS={
  numero_facture:['N° de facture','F2026-0142'],montant:['Montant','55 €'],echeance:['Échéance','30 décembre'],
  code:['Code (bon cadeau, parrainage)','LILA-8K2P'],de_la_part:['Offert par','Julie'],
  note:['Note de l’avis','5'],extrait_avis:['Extrait de l’avis','« Très douce et à l’écoute »'],
- formule:['Formule','Complet'],prix_formule:['Prix de la formule','39 € HT'],date_fin_essai:['Fin de l’essai','22 décembre'],
+ formule:['Formule','Pro'],prix_formule:['Prix de la formule','39 € HT'],date_fin_essai:['Fin de l’essai','22 décembre'],
  heures_mois:['Heures du mois','14 h 30'],mois:['Mois','novembre'],nb_clients:['Nombre de clients','4'],
  sms_restants:['SMS restants','15'],lien:['Lien du bouton','#']
 };
@@ -799,7 +800,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b
 
 // ===== Console en ligne : branchée sur la vraie base Kroma quand elle est ouverte depuis le site (monkroma) =====
 (()=>{const LIVE=!/claude|anthropic|usercontent/.test(location.hostname)&&(location.protocol==='https:'||location.hostname==='localhost');if(!LIVE)return;
- const JN={institut:'Institut, ongles',coiffure:'Coiffure, barbier',coach:'Coach sportif',bienetre:'Sophro, bien-être',sante:'Santé',osteo:'Ostéopathe',hypnose:'Hypnose, naturopathie',massage:'Massage bien-être',photo:'Photographe',menage:'Ménage, repassage',jardin:'Espaces verts',babysit:'Babysitting',cours:'Cours particuliers',tonte:'Petits jobs',animaux:'Garde d’animaux',info:'Dépannage informatique'};
+ const JN={institut:'Institut, ongles',coiffure:'Coiffure',barbier:'Barbier',musique:'Piano, musique',coach:'Coach sportif',bienetre:'Sophro, bien-être',sante:'Santé',osteo:'Ostéopathe',hypnose:'Hypnose, naturopathie',massage:'Massage bien-être',photo:'Photographe',menage:'Ménage, repassage',jardin:'Espaces verts',babysit:'Babysitting',cours:'Cours particuliers',tonte:'Petits jobs',animaux:'Garde d’animaux',info:'Dépannage informatique'};
  const LEGACY=['KROMA-3NGPVU','KROMA-LMRJY9','KROMA-VW2SNV','KROMA-QA7T2X'];
  const sc=document.createElement('script');sc.type='module';sc.src='/kb.js';document.head.appendChild(sc);
  const ready=new Promise(r=>{(function w(){window.__K?r(window.__K):setTimeout(w,50)})()});

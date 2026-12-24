@@ -128,7 +128,7 @@ const longD=d=>{const s=D(d).toLocaleDateString('fr-FR',{weekday:'long',day:'num
 const today=()=>{const p=new Intl.DateTimeFormat('fr-CA',{timeZone:'Europe/Paris',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());return p};
 const nowMin=()=>{const p=new Intl.DateTimeFormat('fr-FR',{timeZone:'Europe/Paris',hour:'2-digit',minute:'2-digit',hour12:false}).format(new Date()).split(':');return +p[0]*60+ +p[1]};
 const hoursUntil=(d,m)=>{const ms=Date.UTC(...d.split('-').map((x,i)=>i===1?x-1:+x))-Date.UTC(...today().split('-').map((x,i)=>i===1?x-1:+x));return ms/36e5+(m-nowMin())/60};
-const JN={institut:'Institut, ongles',coiffure:'Coiffure, barbier',coach:'Coach sportif',bienetre:'Sophro, bien-être',sante:'Santé',osteo:'Ostéopathe',hypnose:'Hypnose, naturopathie',massage:'Massage bien-être',photo:'Photographe',menage:'Ménage, repassage',jardin:'Espaces verts',babysit:'Babysitting',cours:'Cours particuliers',tonte:'Petits jobs',animaux:'Garde d’animaux',info:'Dépannage informatique'};
+const JN={institut:'Institut, ongles',coiffure:'Coiffure',barbier:'Barbier',musique:'Piano, musique',coach:'Coach sportif',bienetre:'Sophro, bien-être',sante:'Santé',osteo:'Ostéopathe',hypnose:'Hypnose, naturopathie',massage:'Massage bien-être',photo:'Photographe',menage:'Ménage, repassage',jardin:'Espaces verts',babysit:'Babysitting',cours:'Cours particuliers',tonte:'Petits jobs',animaux:'Garde d’animaux',info:'Dépannage informatique'};
 const norm=x=>String(x||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
 let K,U=null,ME={},MYRV=new Set(),RDV=null,SITES=null,TAB=(location.hash||'').slice(1)||'home';
 const show=v=>['vLoad','vAuth','vMain'].forEach(x=>$(x).hidden=x!==v);
