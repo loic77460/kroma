@@ -40,6 +40,9 @@
     const h = document.querySelector('header.site .hrow');
     if (h && !document.getElementById('kr-coeur')) { const c = el(`<a id="kr-coeur" href="${KR}/compte?favori=bella-nails-concept" title="Ajouter à mes favoris" aria-label="Ajouter Bella Nails Concept à mes favoris Kroma"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z"/></svg></a>`); h.insertBefore(c, h.querySelector('#burger,.hactions') || nav); }
     const esp = document.getElementById('kr-esp'); if (esp) esp.textContent = 'Mon espace';
+    // Conditions de réservation : dit ce que l'espace client Kroma peut afficher (sous la case, dont le texte reste celui d'Isabelle)
+    const note = () => { if (document.getElementById('kr-note-rdv')) return; const l = [...document.querySelectorAll('label')].find((x) => /jamais transmises/.test(x.textContent)); if (l) l.after(el('<p id="kr-note-rdv" style="margin:4px 0 14px;font-size:.88rem;line-height:1.5;color:var(--muted)">Si vous avez un compte Kroma, l’outil en ligne d’Isabelle, avec la même adresse e-mail, vos rendez-vous s’y affichent. Seuls la date, l’heure, la prestation et l’état du rendez-vous sont lus.</p>')); };
+    note(); new MutationObserver(note).observe(document.body, { childList: true, subtree: true });
     let cat = null, DV = accueil ? new URLSearchParams(location.search).get('devis') || '' : '', main = null, panier = {}, fini = null;
     try { panier = JSON.parse(localStorage.getItem('krPanier') || '{}') || {}; } catch (e) { /* */ }
     const garder = () => { try { localStorage.setItem('krPanier', JSON.stringify(panier)); } catch (e) { /* */ } };
