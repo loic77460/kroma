@@ -94,6 +94,7 @@ input,select{text-overflow:ellipsis}.row.ck{flex-wrap:wrap}.row.ck>input:not([ty
 <aside id="side" aria-label="Console"></aside><nav id="nav" aria-label="Console"></nav>
 <main class="in" id="main"></main><div id="tst"></div>
 
+<script src="/partenaires.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s);
@@ -198,7 +199,9 @@ function tableau(){const subs=S.subs||[],on=subs.filter(s=>s.status==='actif'),p
 function abonnes(){const counts=k=>S.subs.filter(s=>s.status===k).length,q=S.q.toLowerCase(),F=Object.entries(STATUS).filter(([k])=>counts(k));
   const list=S.subs.filter(s=>(S.filter==='tous'||s.status===S.filter)&&(!q||(s.n+' '+s.who+' '+s.ville+' '+s.job+' '+s.mail).toLowerCase().includes(q)));
   return `<h1>Pros</h1><div class="tools"><div class="find">${ic('find')}<input id="q" type="search" placeholder="Nom, ville, métier ou e-mail" value="${esc(S.q)}" aria-label="Rechercher"></div>${F.length>1?`<div class="chips">${[['tous','Tous'],...F].map(([k,l])=>`<button type="button" class="chip" data-f="${k}" aria-pressed="${S.filter===k}">${l} ${k==='tous'?S.subs.length:counts(k)}</button>`).join('')}</div>`:''}</div>
-  ${list.length?`<div class="list">${list.map(s=>`<button type="button" class="li" data-id="${s.id}">${gem(s.n,{c:s.status==='actif'?'':'off'})}<span class="x1"><b>${esc(s.n)}</b><small>${esc([s.job,s.ville].filter(x=>x&&x!=='—').join(' · '))}</small></span>${s.status==='actif'?(priceOf(s)?`<span class="st">${eur(priceOf(s))}</span>`:''):`<span class="st ${s.status}">${STATUS[s.status]}</span>`}${ic('right','chev')}</button>`).join('')}</div>`:nil('pros',q?'Aucun pro trouvé':'Aucun pro pour l’instant',q?'Essaie un autre nom ou une ville.':'Envoie un code d’invitation à ton premier testeur.',q?'':'<button type="button" class="btn" data-v="bandeau">Inviter un pro</button>')}<p class="note">Abonnés d'exemple.</p>`}
+  ${list.length?`<div class="list">${list.map(s=>`<button type="button" class="li" data-id="${s.id}">${gem(s.n,{c:s.status==='actif'?'':'off'})}<span class="x1"><b>${esc(s.n)}</b><small>${esc([s.job,s.ville].filter(x=>x&&x!=='—').join(' · '))}</small></span>${s.status==='actif'?(priceOf(s)?`<span class="st">${eur(priceOf(s))}</span>`:''):`<span class="st ${s.status}">${STATUS[s.status]}</span>`}${ic('right','chev')}</button>`).join('')}</div>`:nil('pros',q?'Aucun pro trouvé':'Aucun pro pour l’instant',q?'Essaie un autre nom ou une ville.':'Envoie un code d’invitation à ton premier testeur.',q?'':'<button type="button" class="btn" data-v="bandeau">Inviter un pro</button>')}<p class="note">Abonnés d'exemple.</p>${extP(q)}`}
+// Pros partenaires : visibles dans la recherche Kroma, mais avec leur propre site et leur propre agenda (pas de compte ni d'abonnement ici)
+const extP=q=>{const X=(window.KR_EXT||[]).filter(x=>!q||[x.nom,x.ville,x.job,x.mots].join(' ').toLowerCase().includes(q));return X.length?`<h2>Partenaires avec leur propre site</h2><div class="list">${X.map(x=>`<a class="li" href="${esc(x.url)}" target="_blank" rel="noopener">${gem(x.nom,{c:''})}<span class="x1"><b>${esc(x.nom)}</b><small>${esc(x.job+' · '+x.ville)}</small></span><span class="st">Dans la recherche</span>${ic('right','chev')}</a>`).join('')}</div>`:''};
 function panel(s){
   const d=s.disc&&s.disc.until>=key(today)?s.disc:null;
   return `<div class="ov" id="ov"><div class="panel" role="dialog" aria-modal="true">
