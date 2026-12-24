@@ -172,7 +172,7 @@ input[type=text],input[type=number],input[type=tel],input[type=time]{font:16px O
           <label class="f">E-mail d’un parent<input type="email" id="a-par" placeholder="Il recevra un e-mail pour donner son accord" style="font:16px Outfit,sans-serif;width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);margin-top:4px"></label>
           <label class="tog" style="border-top:0"><span>Mes revenus seront déclarés avec ceux de mes parents<small>Sur leur déclaration d’impôts, dans leur foyer fiscal. Kroma vous le rappellera chaque printemps.</small></span><input type="checkbox" id="a-decl"></label>
           <p class="h" style="margin:4px 0 0">Votre compte s’ouvre quand un parent a donné son accord. Il faut avoir au moins 16 ans.</p></div>
-        <label class="f">Code de parrainage (facultatif)<input type="text" id="a-ref" autocomplete="off" placeholder="Ex. KROMA-LILA42" style="font:16px Outfit,sans-serif;width:100%;text-transform:uppercase"></label><p class="mut" style="font-size:13px;margin:4px 0 0">Avec le code d’un(e) collègue : votre premier mois payant (après les 7 jours d’essai) est offert, et votre parrain ou marraine reçoit aussi un mois offert, dès votre premier paiement.</p>
+        <label class="f">Code de parrainage (facultatif)<input type="text" id="a-ref" autocomplete="off" placeholder="Ex. KROMA-LILA42" style="font:16px Outfit,sans-serif;width:100%;text-transform:uppercase"></label><p class="mut" style="font-size:13px;margin:4px 0 0">Avec le code d’un(e) collègue : votre premier mois payant est offert, et votre parrain ou marraine reçoit aussi un mois offert, dès votre premier paiement.</p>
       </section>
 
       <section class="step">
@@ -290,7 +290,7 @@ input[type=text],input[type=number],input[type=tel],input[type=time]{font:16px O
         <div class="seg" id="plans"></div>
         <p class="h" id="betaNote" hidden style="background:var(--bg);border:1px solid var(--acc);border-radius:10px;padding:10px 12px;margin:8px 0 0">🎁 <b>Invitation</b> : <span id="offTxt2">votre compte est offert</span>, aucune carte demandée.</p>
         <label class="f" style="margin-top:12px">Code promo (facultatif)<input type="text" id="a-code" placeholder="Ex. LANCEMENT" style="text-transform:uppercase"></label>
-        <div class="total" id="total" hidden></div>
+        <div class="total" id="total"></div>
         <label class="tog" style="border-top:0"><span><small>J’accepte les <a href="conditions.html#cgv" target="_blank" rel="noopener">conditions générales</a> et la <a href="conditions.html#conf" target="_blank" rel="noopener">politique de confidentialité</a>.</small></span><input type="checkbox" id="a-cgu"></label>
         <label class="tog" style="border-top:0"><span>Je suis professionnel(le) de santé<small>Kiné, infirmier, sage-femme, orthophoniste… : vous avez la prise de rendez-vous et la compta. Les comptes rendus, commentaires et notes sont désactivés, car Kroma n’héberge pas de données de santé.</small></span><input type="checkbox" id="a-sante"></label>
         <label class="tog"><span><small>J’ai lu la <a href="conditions.html#compta" target="_blank" rel="noopener">charte compta</a> : Kroma est un outil d’aide, pas un expert-comptable. Je vérifie les montants et je reste responsable de mes déclarations.</small></span><input type="checkbox" id="a-cpt"></label>
@@ -539,7 +539,11 @@ const plans=[{id:'essentiel',n:'Essentiel',p:19,f:['Votre site','Réservation en
 S.plan=location.hash==='#essentiel'?'essentiel':'complet';
 const BETA=true;if(BETA){document.title='Créer mon compte Kroma'}
 function plansUI(){if(BETA){const n=document.getElementById('betaNote');if(n)n.hidden=false}$('#plans').innerHTML=plans.map(p=>`<button class="opt" data-p="${p.id}" aria-pressed="${p.id===S.plan}"><b>${p.n}</b><span class="price">${p.was?`<s style="opacity:.55;font-size:.7em;margin-right:4px">${p.was} €</s>`:''}${p.p} € <small>/ mois</small></span>${p.was?'<small style="display:block;color:var(--acc);font-weight:600">Prix de lancement : 50 premières inscrites, garanti 12 mois</small>':''}<ul>${p.f.map(x=>`<li>${x}</li>`).join('')}</ul></button>`).join('');totalUI()}
-function totalUI(){const p=plans.find(x=>x.id===S.plan),d=new Date();d.setDate(d.getDate()+7);const ds=d.toLocaleDateString('fr-FR',{day:'numeric',month:'long'});$('#total').innerHTML=`<span>Aujourd’hui</span><b>0 €</b></div><div class="total" style="border-top:0;padding-top:0;margin-top:0"><span>À partir du ${ds}, sans engagement</span><b>${p.p} € par mois</b>`}
+window.__kTotal=()=>totalUI();
+function totalUI(){const p=plans.find(x=>x.id===S.plan),n=window.__frM,l=(a,b)=>`<div style="display:flex;justify-content:space-between;gap:14px;padding:3px 0"><span style="flex:1;min-width:0">${a}</span><b style="white-space:nowrap">${b}</b></div>`;let h;
+  if(n){const d=new Date(),j=d.getDate();d.setDate(1);d.setMonth(d.getMonth()+n);d.setDate(Math.min(j,new Date(d.getFullYear(),d.getMonth()+1,0).getDate()));h=l(`Jusqu’au ${d.toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})}`,'0 €')+l('Ensuite, seulement si vous continuez',`${p.p} € / mois`)+'<small style="display:block;margin-top:4px;opacity:.8">Rien n’est prélevé sans votre accord.</small>'}
+  else h=n===0?l('Compte offert, sans limite de durée','0 €'):l('Aujourd’hui','0 €');
+  $('#total').style.display='block';$('#total').innerHTML=h}
 $('#plans').addEventListener('click',e=>{const b=e.target.closest('.opt');if(b){S.plan=b.dataset.p;plansUI()}});
 $('#go').addEventListener('click',()=>{const err=t=>{$('#err').textContent=t;$('#err').style.color='';return false};
   if(window.KS&&!window.KS.set.signup&&!window.KS.owner&&!window.KS.codeOk())return err('Les inscriptions ne sont pas encore ouvertes : indiquez votre code d’invitation, tout en haut.');
@@ -873,7 +877,7 @@ const KT_SANTE = ${T.sante ? 'true' : 'false'};
   if(KS.owner)$('#gateTxt').textContent='Inscriptions fermées au public (réglage dans la console). Vous êtes le propriétaire : vous pouvez tester sans code.';
   else $('#testBox').style.display='none';
   const chk=()=>{const c=KS.code(),m=$('#invMsg');if(!c){m.textContent='';return}m.textContent=KS.codeOk()?'✓ Code valable : vous pouvez créer votre compte.':KS.used.has(c)?'Ce code a déjà été utilisé.':'Ce code n’est pas valable.';m.style.color=KS.codeOk()?'#15803d':'#b42318'};
-  const hs=async()=>{const c=KS.code();try{KS.hcur=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('kroma:'+c))),x=>x.toString(16).padStart(2,'0')).join('')}catch{KS.hcur=''}chk();if(/^KROMA-[A-Z0-9]{6}$/.test(c)&&!(c in KS.remote)){const [cd,iv]=await Promise.all([kget('codes/'+c),kget('invites/'+c)]);KS.remote[c]=!!cd&&!(cd.on&&cd.on.booleanValue===false);{const n=cd&&cd.mois?+cd.mois.integerValue:0,d=n===12?'pendant 1 an':n?`pendant ${n} mois`:'';if(d){$('#offTxt').textContent=`Compte offert ${d} avec votre invitation.`;$('#offTxt2').textContent=`votre compte est offert ${d}`}}if(iv)KS.used.add(c);if(KS.code()===c)chk()}};
+  const hs=async()=>{const c=KS.code();try{KS.hcur=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('kroma:'+c))),x=>x.toString(16).padStart(2,'0')).join('')}catch{KS.hcur=''}chk();if(/^KROMA-[A-Z0-9]{6}$/.test(c)&&!(c in KS.remote)){const [cd,iv]=await Promise.all([kget('codes/'+c),kget('invites/'+c)]);KS.remote[c]=!!cd&&!(cd.on&&cd.on.booleanValue===false);{const n=cd&&cd.mois?+cd.mois.integerValue:0;if(KS.code()===c&&cd){window.__frM=n;window.__kTotal&&window.__kTotal()}const d=n===12?'pendant 1 an':n?`pendant ${n} mois`:'';if(d){$('#offTxt').textContent=`Compte offert ${d} avec votre invitation.`;$('#offTxt2').textContent=`votre compte est offert ${d}`}}if(iv)KS.used.add(c);if(KS.code()===c)chk()}};
   $('#a-inv').addEventListener('input',hs);hs();})();
 </script>
 <script src="/kr-rot.js"></script></body></html>
