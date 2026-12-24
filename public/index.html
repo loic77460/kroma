@@ -126,6 +126,7 @@ form.f{display:grid;gap:8px;max-width:480px;margin-top:12px}.f label{font-weight
     <form class="f" id="mform"><label for="m-job">Votre métier</label><input id="m-job" name="job" required maxlength="80">
     <label for="m-st">Votre statut</label><select id="m-st" name="st"><option>Micro-entreprise (auto-entrepreneur)</option><option>Entreprise individuelle au réel (EI)</option><option>Sans SIRET, payé(e) en CESU</option><option>Étudiant(e), lycéen(ne)</option></select>
     <label for="m-mail">Votre e-mail, pour vous prévenir</label><input id="m-mail" name="email" type="email" required autocomplete="email">
+    <label class="ck" style="display:flex;gap:10px;align-items:flex-start;font-weight:400"><input id="m-ok" type="checkbox" required style="width:22px;height:22px;flex:none;margin:2px 0 0"><span>J’accepte de recevoir un e-mail quand mon métier est disponible. <a href="conditions.html#conf">Vos données</a></span></label><p hidden><label>Ne pas remplir <input name="site" tabindex="-1"></label></p>
     <button class="btn" type="submit">Proposer mon métier</button><small id="m-note" role="status"></small></form></details>
 </div></section>
 
@@ -171,7 +172,7 @@ form.f{display:grid;gap:8px;max-width:480px;margin-top:12px}.f label{font-weight
   <div id="fRes" class="fres" aria-live="polite"></div>
 </div></div></section>
 </main>
-<footer><div class="in"><span>Les exemples montrent des professionnels fictifs.</span><a href="mailto:contact@kromapp.fr">contact@kromapp.fr</a><a href="conditions.html">Conditions et confidentialité</a><a href="console.html">Espace éditeur</a></div></footer>
+<footer><div class="in"><span>Les exemples montrent des professionnels fictifs.</span><a href="mailto:contact@kromapp.fr">contact@kromapp.fr</a><a href="conditions.html">Conditions et confidentialité</a><a href="/statut">État du service</a><a href="console.html">Espace éditeur</a></div></footer>
 <script>(()=>{const P=[['Site','site','Votre site est prêt en quelques questions. Vos clients y réservent à toute heure.'],['Agenda','agenda','Le rendez-vous arrive dans votre journée, sans rien recopier.'],['Caisse','caisse','Vous touchez le moyen de paiement, c’est encaissé.'],['Compta','compta','Les recettes s’inscrivent seules et vos déclarations se préparent.']],
  J=[['coach','Coach sportif','coach'],['piano','Prof de piano','musique'],['barbier','Barbier','barbier'],['jardin','Jardinier','jardin'],['massage','Masseur','massage'],['ongles','Institut d’ongles','institut']],$=q=>document.querySelector(q),H=$('.hero'),T=$('.tabs'),W=$('.who'),C=$('#cap'),I=document.querySelectorAll('.ph img');
  let k=0,j=0,f=0,seen=true,tm=null,manual=false;const calm=matchMedia('(prefers-reduced-motion: reduce)').matches,src=(j,k)=>`/img/${J[j][0]}-${P[k][1]}.webp`;
@@ -200,8 +201,8 @@ form.f{display:grid;gap:8px;max-width:480px;margin-top:12px}.f label{font-weight
  try{const id=String((await r.json()).name||'').split('/').pop();fetch('/api/push',{method:'POST',keepalive:true,headers:{'content-type':'application/json'},body:JSON.stringify({action:'vis',id})}).catch(()=>{})}catch{}};</script>
 <script>{const f=document.getElementById('mform'),note=t=>document.getElementById('m-note').textContent=t;
 f.addEventListener('submit',async e=>{e.preventDefault();
-  const d=new Date(),day=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-  try{await window.kSendMsg({mail:f.email.value.trim().slice(0,200),job:'Métier à ajouter',text:`Métier : ${f.job.value.trim().slice(0,80)}\nStatut : ${f.st.value}`,date:day,at:Date.now(),done:false});f.reset();note('Merci ! Nous vous écrivons dès que votre métier est disponible.')}catch(er){note(er&&er.message==='preview'?'Aperçu : l’envoi fonctionnera une fois la page en ligne.':'Envoi impossible pour le moment, réessayez plus tard.')}});}</script>
+  const bt=f.querySelector('.btn');bt.disabled=true;
+  try{const r=await fetch('/api/attente',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({type:'metier',mail:f.email.value,metier:f.job.value,statut:f.st.value,ok:f.querySelector('#m-ok').checked,site:f.site.value})}),j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'');f.reset();note('Merci ! Nous vous écrivons dès que votre métier est disponible.')}catch(er){note(er.message&&!/fetch|load|network/i.test(er.message)?er.message:'Envoi impossible pour le moment, réessayez plus tard.')}bt.disabled=false});}</script>
 <script>{const f=document.getElementById('cform'),note=t=>document.getElementById('f-note').textContent=t;
 f.addEventListener('submit',async e=>{e.preventDefault();if(f.piege&&f.piege.value){f.reset();note('Merci, votre question est envoyée. Réponse par e-mail.');return}
   const d=new Date(),day=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;

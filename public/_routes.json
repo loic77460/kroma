@@ -50,6 +50,10 @@
   "/kr-rot.js",
   "/partenaires.js",
   "/bella.js",
+  "/statut",
+  "/statut.html",
+  "/autoriser",
+  "/autoriser.html",
   "/img/*"
  ]
 }
