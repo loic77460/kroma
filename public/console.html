@@ -663,7 +663,7 @@ const MAILS=[
 // ---------- Rendez-vous ----------
 {id:'rdv_conf',g:'Rendez-vous',n:'Confirmation de rendez-vous',when:'Juste après une réservation, en ligne ou faite par le pro.',btn:'Voir mon rendez-vous',
  s:'Rendez-vous confirmé le {date} à {heure}',
- b:'Bonjour {prenom_client},\n\nVotre rendez-vous est confirmé :\n{prestation}\n{date} à {heure} · {duree}\n{adresse}\n\nAcompte réglé : {acompte}. Reste à payer sur place : {reste}.\n\nUn empêchement ? Vous pouvez déplacer ou annuler depuis votre espace, jusqu’à 24 heures avant.'},
+ b:'Bonjour {prenom_client},\n\nVotre rendez-vous est confirmé :\n{prestation}\n{date} à {heure} · {duree}\n{adresse}\n\nAcompte réglé : {acompte}. Reste à payer sur place : {reste}.\n\nUn empêchement ? Vous pouvez déplacer ou annuler depuis votre espace, jusqu’à 72 heures avant.'},
 {id:'rdv_dom',g:'Rendez-vous',n:'Confirmation à domicile (acompte protégé)',when:'Réservation d’une prestation à domicile avec acompte.',btn:'Voir mon rendez-vous',
  s:'{prenom_pro} viendra chez vous le {date} à {heure}',
  b:'Bonjour {prenom_client},\n\nVotre rendez-vous à domicile est confirmé :\n{prestation}\n{date} à {heure} · durée estimée {duree}\nAdresse : {adresse}\nPrix estimé : {prix}\n\nVotre acompte de {acompte} est protégé : il n’est versé à {prenom_pro} qu’après votre confirmation que la prestation a bien eu lieu, ou 48 heures après le rendez-vous sans réclamation de votre part.'},
@@ -675,7 +675,7 @@ const MAILS=[
  b:'Bonjour {prenom_client},\n\nVotre rendez-vous {prestation}, prévu le {ancienne_date}, a été déplacé.\n\nNouvelle date : {date} à {heure}.\n{adresse}\n\nVotre acompte reste valable pour ce nouveau rendez-vous.'},
 {id:'rdv_annule_cli',g:'Rendez-vous',n:'Annulation par le client',when:'La cliente annule elle-même.',btn:'Reprendre un rendez-vous',
  s:'Votre rendez-vous du {date} est annulé',
- b:'Bonjour {prenom_client},\n\nVotre rendez-vous {prestation} du {date} à {heure} chez {nom_pro} est bien annulé.\n\nAnnulé plus de 24 heures avant : votre acompte de {acompte} vous est remboursé sous 5 à 10 jours. Annulé moins de 24 heures avant, il reste acquis à {prenom_pro}, comme indiqué lors de la réservation.'},
+ b:'Bonjour {prenom_client},\n\nVotre rendez-vous {prestation} du {date} à {heure} chez {nom_pro} est bien annulé.\n\nAnnulé plus de 72 heures avant : votre acompte de {acompte} vous est remboursé sous 5 à 10 jours. Annulé moins de 72 heures avant, il reste acquis à {prenom_pro}, comme indiqué lors de la réservation.'},
 {id:'rdv_annule_pro',g:'Rendez-vous',n:'Annulation par le pro',when:'Le pro annule un rendez-vous.',btn:'Choisir un autre créneau',
  s:'{prenom_pro} a dû annuler votre rendez-vous du {date}',
  b:'Bonjour {prenom_client},\n\n{prenom_pro} a dû annuler votre rendez-vous {prestation} du {date} à {heure}.\nMotif : {motif}\n\nVotre acompte de {acompte} vous est remboursé en totalité sous 5 à 10 jours. Toutes nos excuses pour ce contretemps : vous pouvez choisir un autre créneau dès maintenant.'},

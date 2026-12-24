@@ -105,6 +105,9 @@ if (KRM === 'pro' && KK) {
 }
 const krMail = async (type, id) => { try { const u = KK && KK.auth.currentUser; if (!u || !id) return; const t = await u.getIdToken(); await fetch('/api/mail', { method: 'POST', headers: { 'content-type': 'application/json', Authorization: 'Bearer ' + t }, body: JSON.stringify({ type, booking: id }) }); } catch (e) { /* l'e-mail ne bloque jamais la réservation */ } };
 // Réservation d'un client : enregistrée dans la base, le créneau est bloqué pour les autres
+// Déplacer un rendez-vous : plus possible en ligne à moins de 72 h, il faut appeler le pro
+const krLate = async (id) => { try { const d = await KK.getDoc(KK.doc(KK.db, 'bookings', id)), o = d.exists() ? d.data() : null; return o && o.status === 'confirmed' && hoursUntil(o.date, o.start) < CANCEL_HOURS ? `Votre rendez-vous a lieu dans moins de ${CANCEL_HOURS} h : il ne peut plus être déplacé en ligne. Appelez directement le ${PHONE}.` : ''; } catch (e) { return ''; } };
+if (KRM === 'site' && KK) { const mv = new URLSearchParams(location.search).get('deplacer'); if (mv && /^[A-Za-z0-9]{1,40}$/.test(mv)) { let done = false; KK.onAuthStateChanged(KK.auth, async (u) => { if (done || !u || u.isAnonymous) return; done = true; const m = await krLate(mv); if (m) setTimeout(() => { try { psheet(`<h3>Trop tard pour déplacer en ligne</h3><p>${esc(m)}</p><a class="btn" href="tel:${esc(String(PHONE).replace(/[^\d+]/g, ''))}">📞 Appeler</a>`); } catch (e) { /* */ } }, 1200); }); } }
 window.__KRbook = async (body) => {
   if (KRM !== 'site' || !KK) return { ok: true };
   try {
@@ -123,6 +126,7 @@ window.__KRbook = async (body) => {
     const dep = (window.__KRpay && s && !body.packId && typeof depOfSvc === 'function') ? Math.max(0, +depOfSvc(s) || 0) : 0;
     if (dep > 0) { data.depositDue = dep; data.depositPaid = false; }
     const mv = new URLSearchParams(location.search).get('deplacer');
+    if (mv && /^[A-Za-z0-9]{10,40}$/.test(mv)) { const late = await krLate(mv); if (late) return { ok: false, error: late }; }
     const wb = KK.writeBatch(KK.db);
     wb.set(ref, data);
     if (!body.groupOf) wb.set(KK.doc(KK.db, 'slots', sid), { site: KRU.slug, owner: KRU.owner, client: data.client, booking: ref.id, date: data.date, start: data.start, end: data.end });
@@ -351,19 +355,23 @@ if (KRM === 'pro' && KK) {
 // Messages clientes ↔ pro (fils « cl: ») et forfaits visibles dans l'espace client Kroma
 if (KRM === 'pro' && KK) {
   const TH = {}, sentIds = new Set(); let packLast = '';
+  const msgUniq = (L) => { const k = new Set(); return (L || []).filter((m) => { const i = m.who + '|' + m.at + '|' + m.txt; if (k.has(i)) return false; k.add(i); return true; }); };
   try { if (window.__KA) window.__KA.msgSeed = true; } catch (e) { /* */ } setTimeout(() => { try { if (window.__KA) window.__KA.msgSeed = true; const i = MSGS.findIndex((m) => m.id === 'mseed'); if (i > -1) MSGS.splice(i, 1); } catch (e) { /* */ } }, 0);
   KK.onSnapshot(KK.query(KK.collection(KK.db, 'cmsg'), KK.where('owner', '==', KRU.uid)), (sn) => { let ch = false;
     sn.docs.forEach((d) => { const x = d.data(); TH[x.thread] = d.id;
+      // copies d'un même message (anciennes versions de Kroma) : retirées du fil
+      const uq = msgUniq(x.msgs); if (uq.length < (x.msgs || []).length) KK.updateDoc(KK.doc(KK.db, 'cmsg', d.id), { msgs: uq }).catch(() => {}); x.msgs = uq;
+      MSGS.forEach((y) => { if (y.who === 'pro' && y.thread === x.thread && uq.some((m) => m.who === 'pro' && m.at === y.at && m.txt === y.txt)) sentIds.add(y.id); }); // déjà envoyé : ne jamais renvoyer
       (x.msgs || []).forEach((m) => { const id = 'k' + d.id + '_' + m.at; if (MSGS.some((y) => y.id === id || (y.who === m.who && y.at === m.at && y.thread === x.thread))) return;
         if (m.who === 'client') { const bl = krBlk({ uid: x.client, email: x.clientEmail, phone: x.clientPhone }); if (bl && bl.msg && m.at > bl.at) return; } // client bloqué : message ignoré
         MSGS.push({ id, thread: x.thread, who: m.who, name: m.name || (m.who === 'client' ? x.clientName : ''), txt: m.txt, at: m.at, read: m.who === 'pro', ...(m.who === 'client' ? { cu: x.client || '', ce: x.clientEmail || '', cp: x.clientPhone || '' } : {}) }); sentIds.add(id); ch = true; }); });
     if (ch) { try { window.__Krefresh && window.__Krefresh(); } catch (e) { /* */ } } }, () => {});
   setInterval(async () => {
     for (const m of MSGS) { if (m.who !== 'pro' || !String(m.thread).startsWith('cl:') || sentIds.has(m.id)) continue; const id = TH[m.thread]; if (!id) continue; sentIds.add(m.id);
-      try { const d = await KK.getDoc(KK.doc(KK.db, 'cmsg', id)); const x = d.data() || {}; await KK.updateDoc(KK.doc(KK.db, 'cmsg', id), { msgs: [...(x.msgs || []), { who: 'pro', name: m.name || '', txt: m.txt, at: m.at }], unreadClient: true, unreadPro: false, at: Date.now() }); } catch (e) { sentIds.delete(m.id); } }
+      try { const d = await KK.getDoc(KK.doc(KK.db, 'cmsg', id)); const x = d.data() || {}; if ((x.msgs || []).some((y) => y.who === 'pro' && y.at === m.at && y.txt === m.txt)) continue; await KK.updateDoc(KK.doc(KK.db, 'cmsg', id), { msgs: [...msgUniq(x.msgs), { who: 'pro', name: m.name || '', txt: m.txt, at: m.at }], unreadClient: true, unreadPro: false, at: Date.now() }); } catch (e) { sentIds.delete(m.id); } }
     // forfaits vendus avec un e-mail : visibles par la cliente dans son espace
     try { const L = PACKS_SOLD.filter((p) => p.email).map((p) => ({ id: p.id, email: String(p.email).toLowerCase().trim(), name: p.name || '', label: p.label || (SEANCES.find((s) => s.id === p.packId) || {}).name || 'Forfait', svcs: (SEANCES.find((s) => s.id === p.packId) || {}).svcs || p.svcs || [], quote: p.quote || '', n: +p.n || 0, used: +p.used || 0, exp: p.exp || '', date: p.date || '' }));
-      const j = JSON.stringify(L); if (j !== packLast) { for (const p of L) await KK.setDoc(KK.doc(KK.db, 'packs', KRU.uid + '_' + p.id), { ...p, owner: KRU.uid, site: KRU.slug, siteName: KRU.nom || '', at: Date.now() }, { merge: true }); packLast = j; } } catch (e) { /* */ }
+      const j = JSON.stringify(L); if (j !== packLast) { for (const p of L) await KK.setDoc(KK.doc(KK.db, 'packs', KRU.uid + '_' + p.id), { ...p, owner: KRU.uid, site: KRU.slug, siteName: KRU.nom || '', at: +(String(p.id).match(/^ps(1\d{12})/) || [])[1] || Date.parse(p.date || '') || 1 }, { merge: true }); packLast = j; } } catch (e) { /* */ }
   }, 5000);
 }
 // Site public : on arrive sur l'accueil (sauf lien direct vers une page)
