@@ -101,6 +101,7 @@ if (KRM === 'pro' && KK) {
   const seen = () => { if (document.visibilityState !== 'visible') return; try { navigator.serviceWorker?.controller?.postMessage('kr-vu'); navigator.clearAppBadge && navigator.clearAppBadge().catch(() => {}); } catch (e) { /* */ } };
   addEventListener('visibilitychange', seen); setTimeout(seen, 2000);
   setTimeout(() => { if (okP() && Notification.permission === 'granted') subNow().catch(() => {}); }, 6000); // abonnement renouvelé à chaque ouverture
+  krPost('free', {}).then((f) => { if (f && typeof f.until === 'number') window.__KRfree = f; }).catch(() => {});
   const aller = (p) => { if (/^[a-z]{3,12}$/.test(p || '') && window.__KRgo) window.__KRgo(p); };
   navigator.serviceWorker?.addEventListener('message', (e) => { if (e.data && e.data.kr === 'aller') aller(e.data.p); });
   try { if (localStorage.getItem('krWelcome') === KRU.slug) { const iv = setInterval(() => { if (window.__KA && window.__KA.data && window.__KRgoogle) { clearInterval(iv); localStorage.removeItem('krWelcome'); window.__KRgoogle(); } }, 300); setTimeout(() => clearInterval(iv), 20000); } } catch (e) { /* */ }
