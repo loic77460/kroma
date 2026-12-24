@@ -3328,7 +3328,7 @@ const ICONS = {
   plus: '<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>',
 };
 const TABS = window.__KRM === 'pro' ? [['accueil', 'Accueil'], ['jour', 'Journée'], ['encaisser', 'Encaisser'], ['clientes', 'Client(e)s'], ['compta', 'Compta'], ['plus', 'Plus']] : [['jour', 'Journée'], ['ajout', 'Ajouter'], ['encaisser', 'Encaisser'], ['clientes', 'Client(e)s'], ['compta', 'Compta'], ['plus', 'Plus']];
-const PARENT = { produits: 'plus', devis: 'plus', abos: 'plus', assistant: 'plus', promos: 'plus', attente: 'accueil', ajout: 'jour', agenda: 'plus', lieux: 'plus', ressources: 'plus', profil: 'plus', fiscal: 'plus', reseaux: 'plus', avis: 'plus', apparence: 'plus', abonnement: 'plus', liste: 'plus', rappels: 'plus', tarifs: 'plus', stats: 'plus', notifs: 'plus', sms: 'clientes' };
+const PARENT = { google: 'plus', produits: 'plus', devis: 'plus', abos: 'plus', assistant: 'plus', promos: 'plus', attente: 'accueil', ajout: 'jour', agenda: 'plus', lieux: 'plus', ressources: 'plus', profil: 'plus', fiscal: 'plus', reseaux: 'plus', avis: 'plus', apparence: 'plus', abonnement: 'plus', liste: 'plus', rappels: 'plus', tarifs: 'plus', stats: 'plus', notifs: 'plus', sms: 'clientes' };
 const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const smsHref = (p, body) => smsLink(p, body, isIOS());
 
@@ -3398,7 +3398,7 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
     tabs.querySelectorAll('[data-t]').forEach((b) => b.onclick = () => go(b.dataset.t, b.dataset.t === 'ajout' ? { add: {} } : {}));
     if (!A.data) { $('#view').innerHTML = '<p class="muted">Chargement…</p>'; return; }
     setTimeout(() => { try { renderFab(); } catch (x) { /* */ } }, 0);
-    ({ annul, accueil, assistant, promos, produits, devis, abos, jour, liste, ajout, ouvrir, clientes, compta, abonnement, apparence, avis, reseaux, plus, rappels, tarifs, sms, stats, notifs, support, monsite, paiements: encaisser, encaisser, partage, ia, infos, compte, options, donnees, equipe, qui, paie, attente, parrain, forfaits, collectifs, messages, affiches, lieux, ressources, profil, fiscal, agenda })[A.tab]();
+    ({ annul, google: googlePage, accueil, assistant, promos, produits, devis, abos, jour, liste, ajout, ouvrir, clientes, compta, abonnement, apparence, avis, reseaux, plus, rappels, tarifs, sms, stats, notifs, support, monsite, paiements: encaisser, encaisser, partage, ia, infos, compte, options, donnees, equipe, qui, paie, attente, parrain, forfaits, collectifs, messages, affiches, lieux, ressources, profil, fiscal, agenda })[A.tab]();
   }
 
   // ---------------- feuilles (bas d'écran) ----------------
@@ -4142,12 +4142,12 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
   const pendingReminders = () => A.data.bookings.filter((b) => inWindow(b) && b.status === 'confirmed' && !b.reminderSent && b.phone).sort((a, b) => (a.date + String(a.start).padStart(4, '0')).localeCompare(b.date + String(b.start).padStart(4, '0')));
   window.__KRrem = () => pendingReminders().map((b) => ({ id: b.id, tel: b.phone, texte: reminderText(b) })); window.__KRremDone = (ids) => { let n = 0; A.data.bookings.forEach((b) => { if (ids.includes(b.id) && !b.reminderSent) { b.reminderSent = true; n++; } }); return n; };
   const PLUS_GROUPS = [['Mon agenda', ['ouvrir', 'annul', 'liste', 'rappels', 'notifs', 'agenda', 'lieux', 'ressources', 'collectifs']],
-    ['Mon site et ma visibilité', ['assistant', 'monsite', 'profil', 'partage', 'tarifs', 'promos', 'apparence', 'reseaux', 'avis', 'affiches', 'ia']],
+    ['Mon site et ma visibilité', ['assistant', 'monsite', 'profil', 'partage', 'tarifs', 'promos', 'apparence', 'reseaux', 'google', 'avis', 'affiches', 'ia']],
     ['Clients et ventes', ['forfaits', 'devis', 'abos', 'produits', 'options', 'messages', 'sms', 'stats']],
     ['Gestion', ['fiscal', 'donnees', 'abonnement', 'parrain']],
     ['Mon compte Kroma', ['compte', 'infos', 'support']]];
   const plusGrp = (k) => { const i = PLUS_GROUPS.findIndex((g) => g[1].includes(k)); return i < 0 ? 4 : i; };
-  function plus() {
+  function plus() { window.__KRwel = false;
     const pend = pendingReminders().length, auto = A.data.settings.reminderMode === 'auto';
     $('#view').innerHTML = `<span class="eyebrow">Plus</span><h1>Réglages et outils</h1>${meCard()}
       ${[['paie', '📄', 'Mes fiches de paie', PAYS().filter((x) => x.proId === ME()).length + ' fiche(s)'], ['abonnement', '💳', 'Mon abonnement', billLine()], ['rappels', '⏰', 'Rappels de RDV', auto ? `Automatiques · ${smsLine()}` : `Manuels, depuis votre téléphone${pend ? ` · <b>${pend} à envoyer</b>` : ''}`],
@@ -4183,6 +4183,7 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
         ['tarifs', '💶', 'Tarifs et acomptes', 'Prix, acompte par prestation, page Honoraires'],
         ['apparence', '🎨', 'Couleurs du site', THEMES.find((x) => x.id === (A.theme || 'prune')).n],
         ['reseaux', '📱', 'Réseaux sociaux', SOC.instagram ? 'Instagram relié au site' : 'Ajoutez votre Instagram, Facebook ou TikTok'],
+        ['google', '📍', 'Mettre mon site sur Google', 'Votre lien à copier-coller sur votre fiche Google'],
         ['avis', '⭐', 'Avis Google et affiches QR code', 'Lien d’avis, affiches pour réserver et pour laisser un avis'],
         ['sms', '💬', 'SMS à toutes les clientes', 'Envoi depuis votre numéro'],
         ['support', '✉️', 'Écrire à l’équipe Kroma', supportLine()]].filter(([k]) => plusOk(k) && !['paie', 'equipe', 'attente'].includes(k)).map((x) => [plusGrp(x[0]), x]).sort((a, b) => a[0] - b[0]).map(([g, x], i, L) => [g !== (L[i - 1] || [])[0] ? PLUS_GROUPS[g][0] : '', ...x]).map(([h, k, i, t, d]) =>
@@ -6492,6 +6493,16 @@ date;capital;intérêts;assurance;capital restant dû
   function clientExtraBind(o, c) { o.querySelector('#cn-block')?.addEventListener('click', () => { closeSheet(); blockSheet({ name: c.name, phone: c.phone, email: c.email, uid: [...c.upcoming, ...c.history].find((b) => b.clientUid)?.clientUid || '' }, () => { if (A.tab === 'clientes') clientes(); }); }); o.querySelector('#cn-anon')?.addEventListener('click', () => { const b = o.querySelector('#cn-anon'); if (b.dataset.ok !== '1') { b.dataset.ok = '1'; b.textContent = 'Confirmer : effacer nom et coordonnées'; return; } anonClient(c).then(async () => { closeSheet(); await refresh(); toast('Fiche anonymisée'); if (A.tab === 'clientes') clientes(); }); }); const t = o.querySelector('#cn-t'); if (t) t.onchange = () => { const v = t.value.trim(); if (v) CNOTES()[c.key] = v; else delete CNOTES()[c.key]; toast('Note enregistrée'); }; }
 
   // ---------- Fidélité et bons cadeaux (au choix de la pro) ----------
+  // Le site existe déjà : le pro n'a plus qu'à copier son vrai lien et à le coller sur sa fiche Google
+  function googlePage() { const url = SITE_URL.split('#')[0], nom = SITE_EDIT.heroTitle || (window.__KRU || {}).nom || '', q = [nom, String(SITE_EDIT.ville || '').replace(/^\d{5}\s*/, '')].filter(Boolean).join(' '), wel = window.__KRwel;
+    $('#view').innerHTML = `${wel ? '' : '<span class="eyebrow">Plus</span>'}<h1>${wel ? '🎉 Votre site est en ligne' : 'Mettre mon site sur Google'}</h1><p class="lead">${wel ? 'Vos clients peuvent déjà le voir et réserver. Dernière étape, facultative : ajoutez-le à votre fiche Google.' : 'Ajoutez votre site à votre fiche Google : vos clients pourront réserver depuis Google et Google Maps.'}</p>
+      <div class="card"><b>1. Copiez votre lien</b><input id="g-l" readonly value="${esc(url)}" style="margin:10px 0"><div style="display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn sm" id="g-cp">Copier mon lien</button><a class="btn sm ghost" href="${esc(url)}" target="_blank" rel="noopener">Voir mon site</a></div></div>
+      <div class="card"><b>2. Collez-le sur votre fiche Google</b><p class="muted" style="margin:6px 0">Ouvrez votre fiche en étant connecté(e) au compte Google qui la gère. Touchez <b>Modifier le profil</b>, collez le lien dans <b>Site Web</b>, puis <b>Enregistrer</b>.</p><a class="btn sm" id="g-go" href="https://www.google.com/search?q=${encodeURIComponent(q || 'ma fiche établissement')}" target="_blank" rel="noopener">Ouvrir ma fiche Google</a><p class="muted" style="margin:10px 0 0">Pas encore de fiche ? <a href="https://business.google.com/create" target="_blank" rel="noopener">Créez-la gratuitement</a>.</p></div>
+      <div class="card"><b>3. Recevez des avis</b> <span class="muted">(facultatif)</span><p class="muted" style="margin:6px 0">Sur la même fiche, touchez <b>Demander des avis</b>, copiez le lien proposé et collez-le ici. Kroma l’enverra à vos clients après leur rendez-vous.</p><input id="g-u" type="url" inputmode="url" value="${esc(GOOGLE_REVIEW_URL)}" placeholder="https://g.page/r/…" aria-label="Lien d’avis Google"><div id="g-err"></div><button type="button" class="btn sm ghost" id="g-sv" style="margin-top:10px">Enregistrer</button></div>
+      ${wel ? '<button type="button" class="btn" id="g-end">Aller à mon espace</button><p class="muted">Vous retrouverez cette page dans Plus › Mettre mon site sur Google.</p>' : ''}`;
+    $('#g-cp').onclick = async () => { const i = $('#g-l'), b = $('#g-cp'); let ok = false; try { await navigator.clipboard.writeText(url); ok = true; } catch (e) { i.focus(); i.select(); try { ok = document.execCommand('copy'); } catch (x) { /* */ } } b.textContent = ok ? 'Lien copié ✓' : 'Appuyez longuement sur le lien pour le copier'; };
+    $('#g-sv').onclick = () => { const u = $('#g-u').value.trim(); if (!/^https:\/\/(g\.page|search\.google\.com|www\.google\.[a-z.]+|maps\.app\.goo\.gl|goo\.gl)\//.test(u)) { $('#g-err').innerHTML = '<div class="msg err">Collez le lien copié depuis Google : il commence par https://g.page/ ou https://search.google.com/.</div>'; return; } $('#g-err').innerHTML = ''; setReviewUrl(u); toast('Lien d’avis enregistré : site et messages sont à jour'); };
+    $('#g-end')?.addEventListener('click', () => { window.__KRwel = false; go('accueil'); }); }
   function annul() { const L = [[12, '12 h'], [24, '24 h'], [48, '48 h'], [72, '72 h (3 jours)'], [96, '96 h (4 jours)'], [168, '168 h (7 jours)']], E = String(SITE_EDIT.tel || PHONE || '');
     $('#view').innerHTML = `<span class="eyebrow">Plus</span><h1>Annulation en ligne</h1><p class="lead">Jusqu’à quand vos client(e)s peuvent annuler ou déplacer un rendez-vous tout(e)s seul(e)s.</p>
       <div class="card">${L.map(([v, l]) => `<label class="check"><input type="radio" name="cx-h" value="${v}" ${v === CANCEL_HOURS ? 'checked' : ''}><span><b>${l}</b> avant le rendez-vous</span></label>`).join('')}</div>

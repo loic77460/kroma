@@ -103,6 +103,7 @@ if (KRM === 'pro' && KK) {
   setTimeout(() => { if (okP() && Notification.permission === 'granted') subNow().catch(() => {}); }, 6000); // abonnement renouvelé à chaque ouverture
   const aller = (p) => { if (/^[a-z]{3,12}$/.test(p || '') && window.__KRgo) window.__KRgo(p); };
   navigator.serviceWorker?.addEventListener('message', (e) => { if (e.data && e.data.kr === 'aller') aller(e.data.p); });
+  try { if (localStorage.getItem('krWelcome') === KRU.slug) { const iv = setInterval(() => { if (window.__KA && window.__KA.data && window.__KRgo) { clearInterval(iv); localStorage.removeItem('krWelcome'); window.__KRwel = true; window.__KRgo('google'); } }, 300); setTimeout(() => clearInterval(iv), 20000); } } catch (e) { /* */ }
   const pa = new URLSearchParams(location.search).get('aller'); if (pa) { const iv = setInterval(() => { if (window.__KA && window.__KA.data && window.__KRgo) { clearInterval(iv); aller(pa); } }, 300); setTimeout(() => clearInterval(iv), 15000); }
 }
 const krMail = async (type, id) => { try { const u = KK && KK.auth.currentUser; if (!u || !id) return; const t = await u.getIdToken(); await fetch('/api/mail', { method: 'POST', headers: { 'content-type': 'application/json', Authorization: 'Bearer ' + t }, body: JSON.stringify({ type, booking: id }) }); } catch (e) { /* l'e-mail ne bloque jamais la réservation */ } };

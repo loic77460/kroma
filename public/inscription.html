@@ -272,26 +272,9 @@ input[type=text],input[type=number],input[type=tel],input[type=time]{font:16px O
 
       <section class="step" id="stepReprise">
         <h2><span>9</span>Reprendre l’existant</h2>
-        <p class="h">Deux étapes facultatives : vous pouvez les passer et les faire plus tard dans votre espace (Plus).</p>
+        <p class="h">Facultatif : vous pouvez aussi le faire plus tard dans votre espace (Plus).</p>
         <div class="stripe ok" id="gbpBox" style="display:block;margin-bottom:12px">
-          <p style="margin:0 0 8px"><b>Votre fiche Google</b> <span class="h">(facultatif, en deux temps)</span></p><p style="margin:0 0 8px"><b>1. Mettre votre site sur votre fiche</b><br><span class="h" style="margin:0">Google ne permet pas de le faire à votre place : c’est vous, propriétaire de la fiche, qui ajoutez le lien. Ça prend une minute, et vos clients pourront réserver directement depuis Google Maps.</span></p>
-          <ol class="h" style="margin:0 0 8px;padding-left:20px;line-height:1.6">
-            <li>Ouvrez <a href="https://business.google.com/" target="_blank" rel="noopener" style="color:var(--acc)">business.google.com</a> (ou cherchez le nom de votre établissement dans Google, connecté à votre compte).</li>
-            <li>Touchez <b>Modifier le profil</b>, puis <b>Coordonnées</b>.</li>
-            <li>Dans <b>Site Web</b>, collez le lien de votre site : <b id="gbpUrl">kromapp.fr/votre-nom</b> <button class="btn ghost" type="button" id="gbpCopy" style="padding:4px 10px;font-size:13px">Copier</button></li>
-            <li>Dans <b>Liens de réservation</b> (si proposé), collez le même lien, puis enregistrez.</li>
-          </ol>
-          <p class="h" style="margin:0">Pas encore de fiche ? Créez-la gratuitement sur business.google.com : Google vous enverra un code pour vérifier l’adresse. Vous pourrez retrouver ce lien à tout moment dans votre espace pro (bouton Copier, en haut).</p>
-          <p style="margin:14px 0 8px;border-top:1px solid var(--line);padding-top:12px"><b>2. Votre lien d’avis Google</b><br><span class="h" style="margin:0">Après chaque rendez-vous, Kroma envoie ce lien à vos clients pour qu’ils vous laissent un avis en un geste.</span></p>
-          <ol class="h" style="margin:0 0 8px;padding-left:20px;line-height:1.6">
-            <li>Ouvrez <a href="https://business.google.com/" target="_blank" rel="noopener" style="color:var(--acc)">business.google.com</a>, ou cherchez le nom de votre établissement dans Google (connecté à votre compte). Sur téléphone : appli Google Maps › votre photo de profil › votre établissement.</li>
-            <li>Touchez <b>Demander des avis</b> (parfois « Obtenir plus d’avis »).</li>
-            <li>Touchez <b>Copier le lien</b> : il commence par https://g.page/r/…</li>
-            <li>Collez-le dans la case ci-dessous.</li>
-          </ol>
-          <label class="f" style="margin:0">Lien pour laisser un avis Google<input type="url" id="a-rev" placeholder="https://g.page/r/… ou https://search.google.com/local/writereview?placeid=…" style="font:16px Outfit,sans-serif;width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);margin-top:4px"></label>
-          <p class="h" id="revMsg" style="margin:6px 0 0"></p>
-          <div class="btns" style="margin-top:8px"><button class="btn ghost" type="button" id="revSkip">Passer cette étape</button></div>
+          <p style="margin:0"><b>Votre fiche Google</b><br><span class="h" style="margin:0">Rien à faire maintenant. Dès que votre site sera en ligne, Kroma vous donnera son lien, prêt à copier-coller sur Google.</span></p>
         </div>
         <div class="stripe ok" id="icsBox" style="display:block;margin-top:12px">
           <p style="margin:0 0 8px"><b>Votre ancien agenda</b><br><span class="h" style="margin:0">Importez vos rendez-vous déjà pris pour les retrouver dans votre agenda Kroma. Fichier .ics : Google Agenda (Paramètres › Importer et exporter › Exporter), agenda iPhone ou Mac (Fichier › Exporter), Outlook. Fichier .csv : export de Planity, Treatwell, Maiia… (une ligne par rendez-vous : date, heure, durée, client, prestation, téléphone).</span></p>
@@ -472,9 +455,6 @@ function writeSite(manual){if(manual){S.undo=snapTexts();S.touched=true}const L=
   catsUI();render();if(manual)$('#specMsg').innerHTML=`C’est écrit ! Accueil, présentation et ${S.cats.length} page${S.cats.length>1?'s':''} de prestations remplies${L.length?` avec vos ${L.length} spécialité${L.length>1?'s':''}`:''}. Retouchez ce que vous voulez. <a href="#" id="specUndo" style="color:var(--acc)">↩ Revenir aux textes d’avant</a>`}
 $('#specGo').addEventListener('click',()=>{writeSite(true);S.tab='accueil';render();iaSite()});
 document.addEventListener('click',e=>{if(e.target.id==='specUndo'){e.preventDefault();undoTexts()}});
-const gbpUrl=()=>{const b=($('#nom').value||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,60)||'votre-nom';return location.host.replace(/^www\./,'')+'/'+b};
-const gbpUpd=()=>{const e=$('#gbpUrl');if(e)e.textContent=gbpUrl()};$('#nom').addEventListener('input',gbpUpd);setTimeout(gbpUpd,100);
-$('#gbpCopy')?.addEventListener('click',async()=>{try{await navigator.clipboard.writeText('https://'+gbpUrl());$('#gbpCopy').textContent='Copié ✓'}catch(e){}});
 /* Brouillon : tout ce qui est saisi est gardé sur cet appareil (sauf mot de passe et photos), pour ne rien perdre en rechargeant la page */
 (()=>{const KEY='krDraft',skip=el=>!el.id||el.type==='password'||el.type==='file'||/^(ct|ctx|c\d)/.test(el.id);
  const fields=()=>[...document.querySelectorAll('input,textarea,select')].filter(el=>!skip(el));
@@ -591,8 +571,6 @@ function finUI(){const fn=$('#a-fn').value.trim(),nom=$('#nom').value.trim()||'M
 stripeUI();plansUI();jobsUI();
 /* reprise : avis Google et ancien agenda */
 S.review='';S.imported=[];
-$('#a-rev').addEventListener('input',e=>{const u=e.target.value.trim();S.review=/^https:\/\/(g\.page|search\.google\.com|www\.google\.[a-z.]+|maps\.app\.goo\.gl|g\.co|goo\.gl)\//.test(u)?u:'';$('#revMsg').textContent=u&&!S.review?'Ce lien ne ressemble pas à un lien Google (il commence par https://g.page/ ou https://search.google.com/).':S.review?'✓ Lien enregistré.':''});
-$('#revSkip').addEventListener('click',()=>{$('#a-rev').value='';S.review='';$('#revMsg').textContent='Étape passée : vous pourrez l’ajouter dans Plus › Avis Google.'});
 $('#icsSkip').addEventListener('click',()=>{S.imported=[];$('#icsMsg').textContent='Étape passée : vous pourrez importer votre agenda plus tard.'});
 const pad=n=>String(n).padStart(2,'0');
 function parseIcs(t){t=t.replace(/\r?\n[ \t]/g,'');const out=[];for(const ev of t.split('BEGIN:VEVENT').slice(1)){const g=k=>{const m=ev.match(new RegExp('^'+k+'(;[^:\\n]*)?:(.*)$','m'));return m?m[2].trim():''};
@@ -631,7 +609,7 @@ async function realSignup(){const K=window.__K,m=$('#err'),v=id=>($(id)?.value||
     try{await wb.commit()}catch(x){if(x.code==='permission-denied')throw{m:'Ce code d’invitation n’est pas valable.'};throw x}
     await K.setDoc(K.doc(K.db,'pros',u.uid),{email:mail,fn:cfg.fn,ln:cfg.ln,slug,siret:v('#a-siret').replace(/\D/g,''),statut:S.statut,job:S.job,code:code||'',beta:true,free:true,createdAt:Date.now()});
     if((S.imported||[]).length)await K.setDoc(K.doc(K.db,'state',u.uid),{json:JSON.stringify({imported:S.imported}),at:Date.now()});
-    K.sendEmailVerification(u,{url:location.origin+'/pro'}).catch(()=>{});m.textContent='C’est prêt ! Ouverture de votre espace pro…';(()=>{try{localStorage.removeItem('krDraft')}catch(e){}location.href='/pro'})();
+    K.sendEmailVerification(u,{url:location.origin+'/pro'}).catch(()=>{});m.textContent='C’est prêt ! Ouverture de votre espace pro…';(()=>{try{localStorage.setItem('krWelcome',slug);localStorage.removeItem('krDraft')}catch(e){}location.href='/pro'})();
   }catch(e){console.error(e);m.style.color='';m.textContent=e&&e.m?e.m:K.errFr(e);go.disabled=false}}
 /* construit et ouvre l'application complète du pro (modèle app.html + vos réponses) */
 async function openApp(start){const m=$('#finMsg');m.textContent='Préparation de votre espace…';
