@@ -399,7 +399,8 @@ footer .in{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px}
 <script>window.kSendMsg=async m=>{let db=null;try{db=await window.claude?.use?.('db')}catch{}if(db)return db.collection('messages').add(m);
  if(/claude|anthropic|usercontent/.test(location.hostname)||(location.protocol!=='https:'&&location.hostname!=='localhost'))throw new Error('preview');
  const F={};for(const[k,v]of Object.entries(m))F[k]=typeof v==='boolean'?{booleanValue:v}:typeof v==='number'?{integerValue:String(v)}:{stringValue:String(v)};
- const r=await fetch('https://firestore.googleapis.com/v1/projects/kroma-beta/databases/(default)/documents/messages?key=AIzaSyAKwlvXrTbHCbSx6_r_XIacGAgN2T0BKVI',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({fields:F})});if(!r.ok)throw new Error('envoi '+r.status)};</script>
+ const r=await fetch('https://firestore.googleapis.com/v1/projects/kroma-beta/databases/(default)/documents/messages?key=AIzaSyAKwlvXrTbHCbSx6_r_XIacGAgN2T0BKVI',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({fields:F})});if(!r.ok)throw new Error('envoi '+r.status);
+ try{const id=String((await r.json()).name||'').split('/').pop();fetch('/api/push',{method:'POST',keepalive:true,headers:{'content-type':'application/json'},body:JSON.stringify({action:'vis',id})}).catch(()=>{})}catch{}};</script>
 <script>{const f=document.getElementById('mform'),note=t=>document.getElementById('m-note').textContent=t;
 f.addEventListener('submit',async e=>{e.preventDefault();
   const d=new Date(),day=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;

@@ -342,7 +342,7 @@ if (KRM === 'pro' && KK) {
     if (typeof x.seenPro === 'number') { supSeen = x.seenPro; S.seen = Math.max(1, x.seenPro); }
     try { const v = document.querySelector('#sup-th'); if (v && window.__KRsupRefresh) window.__KRsupRefresh(); } catch (e) { /* */ } }, () => {});
   const supDoc = (S, extra) => ({ owner: KRU.uid, slug: KRU.slug, nom: KRU.nom || (SITE_EDIT && SITE_EDIT.heroTitle) || '', email: KRU.email || '', msgs: S.msgs.slice(1).map((m) => ({ from: m.from === 'kroma' ? 'kroma' : 'pro', at: m.at, txt: m.txt })), at: Date.now(), ...extra });
-  window.__KRsupSend = async (S) => { try { await KK.setDoc(sref, supDoc(S, { unreadAdmin: true, seenPro: S.seen }), { merge: true }); } catch (e) { console.error('Kroma : message non envoyé', e); try { toast('Message non envoyé : vérifiez votre connexion', 'err'); } catch (x) { /* */ } } };
+  window.__KRsupSend = async (S) => { try { await KK.setDoc(sref, supDoc(S, { unreadAdmin: true, seenPro: S.seen }), { merge: true }); krPost('push', { action: 'sup' }).catch(() => {}); } catch (e) { console.error('Kroma : message non envoyé', e); try { toast('Message non envoyé : vérifiez votre connexion', 'err'); } catch (x) { /* */ } } };
   window.__KRsupOpen = (S) => { if (supSeen !== S.seen && S.msgs.length > 1) { supSeen = S.seen; KK.setDoc(sref, { owner: KRU.uid, seenPro: S.seen }, { merge: true }).catch(() => {}); } };
   // Annonces publiées depuis la console
   const showAnn = (list) => { const t = parisNow().date, act = (list || []).filter((a) => (!a.fin || a.fin >= t) && (!a.ou || a.ou === 'pro' || a.ou === 'tous')), id = 'krAnn'; let el = document.getElementById(id);
