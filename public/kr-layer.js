@@ -157,14 +157,14 @@ if (KRM === 'pro' && KK) {
   let last = '', lastPub = '', saving = false;
   // Plusieurs appareils (iPhone, iPad, ordinateur) : un appareil resté ouvert avec d'anciennes données
   // ne doit jamais écraser ce qui a été enregistré ailleurs. myAt = date de la version qu'on a sous les yeux.
-  const KR_VER = 20261223; // version de l'appli : un appareil resté sur une ancienne version se met à jour avant d'enregistrer
+  const KR_VER = 20261224; // version de l'appli : un appareil resté sur une ancienne version se met à jour avant d'enregistrer
   let myAt = +KRU.stAt || 0, stale = false;
   // Sauvegardes locales (sur cet appareil) : une copie de vos données toutes les 10 minutes, les 30 dernières, pour pouvoir revenir en arrière
   const bkDb = () => new Promise((ok, ko) => { const r = indexedDB.open('kroma-bk', 1); r.onupgradeneeded = () => r.result.createObjectStore('snaps', { keyPath: 'at' }); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); });
   const krBackup = async (s, at) => { try { const db = await bkDb(), tx = db.transaction('snaps', 'readwrite'), st = tx.objectStore('snaps');
       st.put({ at: Math.floor(at / 600000) * 600000, saved: at, uid: KRU.uid, json: s }); const all = await new Promise((ok) => { const r = st.getAllKeys(); r.onsuccess = () => ok(r.result || []); r.onerror = () => ok([]); }); all.sort((a, b) => a - b).slice(0, Math.max(0, all.length - 30)).forEach((k) => st.delete(k)); } catch (e) { /* */ } };
   window.__krBackups = async () => { try { const db = await bkDb(); return await new Promise((ok) => { const r = db.transaction('snaps').objectStore('snaps').getAll(); r.onsuccess = () => ok((r.result || []).filter((x) => x.uid === KRU.uid).map((x) => ({ at: x.saved || x.at, size: x.json.length, json: x.json })).sort((a, b) => b.at - a.at)); r.onerror = () => ok([]); }); } catch (e) { return []; } };
-  window.__krRestore = async (json) => { const at = Date.now(); myAt = at; stale = true; await KK.setDoc(KK.doc(KK.db, 'state', KRU.uid), { json, at, ver: KR_VER }); location.reload(); };
+  window.__krRestore = async (json) => { const cur = await KK.getDoc(KK.doc(KK.db, 'state', KRU.uid)); const at = Date.now(); myAt = at; stale = true; await KK.setDoc(KK.doc(KK.db, 'state', KRU.uid), { json, at, ver: KR_VER, base: cur.exists() ? (+cur.data().at || 0) : 0 }); location.reload(); };
   const krSaveErr = (m) => { let d = document.getElementById('kr-saveerr'); if (!m) { if (d) d.remove(); return; } if (!d) { d = document.createElement('div'); d.id = 'kr-saveerr'; d.style.cssText = 'position:fixed;left:10px;right:10px;top:calc(8px + env(safe-area-inset-top));z-index:99998;background:#b91c1c;color:#fff;border-radius:12px;padding:10px 12px;font:600 13px/1.35 system-ui'; document.body.appendChild(d); }
     d.textContent = '⚠️ Vos dernières modifications ne sont pas encore enregistrées (' + m.slice(0, 60) + '). Nouvel essai automatique… Gardez l’appli ouverte.'; };
   const krStale = () => { if (stale) return; stale = true; const go = () => location.reload();
@@ -182,8 +182,15 @@ if (KRM === 'pro' && KK) {
     try {
       if (stale) { saving = false; return; }
       if (s !== last) { if (s.length > 950000) console.warn('Kroma : données volumineuses');
-        try { const cur = await KK.getDoc(KK.doc(KK.db, 'state', KRU.uid)); if (cur.exists() && (((+cur.data().at || 0) > myAt && cur.data().json !== s) || (+cur.data().ver || 0) > KR_VER)) { saving = false; krStale(); return; } } catch (e) { /* hors ligne : on enregistre quand même */ }
-        const at = Date.now(); myAt = at; await KK.setDoc(KK.doc(KK.db, 'state', KRU.uid), { json: s, at, ver: KR_VER }); last = s; krBackup(s, at); krSaveErr(''); }
+        // Vérification obligatoire auprès du serveur : si elle échoue (réseau pas encore revenu au réveil de l'iPhone),
+        // on n'enregistre PAS (sinon un appareil resté endormi avec d'anciennes données écraserait les dernières modifications) ; nouvel essai 4 s plus tard.
+        let cur; try { cur = await KK.getDoc(KK.doc(KK.db, 'state', KRU.uid)); } catch (e) { saving = false; krBackup(s, Date.now()); return; }
+        if (cur && cur.metadata && cur.metadata.fromCache) { saving = false; return; }
+        if (cur.exists() && (((+cur.data().at || 0) !== myAt && cur.data().json !== s) || (+cur.data().ver || 0) > KR_VER)) { saving = false; krStale(); return; }
+        const at = Date.now(), base = cur.exists() ? (+cur.data().at || 0) : 0;
+        const pAt = myAt, pLast = last; myAt = at; last = s;
+        try { await KK.setDoc(KK.doc(KK.db, 'state', KRU.uid), { json: s, at, ver: KR_VER, base }); } catch (e) { myAt = pAt; last = pLast; if (e && /permission/i.test(e.code || e.message || '')) { saving = false; krStale(); return; } throw e; }
+        krBackup(s, at); krSaveErr(''); }
       if (p !== lastPub) { await KK.setDoc(KK.doc(KK.db, 'avail', KRU.slug), { json: p, owner: KRU.uid, at: Date.now() }); lastPub = p; }
       for (const b of DEMO.db.bookings) { if (!b.fb) continue; const k = [b.status, b.date, b.start, b.end].join('|'); if (synced[b.fb] === k) continue;
         try { await KK.updateDoc(KK.doc(KK.db, 'bookings', b.fb), { status: b.status, date: b.date, start: b.start, end: b.end }); synced[b.fb] = k; if (b.status === 'cancelled') { if (b.slot) KK.deleteDoc(KK.doc(KK.db, 'slots', b.slot)).catch(() => {}); if (b.cancelledBy !== 'client') krMail('cancel', b.fb); } } catch (e) { synced[b.fb] = k; } }
@@ -206,6 +213,8 @@ if (KRM === 'pro' && KK) {
   window.__KORDpoll = ordPoll;
   if (/[?&]stripe=(ok|retry)/.test(location.search)) setTimeout(() => { try { history.replaceState(null, '', location.pathname); document.querySelector('[data-t="encaisser"]')?.click(); } catch (e) { /* */ } }, 1500); setTimeout(ordPoll, 2500); setInterval(ordPoll, 60000); addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') ordPoll(); });
   try { KK.onSnapshot(KK.doc(KK.db, 'state', KRU.uid), (d) => { if (!d.exists() || (d.metadata && d.metadata.hasPendingWrites)) return; const at = +d.data().at || 0; if (at > myAt && d.data().json !== last) krStale(); }, () => {}); } catch (e) { /* */ }
+  // Retour dans l'appli après plus de 3 min en arrière-plan : on recharge les données du serveur avant toute action
+  let hidAt = 0; addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { hidAt = Date.now(); save(); } else if (hidAt && Date.now() - hidAt > 180000 && !stale) { stale = true; location.reload(); } }, true);
   window.__KSITE = SITE_EDIT; window.__KPACKS = PACKS_SOLD; window.__KMSGS = MSGS;
   setInterval(save, 4000);
   addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') save(true); });
@@ -424,12 +433,12 @@ if (KRM === 'site') {
   }
   // Abonnements mensuels par carte (Stripe) : page « Abonnements » et réservation des séances du mois
   const ABOP = (P.abos || []).filter((x) => x && x.id && x.price > 0);
-  if (ABOP.length && typeof SITE_VIEWS !== 'undefined' && P.stripeOn) {
+  if (ABOP.length && typeof SITE_VIEWS !== 'undefined') {
     const ee2 = (x) => String(x ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])), eu2 = (n) => `${(Math.round(n * 100) / 100).toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
     const navA = () => { const nav = document.getElementById('nav'); if (!nav || nav.querySelector('[data-page="abonnements"]')) return; const a = document.createElement('a'); a.href = '#abonnements'; a.dataset.page = 'abonnements'; a.textContent = 'Abonnements'; const ct = nav.querySelector('[data-page="contact"]'); ct ? nav.insertBefore(a, ct) : nav.appendChild(a); };
     navA(); document.addEventListener('DOMContentLoaded', navA);
     SITE_VIEWS.abonnements = () => `<section class="view"><span class="eyebrow">Abonnements</span><h1>Nos abonnements</h1><span class="bar" aria-hidden="true"></span><p class="lead" style="margin-top:14px">Vos séances chaque mois, réglées automatiquement par carte. Sans engagement : résiliable à tout moment depuis votre espace client.</p>
-      <div class="cards">${ABOP.map((x) => { const sv = SERVICES.find((s) => s.id === x.svc); return `<div class="card"><div class="in"><h3>${ee2(x.name)}</h3><p><b>${eu2(x.price)} / mois</b> · ${x.per} séance${x.per > 1 ? 's' : ''} par mois${sv ? ' de ' + ee2(sv.name) : ''}</p>${x.desc ? `<p>${ee2(x.desc)}</p>` : ''}<button type="button" class="btn" data-abo="${ee2(x.id)}">S’abonner</button></div></div>`; }).join('')}</div>
+      <div class="cards">${ABOP.map((x) => { const sv = SERVICES.find((s) => s.id === x.svc); return `<div class="card"><div class="in"><h3>${ee2(x.name)}</h3><p><b>${eu2(x.price)} / mois</b> · ${x.per} séance${x.per > 1 ? 's' : ''} par mois${sv ? ' de ' + ee2(sv.name) : ''}</p>${x.desc ? `<p>${ee2(x.desc)}</p>` : ''}${P.stripeOn ? `<button type="button" class="btn" data-abo="${ee2(x.id)}">S’abonner</button>` : `<p class="muted" style="margin:8px 0 0">Souscription en ligne bientôt disponible : renseignez-vous lors de votre prochain rendez-vous.</p>`}</div></div>`; }).join('')}</div>
       <div class="cbox" style="margin:22px 0 0"><h3 style="margin-top:0">Comment ça marche ?</h3><ol style="margin:6px 0 0;padding-left:20px;line-height:1.6"><li>Choisissez votre formule et touchez « S’abonner » (avec votre compte client Kroma).</li><li>Réglez par carte : le paiement se renouvelle chaque mois automatiquement.</li><li>Réservez vos séances du mois depuis votre espace client, onglet « Abonnements ». Si la carte n’est plus valable, l’abonnement s’arrête.</li></ol></div></section>`;
     document.addEventListener('click', async (e) => { const b = e.target.closest && e.target.closest('[data-abo]'); if (!b) return; e.preventDefault();
       const go = async () => { b.disabled = true; b.textContent = 'Ouverture du paiement sécurisé…'; const a = (typeof CLIENT_ME !== 'undefined' && CLIENT_ME && CLIENT_ME.acc) || {}; const j = await window.__krStripe({ action: 'checkout', kind: 'abo', slug: KRU.slug, plan: b.dataset.abo, name: [a.first, a.last].filter(Boolean).join(' ') }).catch(() => ({}));

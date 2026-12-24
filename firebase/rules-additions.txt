@@ -69,3 +69,14 @@
 // 23/12/2026 — bookings (client) : hasOnly(['status','cancelledBy','cancelledAt','cancelReason','movedTo'])
 // + match /waitlist/{wid}, /cards/{cid}, /docs/{did} (liste d'attente, cartes de fidélité, documents) — publiées
 // 23/12 16:42 — match /quotes/{qid} (devis en ligne) publiée
+
+    // 24/12/2026 — Anti-écrasement des données du pro : un appareil ne peut enregistrer que s'il part de la DERNIÈRE version
+    // (champ base = date de la version qu'il a chargée). Un vieil onglet ou une vieille version de l'appli est refusé.
+    // Remplacer le bloc match /state/{uid} existant par :
+    match /state/{uid} {
+      allow read: if isAdmin() || (signed() && me() == uid);
+      allow create: if isAdmin() || (signed() && me() == uid);
+      allow update: if isAdmin() || (signed() && me() == uid
+        && (!('at' in resource.data) || request.resource.data.base == resource.data.at));
+      allow delete: if isAdmin() || (signed() && me() == uid);
+    }
