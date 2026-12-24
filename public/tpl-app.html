@@ -2789,7 +2789,8 @@ function krApplyCoords() { try { const E = SITE_EDIT || {}, e = (x) => String(x 
   const so = E.soc || {}; document.querySelectorAll('[data-social]').forEach((a) => { const u = so[a.dataset.social]; a.hidden = !u; if (u) a.href = u; else a.removeAttribute('href'); });
 } catch (x) { /* */ } }
 const DEPOSIT = 5;              // acompte en €
-const CANCEL_HOURS = 72;        // délai pour modifier / annuler / déplacer
+let CANCEL_HOURS = 72; // réglable par chaque pro (Plus › Annulation en ligne)
+//       // délai pour modifier / annuler / déplacer
 const STEP = 15;                // pas des créneaux (min)
 const MIN_NOTICE_MIN = 120;     // délai minimum avant un RDV en ligne
 const MAX_DAYS = 60;            // visibilité en ligne par défaut (2 mois) ; Isabelle la change dans Horaires
@@ -2839,7 +2840,7 @@ const SERVICES = [
 
 // ---------- Textes à accepter ----------
 const TEXTS = {
-  policy: `Tout rendez-vous non modifié, annulé ou déplacé au moins ${CANCEL_HOURS} h à l’avance, ou non honoré, entraîne la perte de l’acompte versé.`,
+  get policy() { return `Tout rendez-vous non modifié, annulé ou déplacé au moins ${CANCEL_HOURS} h à l’avance, ou non honoré, entraîne la perte de l’acompte versé.`; },
   consent: 'J’accepte que mes coordonnées soient utilisées par Bella Nails Concept uniquement pour gérer mes rendez-vous et m’envoyer des rappels par SMS et e-mail. Elles sont hébergées dans l’Union européenne et ne sont transmises qu’aux prestataires techniques nécessaires (paiement, envoi des SMS), jamais vendues.',
   offers: 'J’accepte de recevoir les offres et actualités de Bella Nails Concept par SMS (facultatif, je peux me désinscrire à tout moment).',
   presso: 'Je confirme ne présenter aucune contre-indication à la pressothérapie : phlébite, thrombose veineuse ou antécédent récent ; insuffisance cardiaque, hypertension non équilibrée ; grossesse (sauf accord médical) ; plaie, infection ou maladie de peau sur les jambes ; fièvre, cancer en cours de traitement. La pressothérapie esthétique n’est pas un soin médical : en cas de doute, je demande l’avis de mon médecin.',
@@ -3397,7 +3398,7 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
     tabs.querySelectorAll('[data-t]').forEach((b) => b.onclick = () => go(b.dataset.t, b.dataset.t === 'ajout' ? { add: {} } : {}));
     if (!A.data) { $('#view').innerHTML = '<p class="muted">Chargement…</p>'; return; }
     setTimeout(() => { try { renderFab(); } catch (x) { /* */ } }, 0);
-    ({ accueil, assistant, promos, produits, devis, abos, jour, liste, ajout, ouvrir, clientes, compta, abonnement, apparence, avis, reseaux, plus, rappels, tarifs, sms, stats, notifs, support, monsite, paiements: encaisser, encaisser, partage, ia, infos, compte, options, donnees, equipe, qui, paie, attente, parrain, forfaits, collectifs, messages, affiches, lieux, ressources, profil, fiscal, agenda })[A.tab]();
+    ({ annul, accueil, assistant, promos, produits, devis, abos, jour, liste, ajout, ouvrir, clientes, compta, abonnement, apparence, avis, reseaux, plus, rappels, tarifs, sms, stats, notifs, support, monsite, paiements: encaisser, encaisser, partage, ia, infos, compte, options, donnees, equipe, qui, paie, attente, parrain, forfaits, collectifs, messages, affiches, lieux, ressources, profil, fiscal, agenda })[A.tab]();
   }
 
   // ---------------- feuilles (bas d'écran) ----------------
@@ -4140,7 +4141,7 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
   const inWindow = (b) => b.date > now().date && b.date <= reminderDate();
   const pendingReminders = () => A.data.bookings.filter((b) => inWindow(b) && b.status === 'confirmed' && !b.reminderSent && b.phone).sort((a, b) => (a.date + String(a.start).padStart(4, '0')).localeCompare(b.date + String(b.start).padStart(4, '0')));
   window.__KRrem = () => pendingReminders().map((b) => ({ id: b.id, tel: b.phone, texte: reminderText(b) })); window.__KRremDone = (ids) => { let n = 0; A.data.bookings.forEach((b) => { if (ids.includes(b.id) && !b.reminderSent) { b.reminderSent = true; n++; } }); return n; };
-  const PLUS_GROUPS = [['Mon agenda', ['ouvrir', 'liste', 'rappels', 'notifs', 'agenda', 'lieux', 'ressources', 'collectifs']],
+  const PLUS_GROUPS = [['Mon agenda', ['ouvrir', 'annul', 'liste', 'rappels', 'notifs', 'agenda', 'lieux', 'ressources', 'collectifs']],
     ['Mon site et ma visibilité', ['assistant', 'monsite', 'profil', 'partage', 'tarifs', 'promos', 'apparence', 'reseaux', 'avis', 'affiches', 'ia']],
     ['Clients et ventes', ['forfaits', 'devis', 'abos', 'produits', 'options', 'messages', 'sms', 'stats']],
     ['Gestion', ['fiscal', 'donnees', 'abonnement', 'parrain']],
@@ -4159,6 +4160,7 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
         ['notifs', '🔔', 'Notifications', 'RDV, commandes, messages, devis : être prévenu(e) sur ce téléphone'],
         ['stats', '📊', 'Statistiques', 'Rendez-vous, chiffre d’affaires, client(e)s, visites du site'],
         ['ouvrir', '🕘', 'Horaires et créneaux en ligne', 'Vos horaires, ouvrir ou fermer des créneaux'],
+        ['annul', '🚫', 'Annulation en ligne', `Vos client(e)s peuvent annuler jusqu’à ${CANCEL_HOURS} h avant`],
         ['partage', '🔗', 'Partager mon site', 'Envoyer le lien par SMS, e-mail, WhatsApp ou QR code'],
         ['ia', window.__krIA ? '✨' : '🤖', window.__krIA ? 'IA Kroma' : 'Mon IA (Claude, ChatGPT…)', window.__krIA ? 'Textes du site, posts Instagram et Facebook, visuels, réponses aux avis' : 'Relevés et emprunts lus pour vous, posts Instagram, réponses aux avis'],
         ...(window.__krAccount ? [['compte', '🔐', 'Mon compte', 'E-mail de connexion, mot de passe, déconnexion']] : []),
@@ -4929,7 +4931,7 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
     const done = A.data.bookings.filter((b) => inWindow(b) && b.status === 'confirmed' && b.reminderSent);
     $('#view').innerHTML = `<span class="eyebrow">Rappels</span><h1>Rappels de RDV</h1>
       <div class="card"><div class="switch"><div><b>Rappels automatiques</b><br><span class="muted">${auto ? `SMS + e-mail envoyés tout seuls à 10 h. Option ${smsPlan()?.p ?? ''} € par mois, ${smsPlan()?.n ?? ''} SMS inclus.` : 'Désactivés : vous envoyez les rappels depuis votre téléphone, gratuitement, en un geste par client(e).'}</span></div><input type="checkbox" id="r-auto" ${auto ? 'checked' : ''} aria-label="Rappels automatiques"></div>
-        <label for="r-days">Quand ?</label><select id="r-days">${[[1, 'La veille (jour ouvré précédent)'], [2, '2 jours avant'], [4, '4 jours avant (avant la limite des 72 h)']].map(([v, l]) => `<option value="${v}" ${Number(st.reminderDays || 1) === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+        <label for="r-days">Quand ?</label><select id="r-days">${[[1, 'La veille (jour ouvré précédent)'], [2, '2 jours avant'], [4, '4 jours avant']].map(([v, l]) => `<option value="${v}" ${Number(st.reminderDays || 1) === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
       ${auto && smsPlan() ? `<div class="card"><b>SMS ce mois-ci</b><div class="kpi" style="border:0;padding:0;background:none;margin:6px 0"><b>${Math.min(smsUsed(), smsPlan().n)} / ${smsPlan().n}</b><span>SMS utilisés</span></div><dl class="kv"><dt>Prévus d’ici la fin du mois</dt><dd>environ ${smsForecast()} SMS</dd></dl>${smsUsed() + smsForecast() > smsPlan().n ? '<div class="msg err">Quota bientôt atteint : les derniers rappels du mois passeront en manuel. Passez au forfait supérieur pour l’éviter.</div>' : ''}<button type="button" class="btn sm" data-topup>Changer de forfait</button></div>` : ''}
       ${(() => { const ex = list[0] || { date: addDays(now().date, 1), start: 14 * 60 + 30 }, t = reminderText(ex), c = smsCount(t); return `<div class="card"><b>Texte du rappel</b><p style="margin:6px 0;font-family:ui-monospace,monospace;font-size:.88rem;background:var(--bg,#f6f3f7);padding:10px;border-radius:10px;overflow-wrap:anywhere">${esc(t)}</p><span class="muted">${c.n} caractères · <b>${c.sms} SMS</b> par rappel. Le texte est écrit sans accents spéciaux pour tenir dans un seul SMS.</span></div>`; })()}
       ${auto ? '' : `<div class="card" style="border-color:var(--plum)"><b>📲 Rappels automatiques gratuits depuis votre iPhone</b><p class="muted" style="margin:6px 0 8px">Avec l’app Raccourcis d’Apple, votre iPhone envoie lui-même les rappels chaque matin, depuis votre numéro, sans option payante. Il vous faut ce lien personnel :</p>
@@ -6490,6 +6492,12 @@ date;capital;intérêts;assurance;capital restant dû
   function clientExtraBind(o, c) { o.querySelector('#cn-block')?.addEventListener('click', () => { closeSheet(); blockSheet({ name: c.name, phone: c.phone, email: c.email, uid: [...c.upcoming, ...c.history].find((b) => b.clientUid)?.clientUid || '' }, () => { if (A.tab === 'clientes') clientes(); }); }); o.querySelector('#cn-anon')?.addEventListener('click', () => { const b = o.querySelector('#cn-anon'); if (b.dataset.ok !== '1') { b.dataset.ok = '1'; b.textContent = 'Confirmer : effacer nom et coordonnées'; return; } anonClient(c).then(async () => { closeSheet(); await refresh(); toast('Fiche anonymisée'); if (A.tab === 'clientes') clientes(); }); }); const t = o.querySelector('#cn-t'); if (t) t.onchange = () => { const v = t.value.trim(); if (v) CNOTES()[c.key] = v; else delete CNOTES()[c.key]; toast('Note enregistrée'); }; }
 
   // ---------- Fidélité et bons cadeaux (au choix de la pro) ----------
+  function annul() { const L = [[12, '12 h'], [24, '24 h'], [48, '48 h'], [72, '72 h (3 jours)'], [96, '96 h (4 jours)'], [168, '168 h (7 jours)']], E = String(SITE_EDIT.tel || PHONE || '');
+    $('#view').innerHTML = `<span class="eyebrow">Plus</span><h1>Annulation en ligne</h1><p class="lead">Jusqu’à quand vos client(e)s peuvent annuler ou déplacer un rendez-vous tout(e)s seul(e)s.</p>
+      <div class="card">${L.map(([v, l]) => `<label class="check"><input type="radio" name="cx-h" value="${v}" ${v === CANCEL_HOURS ? 'checked' : ''}><span><b>${l}</b> avant le rendez-vous</span></label>`).join('')}</div>
+      <div class="card" id="cx-t"></div><p class="muted">Ce délai s’applique tout de suite à tous les rendez-vous à venir : espace client, votre site, e-mails, SMS et règle de l’acompte. Vous pouvez toujours annuler ou déplacer un rendez-vous vous-même, à tout moment.</p>`;
+    const show = () => { $('#cx-t').innerHTML = `<b>Ce que voit votre client(e)</b><p style="margin:6px 0 0">Plus de ${CANCEL_HOURS} h avant : les boutons « Déplacer » et « Annuler ».</p><p style="margin:6px 0 0">Moins de ${CANCEL_HOURS} h avant : ${E ? `un bouton « Appeler le ${esc(E)} »` : 'un message lui demandant de vous contacter'}.</p>${E ? '' : '<p class="muted" style="margin:6px 0 0">Ajoutez votre téléphone dans Plus › Lieux et téléphones.</p>'}`; }; show();
+    root.querySelectorAll('[name="cx-h"]').forEach((x) => x.onchange = async () => { CANCEL_HOURS = +x.value; OPT().cancelH = CANCEL_HOURS; show(); try { await window.__Ksave?.(); } catch (e) { /* */ } toast(`Annulation en ligne possible jusqu’à ${CANCEL_HOURS} h avant`); }); }
   function options() { const O = OPT(), G = GIFTS(), t = now().date;
     $('#view').innerHTML = `<span class="eyebrow">Plus</span><h1>Fidélité et bons cadeaux</h1><p class="lead">Activez ce qui vous plaît : rien n’apparaît sur votre site ni dans les fiches tant que c’est désactivé.</p>
       <div class="card"><label class="switch"><span><b>Carte de fidélité</b><br><span class="muted">Un tampon par séance, prestation par prestation, compté tout seul depuis l’agenda.</span></span><input type="checkbox" id="o-fid" ${O.fid.on ? 'checked' : ''}></label>
