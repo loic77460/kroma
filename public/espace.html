@@ -39,9 +39,9 @@ const path = decodeURIComponent(location.pathname.replace(/^\/+|\/+$/g, '').spli
 const tpl = fetch('/tpl-app.html', { cache: 'no-store' }).then((r) => r.text()), layer = fetch('/kr-layer.js', { cache: 'no-store' }).then((r) => r.text());
 let opened = false;
 // Images rangées à part : on remet leur contenu à la place des références
-async function unpack(str) { const refs = [...new Set(str.match(/kmedia:(?:media|pmedia)\/[A-Za-z0-9]+/g) || [])], M = window.__KM || (window.__KM = new Map()), got = {};
-  await Promise.all(refs.map(async (r) => { const [c, id] = r.slice(7).split('/'); try { const d = await K.getDoc(K.doc(K.db, c, id)); if (d.exists()) got[r] = d.data().data; } catch (e) { /* */ } }));
-  for (const r of refs) { const v = got[r] || ''; if (v) M.set(v, r); str = str.split('"' + r + '"').join(JSON.stringify(v)); } return str; }
+async function unpack(str, keep) { const refs = [...new Set(str.match(/kmedia:(?:media|pmedia)\/[A-Za-z0-9]+/g) || [])], M = window.__KM || (window.__KM = new Map()), got = {};
+  await Promise.all(refs.map(async (r) => { const [c, id] = r.slice(7).split('/'); for (let k = 0; k < 3; k++) { try { const d = await K.getDoc(K.doc(K.db, c, id)); got[r] = d.exists() ? d.data().data : ''; return; } catch (e) { if (/permission/i.test(e.code || '')) return; await new Promise((ok) => setTimeout(ok, 700 * (k + 1))); } } }));
+  for (const r of refs) { if (!(r in got) && keep) continue; /* image pas chargée : on garde sa référence, pour ne jamais l'effacer à l'enregistrement */ const v = got[r] || ''; if (v) M.set(v, r); str = str.split('"' + r + '"').join(JSON.stringify(v)); } return str; }
 const fail = (t) => { $('#L').hidden = false; $('#L').innerHTML = `<div><p style="font-size:18px">${t}</p><p><a href="/">Accueil Kroma</a></p></div>`; };
 async function tOf(site) {
   const c = site.cfg || {}, ids = [c.logo, ...(c.photos || []), ...(c.cats || []).flatMap((x) => x.photos || [])];
@@ -81,7 +81,7 @@ async function proFlow() {
       if (!p.exists()) { $('#L').innerHTML = `<div><p>Ce compte (${u.email}) n’a pas encore d’espace pro.</p><p><a href="/inscription.html">Créer mon site</a> · <a href="#" id="out">Me déconnecter</a></p></div>`; $('#out').onclick = (e) => { e.preventDefault(); K.signOut(K.auth); }; return; }
       const slug = p.data().slug, sd = await K.getDoc(K.doc(K.db, 'sites', slug));
       if (!sd.exists()) return fail('Votre site est introuvable. Écrivez-nous.');
-      let S = null; const st = await K.getDoc(K.doc(K.db, 'state', u.uid)); if (st.exists()) { try { S = JSON.parse(await unpack(st.data().json)); } catch (e) { S = null; } }
+      let S = null; const st = await K.getDoc(K.doc(K.db, 'state', u.uid)); if (st.exists()) { try { S = JSON.parse(await unpack(st.data().json, true)); } catch (e) { console.error(e); return fail('Vos données n’ont pas pu être lues. Rien n’est perdu : fermez l’appli puis rouvrez-la dans un instant.'); } } // surtout ne pas ouvrir l'appli vide : elle écraserait les vraies données
       const T = await tOf(sd.data());
       if (S && !S.db && S.imported) { T.imported = S.imported; S = null; }
       await openApp(T, 'pro', { __KRU: { uid: u.uid, slug, owner: u.uid, email: u.email, nom: ((sd.data().cfg || {}).nom) || '', fn: p.data().fn || '', ln: p.data().ln || '', siret: p.data().siret || '', stAt: (st.exists() && st.data().at) || 0 }, __KRS: S });

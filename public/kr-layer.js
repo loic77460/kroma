@@ -11,11 +11,11 @@ const krNoImg = (o) => Object.fromEntries(Object.entries(o || {}).filter(([k, v]
 const KM = window.__KM || (window.__KM = new Map());
 const krShrink = (d) => new Promise((res) => { if (!/^data:image\//.test(d) || d.length < 800000) return res(d); const img = new Image(); img.onload = () => { const k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height); let q = 0.85, o = c.toDataURL('image/jpeg', q); while (o.length > 800000 && q > 0.4) { q -= 0.1; o = c.toDataURL('image/jpeg', q); } res(o); }; img.onerror = () => res(''); img.src = d; });
 const krPack = async (str, coll) => { const found = new Set(); let i = 0; while ((i = str.indexOf('"data:', i)) !== -1) { const j = str.indexOf('"', i + 1); if (j === -1) break; if (j - i > 6000 && str.slice(i + 1, i + 80).includes(';base64,')) found.add(str.slice(i + 1, j)); i = j + 1; }
-  for (const d of found) { let ref = KM.get(d);
+  for (const d of found) { const pk = coll === 'media' && /^kmedia:pmedia/.test(KM.get(d) || '') ? 'pub:' + d : d; let ref = KM.get(pk);
     if (ref === undefined) { let v = await krShrink(d); const ok = coll === 'media' ? /^data:image\/(png|jpeg|webp);/.test(v) : /^data:(image\/(png|jpeg|webp)|application\/pdf);/.test(v);
       if (!v || v.length > 880000 || !ok) { ref = ''; console.warn('Kroma : fichier trop lourd ou format non pris en charge, ignoré'); }
       else { try { const r = await KK.addDoc(KK.collection(KK.db, coll), { owner: KRU.uid, site: KRU.slug, data: v, at: Date.now() }); ref = 'kmedia:' + coll + '/' + r.id; } catch (e) { console.error('Kroma : image non enregistrée', e); continue; } }
-      KM.set(d, ref); }
+      KM.set(pk, ref); }
     str = str.split('"' + d + '"').join(JSON.stringify(ref)); }
   return str; };
 // Mode santé : choisi à l'inscription, modifiable dans Plus › Ma présentation (enregistré avec les réglages)
@@ -157,7 +157,7 @@ if (KRM === 'pro' && KK) {
   let last = '', lastPub = '', saving = false;
   // Plusieurs appareils (iPhone, iPad, ordinateur) : un appareil resté ouvert avec d'anciennes données
   // ne doit jamais écraser ce qui a été enregistré ailleurs. myAt = date de la version qu'on a sous les yeux.
-  const KR_VER = 20261224; // version de l'appli : un appareil resté sur une ancienne version se met à jour avant d'enregistrer
+  const KR_VER = 20261225; // version de l'appli : un appareil resté sur une ancienne version se met à jour avant d'enregistrer
   let myAt = +KRU.stAt || 0, stale = false;
   // Sauvegardes locales (sur cet appareil) : une copie de vos données toutes les 10 minutes, les 30 dernières, pour pouvoir revenir en arrière
   const bkDb = () => new Promise((ok, ko) => { const r = indexedDB.open('kroma-bk', 1); r.onupgradeneeded = () => r.result.createObjectStore('snaps', { keyPath: 'at' }); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); });
@@ -172,11 +172,16 @@ if (KRM === 'pro' && KK) {
     const d = document.createElement('div'); d.id = 'kr-stale'; d.style.cssText = 'position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));z-index:99999;background:#0b0b12;color:#fff;border-radius:14px;padding:12px 14px;font:600 14px/1.35 system-ui;box-shadow:0 8px 30px rgba(0,0,0,.3);display:flex;gap:10px;align-items:center';
     d.innerHTML = '<span style="flex:1">Des modifications ont été faites sur un autre appareil. Mise à jour…</span>'; document.body.appendChild(d); setTimeout(go, 1200); };
   const synced = {};
-  const save = async (force) => {
+  // Enregistrement bloqué ou lent (réseau) : le pro est prévenu, jamais d'échec silencieux
+  const save = async (force) => { if (saving) return; const tm = setTimeout(() => krSaveErr('connexion lente'), 12000); try { await save0(force); } finally { clearTimeout(tm); } };
+  const save0 = async (force) => {
+    // L'espace pro doit être ENTIÈREMENT chargé avant d'enregistrer : sinon produits, devis, abonnements, bandeau et compta partiraient vides (perte de données)
+    const A0 = window.__KA, L0 = (window.__KRS && window.__KRS.A) || {}; if (!A0 || !A0.data || KR_AKEYS.some((k) => L0[k] != null && A0[k] == null && ['opts', 'cpt'].includes(k))) return;
     if (saving) return; let s, p;
     saving = true;
-    try { const se = JSON.parse(await krPack(JSON.stringify(SITE_EDIT), 'media')); s = await krPack(JSON.stringify({ ...snap(), SITE_EDIT: se }), 'pmedia'); p = JSON.stringify({ ...pub(), siteEdit: se }); } catch (e) { saving = false; return; }
+    try { const se = JSON.parse(await krPack(JSON.stringify(SITE_EDIT), 'media')); s = await krPack(JSON.stringify({ ...snap(), SITE_EDIT: se }), 'pmedia'); p = await krPack(JSON.stringify({ ...pub(), siteEdit: se }), 'media'); } catch (e) { saving = false; return; }
     saving = false;
+    if (s === last && p === lastPub) krSaveErr('');
     if (!force && s === last && p === lastPub) return;
     saving = true;
     try {
@@ -184,9 +189,9 @@ if (KRM === 'pro' && KK) {
       if (s !== last) { if (s.length > 950000) console.warn('Kroma : données volumineuses');
         // Vérification obligatoire auprès du serveur : si elle échoue (réseau pas encore revenu au réveil de l'iPhone),
         // on n'enregistre PAS (sinon un appareil resté endormi avec d'anciennes données écraserait les dernières modifications) ; nouvel essai 4 s plus tard.
-        let cur; try { cur = await KK.getDoc(KK.doc(KK.db, 'state', KRU.uid)); } catch (e) { saving = false; krBackup(s, Date.now()); return; }
+        let cur; try { cur = await KK.getDoc(KK.doc(KK.db, 'state', KRU.uid)); } catch (e) { saving = false; krBackup(s, Date.now()); krSaveErr('pas de réseau'); return; }
         if (cur && cur.metadata && cur.metadata.fromCache) { saving = false; return; }
-        if (cur.exists() && (((+cur.data().at || 0) !== myAt && cur.data().json !== s) || (+cur.data().ver || 0) > KR_VER)) { saving = false; krStale(); return; }
+        if (cur.exists() && (((+cur.data().at || 0) !== myAt && cur.data().json !== s) || (+cur.data().ver || 0) > KR_VER)) { saving = false; if (last && s !== last) await krBackup(s, Date.now()); krStale(); return; }
         const at = Date.now(), base = cur.exists() ? (+cur.data().at || 0) : 0;
         const pAt = myAt, pLast = last; myAt = at; last = s;
         try { await KK.setDoc(KK.doc(KK.db, 'state', KRU.uid), { json: s, at, ver: KR_VER, base }); } catch (e) { myAt = pAt; last = pLast; if (e && /permission/i.test(e.code || e.message || '')) { saving = false; krStale(); return; } throw e; }
@@ -213,8 +218,8 @@ if (KRM === 'pro' && KK) {
   window.__KORDpoll = ordPoll;
   if (/[?&]stripe=(ok|retry)/.test(location.search)) setTimeout(() => { try { history.replaceState(null, '', location.pathname); document.querySelector('[data-t="encaisser"]')?.click(); } catch (e) { /* */ } }, 1500); setTimeout(ordPoll, 2500); setInterval(ordPoll, 60000); addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') ordPoll(); });
   try { KK.onSnapshot(KK.doc(KK.db, 'state', KRU.uid), (d) => { if (!d.exists() || (d.metadata && d.metadata.hasPendingWrites)) return; const at = +d.data().at || 0; if (at > myAt && d.data().json !== last) krStale(); }, () => {}); } catch (e) { /* */ }
-  // Retour dans l'appli après plus de 3 min en arrière-plan : on recharge les données du serveur avant toute action
-  let hidAt = 0; addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { hidAt = Date.now(); save(); } else if (hidAt && Date.now() - hidAt > 180000 && !stale) { stale = true; location.reload(); } }, true);
+  // Retour dans l'appli : on compare tout de suite avec le serveur (rechargement seulement si une version plus récente existe)
+  let hidAt = 0; addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') hidAt = Date.now(); else if (hidAt && Date.now() - hidAt > 20000 && !stale) KK.getDoc(KK.doc(KK.db, 'state', KRU.uid)).then((d) => { if (d.exists() && (+d.data().at || 0) > myAt && d.data().json !== last) krStale(); }).catch(() => {}); }, true);
   window.__KSITE = SITE_EDIT; window.__KPACKS = PACKS_SOLD; window.__KMSGS = MSGS;
   setInterval(save, 4000);
   addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') save(true); });

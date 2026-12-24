@@ -313,6 +313,9 @@ body{background:var(--outer);overflow-x:clip}
 @media(min-width:600px){.phone{margin:20px auto;height:880px;border:10px solid #2b1a29;border-radius:40px;box-shadow:0 30px 60px rgba(43,26,41,.25)}}
 .screen{flex:1;min-height:0;overflow-y:auto;position:relative;-webkit-overflow-scrolling:touch}
 .phone .tabs{position:absolute}.phone .isheet{position:absolute}.phone.mode-client .tabs{display:none}
+/* Espace pro sur téléphone/tablette : c'est la page elle-même qui défile (pas un cadre imbriqué, qui se figeait sur iPhone) */
+@media (max-width:599px),(pointer:coarse){.kr-pro #phone{height:auto;min-height:100vh;min-height:100dvh;overflow:visible;display:block;margin:0 auto;border:0;border-radius:0;box-shadow:none}.kr-pro #phone.phone:not(.desk){max-width:none}
+.kr-pro #phone .screen{overflow:visible;min-height:0;-webkit-overflow-scrolling:auto}.kr-pro #phone .tabs,.kr-pro #phone .isheet,.kr-pro #phone .kfab,.kr-pro #phone #toast{position:fixed}.kr-pro .isheet-box{overscroll-behavior:contain}}
 .phone .burger{display:block}.phone .hactions{order:2}
 .phone nav.main{display:none;position:absolute;left:-16px;right:-16px;top:100%;background:var(--surface);border-bottom:1px solid var(--line);flex-direction:column;padding:8px 16px 16px}
 .phone nav.main.open{display:flex}.phone nav.main a{padding:12px}
@@ -3361,16 +3364,16 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
     const dr = d.getBoundingClientRect(), cr = c.getBoundingClientRect();
     d.scrollLeft += (cr.left - dr.left) - (dr.width - cr.width) / 2;
   }
-  const scEl = () => root.closest('.screen');
-  const scGet = () => { const e = scEl(); return e && e.scrollHeight > e.clientHeight + 4 ? e.scrollTop : (window.scrollY || 0); };
-  const scSet = (y) => { const e = scEl(); if (e) e.scrollTop = y; window.scrollTo?.(0, y); };
+  const scEl = () => { const e = root.closest('.screen'); return e && getComputedStyle(e).overflowY !== 'visible' ? e : null; }; // null : c'est la page qui défile
+  const scGet = () => { const e = scEl(); return e ? e.scrollTop : (window.scrollY || 0); };
+  const scSet = (y) => { const e = scEl(); if (e) e.scrollTop = y; else window.scrollTo?.(0, y); };
   // iPhone/iPad : pas d'entrées d'historique (le retour natif de Safari/de l'appli entrait en conflit et figeait l'écran) ;
   // le glissé depuis le bord gauche est géré ici, directement.
   const KR_IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   function go(tab, extra = {}, noHist) { try { closeSheet(); document.querySelectorAll('.isheet').forEach((x) => x.remove()); document.documentElement.style.overflow = ''; document.body.style.overflow = ''; } catch (x) { /* */ } if (A.tab === 'plus' && tab !== 'plus') A.plusY = scGet();
     const back = tab === 'plus' && A.tab !== 'plus' && (PARENT[A.tab] === 'plus' || !['jour', 'ajout', 'encaisser', 'clientes', 'compta'].includes(A.tab));
     A.tab = tab; Object.assign(A, extra); render();
-    if (back && A.plusY) requestAnimationFrame(() => { scSet(A.plusY); if (KR_IOS) setTimeout(() => { const y = scGet(); scSet(y + 1); scSet(y); }, 80); }); else scSet(0);
+    if (back && A.plusY) scSet(A.plusY); else scSet(0);
   }
   // retour : bouton « précédent » du téléphone, ou glisser depuis le bord gauche de l'écran
   let swipeBack = null;
@@ -7204,7 +7207,7 @@ Réponds UNIQUEMENT avec un objet JSON dont les clés sont ${SITE_F.map((f) => f
     const nom = [U.fn, U.ln].filter(Boolean).join(' '), adr = [E.adresse, E.ville].filter(Boolean).join(', ').replace(/<br>/g, ', ');
     if (demo(I.nom, 'Prénom Nom') && nom) I.nom = nom; if (demo(I.ens, 'Votre institut') && U.nom) I.ens = U.nom; if (demo(I.adr, '1 rue de l’Exemple, 00000 Ville') && adr) I.adr = adr;
     if (demo(I.mail, 'contact@exemple.fr') && U.email) I.mail = U.email; if (!I.siren && U.siret) { I.siret = I.siret || U.siret; I.siren = String(U.siret).slice(0, 9); } }
-  function compta() { const sc = document.getElementById('screen'), was = !!document.querySelector('#view .cpt'), y = sc ? sc.scrollTop : window.scrollY;
+  function compta() { const sc = scEl(), was = !!document.querySelector('#view .cpt'), y = sc ? sc.scrollTop : window.scrollY;
     comptaRender(); if (was) requestAnimationFrame(() => { if (sc) sc.scrollTop = y; else window.scrollTo(0, y); }); }
   function comptaRender() {
     const t = now().date;
