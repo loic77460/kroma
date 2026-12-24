@@ -16,7 +16,7 @@ h1{font-size:28px;margin:6px 0 4px}h2{font-size:20px;margin:0 0 10px}.mut{color:
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:10px 0}
 .tabs{position:sticky;top:0;z-index:3;display:flex;overflow-x:auto;scrollbar-width:none;gap:4px;margin:14px 0 8px;padding:5px;border-radius:16px;background:var(--soft)}
 .tabs button{font:600 14px Outfit,sans-serif;border:0;background:transparent;color:var(--mute);padding:10px 4px;border-radius:12px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
-.tabs button i{font-style:normal;font-size:18px}.tabs button[aria-selected="true"]{background:#fff;color:var(--acc);box-shadow:0 2px 8px #4f46e522}
+.tabs button{position:relative}.bdg{position:absolute;top:2px;right:6px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#e11d48;color:#fff;font:700 11px/18px Outfit,sans-serif;box-shadow:0 0 0 2px #fff}.tabs button i{font-style:normal;font-size:18px}.tabs button[aria-selected="true"]{background:#fff;color:var(--acc);box-shadow:0 2px 8px #4f46e522}
 .btn{font:600 15px Outfit,sans-serif;border:0;border-radius:12px;padding:11px 16px;background:var(--acc);color:#fff;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px}
 .btn.gh{background:#eef0f7;color:var(--ink)}.btn.bad{background:#fde8e8;color:var(--bad)}.btn.sm{padding:8px 12px;font-size:14px}.btn:disabled{opacity:.55}
 label{display:block;font-weight:600;font-size:14px;margin:10px 0 4px}
@@ -95,7 +95,7 @@ function start(){
   K.onAuthStateChanged(K.auth,async u=>{U=u&&!u.isAnonymous?u:null;$('who').innerHTML=U?esc(U.email)+' · <a href="#" id="out">Déconnexion</a>':'';
     if(!U){show('vAuth');return}
     try{const d=await K.getDoc(K.doc(K.db,'clients',U.uid));ME=d.exists()?d.data():{}}catch{ME={}}
-    $('hello').textContent='Bonjour'+(ME.first?' '+ME.first:'')+' !';show('vMain');RDV=null;tab(TAB)});
+    $('hello').textContent='Bonjour'+(ME.first?' '+ME.first:'')+' !';show('vMain');RDV=null;tab(TAB);setTimeout(badges,300)});
   document.addEventListener('click',async e=>{if(e.target.id==='out'){e.preventDefault();await K.signOut(K.auth)}});
   document.querySelectorAll('.switch [data-m]').forEach(b=>b.onclick=()=>{document.querySelectorAll('.switch [data-m]').forEach(x=>x.setAttribute('aria-pressed',x===b));$('fIn').hidden=b.dataset.m!=='in';$('fUp').hidden=b.dataset.m!=='up';say('')});
   $('fIn').onsubmit=async e=>{e.preventDefault();say('Connexion…',true);try{await K.signInWithEmailAndPassword(K.auth,$('i-m').value.trim(),$('i-w').value);say('',true)}catch(x){say(x&&x.code==='auth/invalid-credential'?'E-mail ou mot de passe incorrect.':K.errFr(x))}};
@@ -104,7 +104,7 @@ function start(){
     try{const c=await K.createUserWithEmailAndPassword(K.auth,m,w);await K.setDoc(K.doc(K.db,'clients',c.user.uid),{first:f,last:l,email:m,phone:'',optIn:false,at:Date.now()});K.sendEmailVerification(c.user,{url:location.origin+'/compte'}).catch(()=>{});ME={first:f,last:l,email:m};$('hello').textContent='Bonjour '+f+' !'}catch(x){say(K.errFr(x))}};
   document.querySelectorAll('.tabs [data-t]').forEach(b=>b.onclick=()=>tab(b.dataset.t));
 }
-function tab(t){TAB=t;history.replaceState(null,'','#'+t);document.querySelectorAll('.tabs [data-t]').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));
+function tab(t){TAB=t;try{const k='krSeen_'+(U&&U.uid)+'_'+t;localStorage.setItem(k,String(Date.now()));const b=document.querySelector('.tabs [data-t="'+t+'"] .bdg');if(b&&t!=='devis'&&t!=='ord')b.remove()}catch(e){}history.replaceState(null,'','#'+t);document.querySelectorAll('.tabs [data-t]').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===t));
   ({rdv:paneRdv,find:paneFind,packs:panePacks,msgs:paneMsgs,me:paneMe,favs:paneFavs,wait:paneWait,fid:paneFid,docs:paneDocs,ord:paneOrd,devis:paneDevis}[t]||paneRdv)()}
 const P=h=>$('pane').innerHTML=h;
 const avHtml=(a,z=40)=>a&&/^data:image\/(jpeg|png|webp);base64,/.test(a)?`<img src="${a}" alt="" style="width:${z}px;height:${z}px;border-radius:50%;object-fit:cover">`:`<span style="width:${z}px;height:${z}px;border-radius:50%;display:inline-grid;place-items:center;background:linear-gradient(135deg,#c7d2fe,#f5d0fe);color:#3730a3;font-weight:700;font-size:${Math.round(z/2.4)}px">${esc(((ME.first||U&&U.email||'?')[0]||'?').toUpperCase())}</span>`;
@@ -131,6 +131,17 @@ async function paneFid(){P('<h2>Mes cartes de fidélité</h2><p class="mut">Char
 // Documents partagés par mes pros
 const eu2=n=>(Math.round((+n||0)*100)/100).toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2})+' €';
 async function ordApi(b){const tk=await U.getIdToken();const r=await fetch('/api/order',{method:'POST',headers:{authorization:'Bearer '+tk,'content-type':'application/json'},body:JSON.stringify(b)});return r.json()}
+// Pastilles sur les onglets : nouveaux RDV, devis à accepter, commandes à payer ou prêtes, nouveaux forfaits et documents
+async function badges(){if(!U)return;const seen=t=>+(localStorage.getItem('krSeen_'+U.uid+'_'+t)||0),put=(t,n)=>{const b=document.querySelector('.tabs [data-t="'+t+'"]');if(!b)return;let x=b.querySelector('.bdg');if(!n){x&&x.remove();return}if(!x){x=document.createElement('span');x.className='bdg';b.appendChild(x)}x.textContent=n>9?'9+':n};
+  const q=async(c,f,v)=>{try{return(await K.getDocs(K.query(K.collection(K.db,c),K.where(f,'==',v)))).docs.map(d=>({id:d.id,...d.data()}))}catch(e){return[]}};
+  const today=new Date().toISOString().slice(0,10);
+  q('bookings','client',U.uid).then(L=>put('rdv',L.filter(b=>b.status==='confirmed'&&b.date>=today&&(b.createdAt||0)>seen('rdv')).length));
+  q('packs','email',String(U.email||'').toLowerCase()).then(L=>put('packs',L.filter(p=>(p.at||Date.parse(p.date||'')||0)>seen('packs')&&(+p.used||0)<(+p.n||0)).length));
+  q('docs','client',U.uid).then(L=>put('docs',L.filter(d=>(d.at||0)>seen('docs')).length));
+  ordApi({action:'quotes'}).then(j=>put('devis',(j.quotes||[]).filter(x=>x.status==='sent').length)).catch(()=>{});
+  ordApi({action:'mine'}).then(j=>put('ord',(j.orders||[]).filter(o=>o.status==='pending'||o.status==='ready').length)).catch(()=>{});
+  try{loadThr().then(()=>put('msgs',(THR||[]).filter(t=>t.unreadClient||((t.at||0)>seen('msgs')&&t.last==='pro')).length)).catch(()=>{})}catch(e){}}
+setInterval(()=>{if(U&&document.visibilityState==='visible')badges()},60000);
 async function paneDevis(){P('<h2>Mes devis</h2><p class="mut">Chargement…</p>');let L=[];try{const j=await ordApi({action:'quotes'});if(j.error)throw 0;L=j.quotes||[]}catch(e){return P('<h2>Mes devis</h2><div class="card">Impossible de charger vos devis pour le moment.</div>')}
   if(TAB!=='devis')return;P(`<h2>Mes devis</h2><p class="mut">Les devis que vos pros vous envoient. Lisez-les et acceptez-les en ligne ; vos séances apparaissent ensuite dans « Forfaits ».</p>${L.length?L.map(q=>`<div class="card"><b>${esc(q.title||'Devis')}</b><br><span class="mut" style="font-size:14px">${esc(q.siteName||q.site||'')} · ${new Date(q.at||Date.now()).toLocaleDateString('fr-FR')}</span><br><b>${eu2(q.total)}</b> · ${q.status==='accepted'?`<span style="color:#16a34a">✓ accepté${q.acceptedAt?' le '+new Date(q.acceptedAt).toLocaleDateString('fr-FR'):''}</span>`:'<span class="mut">à accepter</span>'}<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap">${q.status==='accepted'&&q.site?`<a class="btn sm" href="/${encodeURIComponent(q.site)}?devis=${encodeURIComponent(q.id)}#reserver">Réserver mes séances</a>`:''}<a class="btn sm${q.status==='accepted'?' gh':''}" href="/devis?id=${encodeURIComponent(q.id)}">${q.status==='accepted'?'Revoir le devis':'Lire et accepter'}</a></div></div>`).join(''):'<div class="card">Aucun devis pour l’instant.</div>'}`)}
 async function paneOrd(){P('<h2>Mes commandes</h2><p class="mut">Chargement…</p>');let L=[];try{const j=await ordApi({action:'mine'});if(j.error)throw 0;L=j.orders||[]}catch(e){return P('<h2>Mes commandes</h2><div class="card">Impossible de charger vos commandes pour le moment.</div>')}
