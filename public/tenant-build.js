@@ -225,7 +225,7 @@ const KT_SANTE = ${T.sante ? 'true' : 'false'};
 
     // 6. Couleurs et polices du thème choisi
     const th = THEMES[T.theme] || THEMES.bella;
-    const vars = `--bg:${th[0]};--surface:${th[1]};--ink:${th[2]};--muted:${th[3]};--line:${th[4]};--plum:${th[5]};--plum-soft:${th[6]};--gold:${th[7]};--on-plum:${th[8]};--f-display:${th[9]};--f-body:${th[10]}`;
+    const vars = `--bg:${th[0]};--surface:${th[1]};--ink:${th[2]};--muted:${th[3]};--line:${th[4]};--plum:${th[5]};--plum-soft:${th[6]};--gold:${th[7]};--on-plum:${th[8]};--f-display:${th[9]};--f-body:${th[10]}${/^#[0-3]/.test(th[0]) ? ';--hatch:rgba(255,255,255,.07);--ok:#7fcf9f;--ok-soft:#1d2b22;--warn:#f0a07f' : ';--hatch:color-mix(in srgb,var(--line) 70%,transparent);--ok:#2f7a4f;--ok-soft:#e5f2ea;--warn:#a14a2b'}`;
     rep('</head>', `<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&family=Fraunces:opsz,wght@9..144,500&family=DM+Serif+Display&family=Syne:wght@600;700&family=Oswald:wght@500;600&display=swap" rel="stylesheet"><style id="kroma-theme">:root{${vars}}@media (prefers-color-scheme:dark){:root{${vars};color-scheme:${T.theme === 'nuit' ? 'dark' : 'light'}}}</style>\n</head>`);
 
     // 6 bis. Nouveau compte : aucune donnée d'exemple (compta, avis, notes de frais, prêts…)
