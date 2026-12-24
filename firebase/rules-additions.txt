@@ -80,3 +80,5 @@
         && (!('at' in resource.data) || request.resource.data.base == resource.data.at));
       allow delete: if isAdmin() || (signed() && me() == uid);
     }
+
+    // 24/12/2026 — pushsubs, srvconf, statebak, statebakidx : écrits et lus par le serveur seulement (aucune règle à ajouter, fermés par défaut)

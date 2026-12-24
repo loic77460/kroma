@@ -3385,6 +3385,7 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
   // Aucune manipulation de l'historique : sur iPhone, réécrire l'historique pendant le glissé « retour » du système figeait l'écran.
   // Si le système revient malgré tout à une page précédente, elle est rechargée (voir pageshow).
   window.addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });
+  window.__KRgo = (p) => { try { if (pageOk(p)) go(p); } catch (x) { /* */ } };
   function render() {
     if (teamOn() && role() !== 'gerant') A.proF = ME();
     if (A.data && !pageOk(A.tab)) A.tab = 'jour';
@@ -4150,7 +4151,7 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
         ['devis', '✍️', 'Devis et plans de cure', 'Proposition acceptée et signée en ligne, puis forfait en un geste'],
         ['abos', '🔁', 'Abonnements d’entretien', ABOS().subs.length ? `${ABOS().subs.filter((s) => s.state !== 'stopped').length} abonné(e)s` : 'Une séance par mois, prélevée chaque mois'],
         ['liste', '📋', 'Tous les rendez-vous', 'Liste des RDV à venir'],
-        ['notifs', '🔔', 'Notifications des nouveaux RDV', 'Être prévenue sur ce téléphone à chaque réservation'],
+        ['notifs', '🔔', 'Notifications', 'RDV, commandes, messages, devis : être prévenu(e) sur ce téléphone'],
         ['stats', '📊', 'Statistiques', 'Rendez-vous, chiffre d’affaires, client(e)s, visites du site'],
         ['ouvrir', '🕘', 'Horaires et créneaux en ligne', 'Vos horaires, ouvrir ou fermer des créneaux'],
         ['partage', '🔗', 'Partager mon site', 'Envoyer le lien par SMS, e-mail, WhatsApp ou QR code'],
@@ -4986,16 +4987,13 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
   // ---------------- NOTIFICATIONS ----------------
   async function notifs() {
     const st = api.pushStatus ? await api.pushStatus() : 'inconnu';
-    $('#view').innerHTML = `<span class="eyebrow">Plus</span><h1>Être prévenue</h1>
-      <p class="lead">À chaque réservation en ligne, vous êtes prévenue de trois façons :</p>
-      <div class="card"><b>🔔 Notification sur ce téléphone</b> (gratuit)<br><span class="muted">« Nouveau RDV : Sophie L. · Remplissage · mardi 14h00 », avec le commentaire de la client(e). Touchez-la pour ouvrir l’agenda au bon jour.</span>
-        <p style="margin:10px 0 0">${st === 'on' ? '<span class="pill ok">activée sur ce téléphone</span>' : st === 'denied' ? '<span class="pill warn">bloquée dans les réglages du téléphone</span>' : ''}</p>
-        <div id="n-msg"></div>${st === 'on' ? '' : '<button type="button" class="btn" id="n-on" style="margin-top:10px">Activer les notifications</button>'}
-        <p class="muted">Sur iPhone : installez d’abord l’agenda sur l’écran d’accueil (bouton « Installer » en haut), ouvrez-le depuis l’icône, puis activez ici.</p></div>
-      <div class="card"><b>✉︎ E-mail</b> à bella-nails.concept@hotmail.com<br><span class="muted">Avec le détail du RDV (actif dès que les e-mails Brevo sont configurés).</span></div>
-      <div class="card"><b>💶 App Stripe</b><br><span class="muted">Comme aujourd’hui, Stripe vous signale chaque acompte payé.</span></div>
-      <h3>Et la client(e) ?</h3>
-      <div class="card"><span class="muted">Elle reçoit un e-mail de confirmation avec la date, l’heure, l’adresse, votre téléphone, la règle des 72 h et les boutons « Ajouter à mon agenda » et « Itinéraire », en plus du reçu Stripe. Pour un RDV ajouté à la main, utilisez « 📩 SMS de confirmation » sur la fiche du RDV : il part de votre numéro.</span></div>`;
+    $('#view').innerHTML = `<span class="eyebrow">Plus</span><h1>Notifications</h1>
+      <p class="lead">Soyez prévenu(e) sur ce téléphone, même appli fermée.</p>
+      <div class="card"><b>🔔 Sur ce téléphone</b><br><span class="muted">Nouveau rendez-vous, annulation, commande, message, devis accepté ou refusé, paiement, liste d’attente. Une pastille rouge s’affiche sur l’icône et disparaît quand vous ouvrez l’appli.</span>
+        <p style="margin:10px 0 0">${st === 'on' ? '<span class="pill ok">activées sur ce téléphone</span>' : st === 'denied' ? '<span class="pill warn">bloquées : Réglages de l’iPhone › Notifications › Kroma Pro › Autoriser</span>' : st === 'no' ? '<span class="pill warn">indisponibles ici : ouvrez Kroma depuis l’icône de l’écran d’accueil</span>' : '<span class="pill warn">pas encore activées</span>'}</p>
+        <div id="n-msg"></div>${st === 'on' ? '<button type="button" class="btn ghost" id="n-test" style="margin-top:10px">M’envoyer un essai</button>' : '<button type="button" class="btn" id="n-on" style="margin-top:10px">Activer les notifications</button>'}</div>
+      <div class="card"><b>✉︎ Par e-mail</b><br><span class="muted">Les nouveaux rendez-vous et les commandes arrivent aussi à votre adresse e-mail.</span></div>`;
+    root.querySelector('#n-test')?.addEventListener('click', async (e) => { e.target.disabled = true; const r = await api.testPush().catch(() => ({})); e.target.disabled = false; $('#n-msg').innerHTML = r.sent ? '<div class="msg ok">Essai envoyé.</div>' : `<div class="msg err">L’essai n’est pas parti${r.error ? ' : ' + esc(r.error) : r.errs && r.errs.length ? ' (' + esc(r.errs.join(', ')) + ')' : ''}.</div>`; });
     root.querySelector('#n-on')?.addEventListener('click', async () => {
       try { const r = await api.enablePush(); $('#n-msg').innerHTML = `<div class="msg ok">${esc(r || 'Notifications activées.')}</div>`; setTimeout(notifs, 1200); }
       catch (e) { $('#n-msg').innerHTML = `<div class="msg err">${esc(e.message)}</div>`; }
@@ -6508,6 +6506,10 @@ date;heure;durée en minutes;nom du client;prestation;téléphone
       if (!cl.length) return toast('Aucun(e) client(e) inactif(ve) depuis plus de 3 ans.'); for (const c of cl) await anonClient(c); await refresh(); toast(`${cl.length} client(e)${cl.length > 1 ? 's' : ''} anonymisé(e)${cl.length > 1 ? 's' : ''}`); };
     $('#dn-del')?.addEventListener('click', () => { if ($('#dn-conf').value.trim().toUpperCase() !== 'SUPPRIMER') return toast('Tapez SUPPRIMER pour confirmer.', 'err'); A.delReq = addDays(now().date, 30); donnees(); toast('Démo : rien n’est supprimé ici.'); });
     $('#dn-undo')?.addEventListener('click', () => { A.delReq = null; donnees(); toast('Suppression annulée'); });
+    if (window.__krRecoverAsk) { const r = document.createElement('div'); r.className = 'card'; r.innerHTML = '<b>Il manque quelque chose ?</b><p class="muted" style="margin:4px 0 10px">Kroma cherche dans les copies de ce téléphone ce qui a disparu (produits, cures, adresses, bandeau…) et le remet, sans rien remplacer.</p><button type="button" class="btn">Chercher ce qui a disparu</button>'; $('#view h1').after(r);
+      r.querySelector('button').onclick = async (e) => { const b = e.target; b.disabled = true; try { if (!(await window.__krRecoverAsk())) toast('Rien ne manque par rapport aux copies de ce téléphone.'); } catch (x) { toast('Recherche impossible, réessayez', 'err'); } b.disabled = false; }; }
+    if (window.__krSrvBackups) window.__krSrvBackups().then((j) => { const L = j.list || []; if (!L.length || A.tab !== 'donnees') return; const x = document.createElement('div'); x.innerHTML = `<h3>Copies gardées par Kroma</h3><div class="card">${L.map((b) => `<div class="it"><span>${new Date(b.at).toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</span><button type="button" class="pill" data-sb="${esc(b.slot)}" style="cursor:pointer">Restaurer</button></div>`).join('')}</div>`; $('#view').appendChild(x);
+      x.querySelectorAll('[data-sb]').forEach((b) => b.onclick = async () => { if (b.dataset.s !== '1') { b.dataset.s = '1'; b.textContent = 'Confirmer : remplacer mes données'; return; } b.textContent = 'Restauration…'; try { const r = await window.__krSrvBackup(b.dataset.sb); if (!r.json) throw 0; await window.__krRestore(r.json); } catch (e) { toast('Restauration impossible, réessayez', 'err'); } }); }).catch(() => {});
     // Sauvegardes de cet appareil : revenir à un état précédent si des réglages ont disparu
     if (window.__krBackups) window.__krBackups().then((L) => { const box = document.createElement('div'); box.innerHTML = `<h3>Sauvegardes de cet appareil</h3><div class="card"><p class="muted" style="margin:0 0 8px">Une copie de vos données est gardée sur ce téléphone toutes les 10 minutes (les 30 dernières). Si des réglages ont disparu (bandeau, adresses, textes…), revenez à une sauvegarde d’avant.</p>${L.length ? L.slice(0, 30).map((b, i) => `<div class="it"><span>${new Date(b.at).toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}<br><small class="muted">${Math.round(b.size / 1024)} Ko</small></span><button type="button" class="pill" data-bk="${i}" style="cursor:pointer">Restaurer</button></div>`).join('') : '<p class="muted" style="margin:0">Pas encore de sauvegarde sur cet appareil : la première sera faite dans quelques minutes.</p>'}</div>`;
       const v = $('#view'); if (!v || A.tab !== 'donnees') return; v.appendChild(box);
