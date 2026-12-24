@@ -3188,10 +3188,11 @@ function mountBooking(root, api) {
       $('#s2').classList.add('hidden'); time(g.start); }); }
   // Forfaits en vente sur le site
   function sitePacks() { const L = SEANCES.filter((p) => p.online), w = $('#packs'); if (!w) return; if (!L.length) { w.innerHTML = ''; return; }
-    w.innerHTML = `<h3>Forfaits</h3>${L.map((p) => `<button type="button" class="svc" data-pk="${p.id}"><span>${esc(p.name)}<small>${p.n} séances · ${fmtEur(Math.round(p.price / p.n * 100) / 100)} la séance · valable ${p.months} mois</small></span><span class="p">${fmtEur(p.price)}</span></button>`).join('')}
-      <p class="muted" style="margin:6px 0 0">Déjà un forfait ? Réservez vos séances connecté(e) à votre compte : elles sont prises sur votre forfait, sans acompte. Vous suivez les séances restantes dans « Mes RDV ».</p>`;
+    w.innerHTML = `<h3 id="packs-t">Cures et forfaits</h3>${L.map((p) => `<button type="button" class="svc" data-pk="${p.id}"><span>${esc(p.name)}<small>${p.n} séances · ${fmtEur(Math.round(p.price / p.n * 100) / 100)} la séance · valable ${p.months} mois</small></span><span class="p">${fmtEur(p.price)}</span></button>`).join('')}
+      <p class="muted" style="margin:6px 0 0">Payées en une fois par carte, puis vous réservez vos séances une par une. Déjà une cure ? Réservez depuis votre espace client : aucun acompte.</p>`;
+    $('#pk-top')?.remove(); $('#svcs').insertAdjacentHTML('beforebegin', `<button type="button" class="btn ghost" id="pk-top" style="width:100%;margin:0 0 12px">🎟️ Voir les cures et forfaits (${L.length})</button>`); $('#pk-top').onclick = () => $('#packs-t').scrollIntoView({ behavior: 'smooth', block: 'center' });
     root.querySelectorAll('[data-pk]').forEach((b) => b.onclick = () => buyPack(SEANCES.find((p) => p.id === b.dataset.pk))); }
-  function buyPack(p) { if (!CLIENT_ME?.acc) return authSheet(() => buyPack(p));
+  function buyPack(p) { if (window.__KRbuyPack) return window.__KRbuyPack(p.id); if (window.__KRM) return psheet('<h3>Aperçu</h3><p>L’achat se fait depuis votre site en ligne.</p><button class="btn" data-x>OK</button>', (o) => { o.querySelector('[data-x]').onclick = () => o.remove(); }); if (!CLIENT_ME?.acc) return authSheet(() => buyPack(p));
     const me = CLIENT_ME.acc; psheet(`<h3>${esc(p.name)}</h3><p>${p.n} séances · <b>${fmtEur(p.price)}</b> · valable ${p.months} mois à partir de l’achat</p>
       ${(() => { const ph = me.phone || CLIENT_ME.phone || '', em = me.email || CLIENT_ME.email || ''; return `<input id="pk-n" type="hidden" value="${esc(me.first + ' ' + me.last)}">
       <div class="card" style="margin:8px 0"><b>${esc(me.first)} ${esc(me.last)}</b>${ph ? '<br>' + esc(ph) : ''}${em ? '<br>' + esc(em) : ''}<p class="muted" style="margin:4px 0 0;font-size:.85rem">Le forfait est rattaché à votre compte : vous le retrouvez dans « Mes RDV ».</p></div>
@@ -4167,7 +4168,7 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
         ['profil', '🙋', 'Ma présentation', [PROFIL.metier, SANTE ? 'profession de santé' : '', PROFIL.on ? 'visible sur votre site' : 'profession, installation, formation, diplômes'].filter(Boolean).join(' · ').replace(/^./, (x) => x.toUpperCase())],
         ['fiscal', '🗓️', 'Agenda fiscal', (() => { const n = fiscTasks().filter((t) => fiscState(t) === 'soon' || fiscState(t) === 'late').length; return n ? `<b>${n} échéance${n > 1 ? 's' : ''} à traiter</b>` : 'Déclarations et paiements à venir'; })()],
         ['collectifs', '👯', 'Cours collectifs', 'Yoga, pilates, sport, ateliers : des places à réserver'],
-        ['forfaits', '🎟️', 'Forfaits de séances', SEANCES.length ? `${SEANCES.length} forfait${SEANCES.length > 1 ? 's' : ''} · ${PACKS_SOLD.filter((x) => x.used < x.n).length} en cours` : 'Vendre 5, 10 ou 20 séances d’un coup'],
+        ['forfaits', '🎟️', 'Cures et forfaits', SEANCES.length ? `${SEANCES.length} forfait${SEANCES.length > 1 ? 's' : ''} · ${PACKS_SOLD.filter((x) => x.used < x.n).length} en cours` : 'Vendre 5, 10 ou 20 séances d’un coup'],
         ['attente', '⏳', 'Liste d’attente', WAITLIST.length ? `<b>${WAITLIST.length} personne${WAITLIST.length > 1 ? 's' : ''} en attente</b>` : 'Prévenir quand une place se libère'],
         ['parrain', '🤝', 'Parrainer un(e) collègue', 'Un mois offert pour vous et pour elle ou lui'],
         ['options', '🎁', 'Fidélité et bons cadeaux', (OPT().fid.on || OPT().gift.on) ? [OPT().fid.on && 'Carte de fidélité', OPT().gift.on && 'Bons cadeaux'].filter(Boolean).join(' et ') + ' activés' : 'Au choix : carte de fidélité, bons cadeaux à vendre'],
@@ -4469,7 +4470,7 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
     root.querySelectorAll('[data-ocx]').forEach((b) => b.onclick = async () => { if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Touchez encore pour annuler la commande'; return; } if (await oSet(b.dataset.ocx, 'cancelled')) { produits(); toast('Commande annulée (pensez à rembourser si elle était payée)'); } });
     $('#pd-pay')?.addEventListener('click', () => stripeSetup(() => produits()));
     root.querySelectorAll('[data-oinv]').forEach((b) => b.onclick = () => window.__KRinvOrder(window.__KORD.find((x) => x.id === b.dataset.oinv)));
-    $('#pd-new').onclick = () => prodSheet(-1); root.querySelectorAll('[data-pe]').forEach((b) => b.onclick = () => prodSheet(+b.dataset.pe));
+    if (P.length) liveBox('shop'); $('#pd-new').onclick = () => prodSheet(-1); root.querySelectorAll('[data-pe]').forEach((b) => b.onclick = () => prodSheet(+b.dataset.pe));
     root.querySelectorAll('[data-rest]').forEach((b) => b.onclick = () => { const p = P[+b.dataset.rest]; sheet(`<h3>Réassort · ${esc(p.name)}</h3><label for="rs-q">Quantité reçue</label><input id="rs-q" inputmode="numeric" value="6"><p class="muted" style="margin:6px 0 0">L’achat n’est pas ajouté à votre compta : la facture du fournisseur apparaît déjà sur votre relevé bancaire.</p><button type="button" class="btn" data-ok style="margin-top:10px">Enregistrer</button>`, (o) => {
       o.querySelector('[data-ok]').onclick = () => { const q = Math.max(1, parseInt(o.querySelector('#rs-q').value, 10) || 0); p.stock += q; closeSheet(); produits(); toast(`Stock mis à jour : ${p.stock}`); }; }); });
     root.querySelectorAll('[data-sell]').forEach((b) => b.onclick = async () => { const p = P[+b.dataset.sell]; let CL = []; try { CL = await getClients(); } catch (x) { CL = []; }
@@ -4944,6 +4945,7 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
     $('#view').innerHTML = `<span class="eyebrow">Tarifs</span><h1>Mes tarifs</h1>
       <p class="lead">Un seul endroit : vos changements mettent à jour la page Honoraires du site et les prix de la réservation en ligne.</p>
       ${tvaOn() ? '<div class="card" style="border-left:4px solid var(--accent)"><b>Vous êtes redevable de la TVA.</b> Saisissez vos prix <b>HT</b> : votre site et la réservation affichent automatiquement le <b>TTC</b> (+20 %), et vos factures détaillent HT, TVA et TTC.</div>' : (A.cpt && A.cpt.tva && A.cpt.tva.soon && !SANTE ? '<div class="card"><b>Seuil de franchise de TVA dépassé cette année.</b> La TVA s’appliquera au 1er janvier : vos prix saisis deviendront HT et le site affichera le TTC.</div>' : '')}
+      <div class="card"><b>🎟️ Une cure de plusieurs séances ?</b><p class="muted" style="margin:4px 0 10px">Créez-la dans « Cures et forfaits » : elle s’affiche toute seule dans vos Tarifs et dans la réservation, et se paie en une fois par carte.</p><button type="button" class="btn sm ghost" id="t-cure">Mes cures et forfaits</button></div>
       <p class="muted">Rangez vos prestations par catégorie (ongles, pressothérapie, soins du visage…). Chaque catégorie devient un bloc sur la page Honoraires du site.</p>
       ${T.sections.map((sec, si) => `<div class="card"><div style="display:flex;gap:6px;align-items:center;margin-bottom:6px"><input class="sec" data-si="${si}" value="${esc(sec.titre)}" placeholder="Nom de la catégorie" style="font-weight:600" aria-label="Nom de la catégorie"><button type="button" class="x" data-up="${si}" ${si ? '' : 'disabled style="opacity:.3"'} aria-label="Monter la catégorie">↑</button><button type="button" class="x" data-delsec="${si}" aria-label="Supprimer la catégorie">Supprimer</button></div>
         ${sec.lignes.map((l, li) => `<div style="border-top:1px dashed var(--line);padding:8px 0">
@@ -4955,7 +4957,7 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
         <div class="quick">${['Soins du visage', 'Épilation', 'Regard (cils, sourcils)', 'Massages', 'Coiffure', 'Bons cadeaux'].filter((x) => !T.sections.some((s) => s.titre === x)).map((x) => `<button type="button" data-sug="${esc(x)}">＋ ${esc(x)}</button>`).join('')}</div></div>
       <div id="t-err"></div>
       <button type="button" class="btn" id="t-save" style="position:sticky;bottom:calc(96px + env(safe-area-inset-bottom,0px));z-index:5;box-shadow:0 6px 18px rgba(0,0,0,.18)">Enregistrer les tarifs</button>`;
-    root.querySelectorAll('input[data-f]').forEach((i) => i.oninput = () => { T.sections[i.dataset.si].lignes[i.dataset.li][i.dataset.f] = i.value; });
+    $('#t-cure')?.addEventListener('click', () => go('forfaits')); root.querySelectorAll('input[data-f]').forEach((i) => i.oninput = () => { T.sections[i.dataset.si].lignes[i.dataset.li][i.dataset.f] = i.value; });
     root.querySelectorAll('input.sec').forEach((i) => i.oninput = () => { T.sections[i.dataset.si].titre = i.value; });
     root.querySelectorAll('[data-add]').forEach((b) => b.onclick = () => { T.sections[b.dataset.add].lignes.push({ libelle: '', detail: '', prix: '' }); tarifs(); });
     root.querySelectorAll('[data-del]').forEach((b) => b.onclick = () => { const [si, li] = b.dataset.del.split('-').map(Number); T.sections[si].lignes.splice(li, 1); tarifs(); });
@@ -5117,7 +5119,7 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
       const c = cashedOf(b); if (!c) continue;
       const r = restOf(b); if (r > 0) L.push({ date: c.date, who: b.name, lib: b.serviceName, mode: c.mode, m: r, bk: b.id, kind: 'solde' });
     }
-    if ((A.cptOwner || TEAM[0].id) === TEAM[0].id) for (const x of PACKS_SOLD) L.push({ date: x.date, who: x.name, lib: 'Forfait · ' + (packOf(x)?.name || ''), mode: x.mode, m: x.price, kind: 'forfait' });
+    if ((A.cptOwner || TEAM[0].id) === TEAM[0].id) for (const x of PACKS_SOLD) if (x.source !== 'devis') L.push({ date: x.date, who: x.name, lib: 'Forfait · ' + (packOf(x)?.name || ''), mode: x.mode, m: x.price, kind: 'forfait' });
     for (const x of (A.cpt?.recettes || [])) L.push({ ...x, manual: true });
     return L.sort((a, b) => b.date.localeCompare(a.date));
   }
@@ -6367,7 +6369,13 @@ date;capital;intérêts;assurance;capital restant dû
 
   // ================= FONCTIONS AJOUTÉES (déc. 2026) =================
   // Options activables (Plus › Fidélité et bons cadeaux), relances automatiques, notes client, données, trésorerie, comptable, justificatifs, comptes bancaires.
-  const OPT = () => A.opts || (A.opts = { fid: { on: false, n: 10, reward: 'La 10e prestation offerte' }, gift: { on: false, amounts: [30, 50, 80], months: 12 }, relance: { on: true, d1: 1, d2: 3, d3: 7 } });
+  const OPT = () => { const o = A.opts || (A.opts = {}); if (!o.fid) o.fid = { on: false, n: 10, reward: 'La 10e prestation offerte' }; if (!o.gift || !o.gift.amounts) o.gift = { on: false, amounts: [30, 50, 80], months: 12, ...(o.gift || {}) }; if (!o.relance) o.relance = { on: true, d1: 1, d2: 3, d3: 7 }; return o; };
+  // Témoin « en ligne » : relit le vrai site et compare avec ce que le pro a créé
+  async function liveBox(kind) { if (!window.__krLive || !$('#view h1')) return; const tab = A.tab, bx = document.createElement('div'); bx.className = 'card'; bx.innerHTML = '<span class="muted">Vérification de votre site…</span>'; ($('#view .lead') || $('#view h1')).after(bx);
+    try { await window.__Ksave(); } catch (x) { /* */ } let V = null; try { V = await window.__krLive(); } catch (x) { /* */ } if (A.tab !== tab || !bx.isConnected) return;
+    const O = OPT(), W = kind === 'shop' ? PRODS().filter((x) => x.online !== false && x.name && x.price > 0).map((x) => x.name) : kind === 'pack' ? SEANCES.filter((x) => x.online !== false).map((x) => x.name) : [O.fid.on && 'Carte de fidélité', O.gift.on && 'Bons cadeaux'].filter(Boolean);
+    const H = !V ? [] : kind === 'shop' ? (V.shop || []).map((x) => x.name) : kind === 'pack' ? (V.seances || []).map((x) => x.name) : [V.fid && 'Carte de fidélité', V.gift && 'Bons cadeaux'].filter(Boolean), ok = W.filter((x) => H.includes(x)), ko = W.filter((x) => !H.includes(x));
+    bx.innerHTML = !V ? '⚠️ Impossible de lire votre site pour le moment.' : `${ok.length ? `🟢 <b>En ligne sur votre site :</b> ${esc(ok.join(', '))}` : ''}${ko.length ? `${ok.length ? '<br>' : ''}🔴 <b>Pas encore en ligne :</b> ${esc(ko.join(', '))}` : ''}${!W.length ? '⚪ Rien à afficher sur votre site pour l’instant.' : ''}${SITE_URL ? `<br><a href="${esc(SITE_URL.replace(/#.*$/, ''))}" target="_blank" rel="noopener">Voir mon site</a>` : ''}`; }
   const GIFTS = () => A.gifts || (A.gifts = []);
   // TVA : les prix saisis par le pro sont HT ; une fois assujetti, le client paie le TTC (site, réservation, encaissement)
   const tvaOn = (d) => { const T = (A.cpt && A.cpt.tva) || {}; return T.reg && T.reg !== 'franchise' && !SANTE && (!T.since || !d || d >= T.since); };
@@ -6398,11 +6406,12 @@ date;capital;intérêts;assurance;capital restant dû
         ${O.fid.on ? `<div class="row2"><div><label for="o-fn">Nombre de venues</label><input id="o-fn" type="number" min="3" max="20" value="${O.fid.n}"></div><div><label for="o-fr">Récompense</label><input id="o-fr" value="${esc(O.fid.reward)}"></div></div>` : ''}</div>
       <div class="card"><label class="switch"><span><b>Bons cadeaux</b><br><span class="muted">Vendus sur votre site (paiement par carte) ou sur place, avec un code unique.</span></span><input type="checkbox" id="o-gift" ${O.gift.on ? 'checked' : ''}></label>
         ${O.gift.on ? `<div class="row2"><div><label for="o-ga">Montants proposés (€)</label><input id="o-ga" value="${O.gift.amounts.join(', ')}"></div><div><label for="o-gm">Validité (mois)</label><input id="o-gm" type="number" min="3" max="24" value="${O.gift.months}"></div></div>
-        <p class="muted" style="margin:8px 0 0">Sur votre site : un bouton « Offrir un bon cadeau ». Le bon est envoyé par e-mail à l’acheteur, en PDF à imprimer ou à transférer.</p>` : ''}</div>
+        <p class="muted" style="margin:8px 0 0">Sur votre site : un bouton « Offrir un bon cadeau ». Le bon est envoyé par e-mail à l’acheteur, à transférer ou à imprimer.${window.__KRM && !O.stripeOn ? ' <b>Reliez Stripe (Encaisser) pour le vendre en ligne</b> ; en attendant, le site indique qu’il est en vente au cabinet.' : ''}</p>` : ''}</div>
       ${O.gift.on ? `<h3>Bons cadeaux · ${G.filter((g) => g.rest > 0 && g.exp >= t).length} en cours</h3>
         <form class="card" id="g-f"><b>Vendre un bon sur place</b><div class="row2"><div><label for="g-m">Montant (€)</label><input id="g-m" type="number" min="5" step="1" value="${O.gift.amounts[1] || 50}"></div><div><label for="g-b">Offert par</label><input id="g-b" placeholder="Nom de l’acheteur"></div></div><label for="g-p">Pour</label><input id="g-p" placeholder="Nom du bénéficiaire"><div class="row2"><div><label for="g-pm">Payé par</label><select id="g-pm"><option>Carte bancaire</option><option>Espèces</option><option>Chèque</option><option>Virement</option><option>Wero</option></select></div><div><label for="g-e">E-mail pour l’envoyer (facultatif)</label><input id="g-e" type="email" inputmode="email" placeholder="acheteur@exemple.fr"></div></div><button class="btn" style="margin-top:10px">Créer le bon</button></form>
         <div class="card">${G.length ? G.slice().reverse().map((g) => `<div class="it"><span><b>${esc(g.code)}</b> · ${eu(g.amount)}${g.rest < g.amount ? ` · reste <b>${eu(g.rest)}</b>` : ''}<br><span class="muted">${esc(g.for || '—')} · de ${esc(g.buyer || '—')} · valable jusqu’au ${dFr(g.exp)}${g.rest <= 0 ? ' · utilisé' : g.exp < t ? ' · expiré' : ''}</span></span>${g.rest > 0 && g.exp >= t ? `<button type="button" class="pill" data-gsh="${g.code}" style="cursor:pointer;margin-right:4px">Partager</button><button type="button" class="pill" data-gdel="${g.code}" style="cursor:pointer;margin-right:4px">Supprimer</button><button type="button" class="pill" data-guse="${g.code}" style="cursor:pointer">Utiliser</button>` : ''}</div>`).join('') : '<span class="muted">Aucun bon pour l’instant.</span>'}</div>
         <p class="muted">Comptabilité : l’argent d’un bon est une recette le jour où il est payé (comptabilité d’encaissement). Quand il est utilisé, le rendez-vous est marqué « réglé par bon cadeau », sans nouvelle recette.</p>` : ''}`;
+    if (O.fid.on || O.gift.on) liveBox('opt');
     $('#o-fid').onchange = (e) => { O.fid.on = e.target.checked; options(); };
     $('#o-gift').onchange = (e) => { O.gift.on = e.target.checked; options(); };
     $('#o-fn')?.addEventListener('change', (e) => { O.fid.n = Math.min(20, Math.max(3, +e.target.value || 10)); });
@@ -6421,7 +6430,7 @@ date;capital;intérêts;assurance;capital restant dû
         o.querySelector('[data-sh="kr"]')?.addEventListener('click', async () => { const em = g.email || prompt('E-mail du destinataire'); if (!em) return; g.email = em.trim(); try { await window.__krGiftMail(g); toast('Bon envoyé à ' + g.email); } catch (x) { toast('Envoi impossible, réessayez', 'err'); } }); }); };
     root.querySelectorAll('[data-gsh]').forEach((b) => b.onclick = () => giftShare(GIFTS().find((x) => x.code === b.dataset.gsh)));
     root.querySelectorAll('[data-gdel]').forEach((b) => b.onclick = () => { if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Confirmer la suppression'; return; }
-      const L = GIFTS(), i = L.findIndex((x) => x.code === b.dataset.gdel); if (i >= 0) L.splice(i, 1); const C = ensureCpt(); C.recettes = (C.recettes || []).filter((r) => r.id !== 'r' + b.dataset.gdel); options(); toast('Bon supprimé (et retiré de la compta)'); });
+      const L = GIFTS(), i = L.findIndex((x) => x.code === b.dataset.gdel); if (i >= 0) L.splice(i, 1); (A.giftGone = A.giftGone || []).push(b.dataset.gdel); const C = ensureCpt(); C.recettes = (C.recettes || []).filter((r) => r.id !== 'r' + b.dataset.gdel); options(); toast('Bon supprimé (et retiré de la compta)'); });
     root.querySelectorAll('[data-guse]').forEach((b) => b.onclick = () => { const g = GIFTS().find((x) => x.code === b.dataset.guse);
       sheet(`<h3>Utiliser le bon ${esc(g.code)}</h3><p>Reste : <b>${eu(g.rest)}</b></p><label for="gu-m">Montant de la prestation (€)</label><input id="gu-m" type="number" step="0.01" min="0" value="${g.rest}"><button type="button" class="btn" id="gu-ok" style="margin-top:12px">Déduire du bon</button>`, (o) => {
         o.querySelector('#gu-ok').onclick = () => { const m = Math.min(g.rest, +o.querySelector('#gu-m').value || 0); g.rest = +(g.rest - m).toFixed(2); closeSheet(); options(); toast(g.rest > 0 ? `Reste ${eu(g.rest)} sur le bon` : 'Bon entièrement utilisé'); }; }); });
@@ -6982,14 +6991,15 @@ date;heure;durée en minutes;nom du client;prestation;téléphone
 
   // ---------- Forfaits de plusieurs séances ----------
   function forfaits() { const t = now().date, act = PACKS_SOLD.filter((x) => x.used < x.n && x.exp >= t);
-    $('#view').innerHTML = `<span class="eyebrow">Plus</span><h1>Forfaits de séances</h1><p class="lead">Vendez 5, 10 ou 20 séances d’un coup : coaching, sophrologie, massage, pressothérapie… Le client paie à l’achat, puis réserve ses séances sans acompte.</p>
-      <h3>Mes forfaits</h3><div class="card">${SEANCES.length ? SEANCES.map((p, i) => `<div class="it"><span><b>${esc(p.name)}</b><br><span class="muted">${p.n} séances · ${eu(p.price)} (${eu(Math.round(p.price / p.n * 100) / 100)} la séance) · ${p.months} mois${p.online ? ' · en vente sur le site' : ''}</span></span><button type="button" class="pill" data-pke="${i}" style="cursor:pointer">Modifier</button></div>`).join('') : '<span class="muted">Aucun forfait.</span>'}
+    $('#view').innerHTML = `<span class="eyebrow">Plus</span><h1>Cures et forfaits</h1><p class="lead">Vendez 5, 10 ou 20 séances d’un coup : coaching, sophrologie, massage, pressothérapie… Le client paie en une fois, puis réserve ses séances sans acompte. Vos cures s’affichent sur votre site, dans Tarifs et dans la réservation.</p>
+      ${window.__KRM && !OPT().stripeOn ? '<div class="card" style="border-left:4px solid var(--accent)"><b>Reliez Stripe pour vendre en ligne.</b> Vos cures sont déjà visibles sur le site, mais on ne peut les payer par carte qu’une fois Stripe relié (Encaisser › Paiement par carte vérifié).</div>' : ''}
+      <h3>Mes forfaits</h3><div class="card">${SEANCES.length ? SEANCES.map((p, i) => `<div class="it"><span><b>${esc(p.name)}</b><br><span class="muted">${p.n} séances · ${eu(p.price)} (${eu(Math.round(p.price / p.n * 100) / 100)} la séance) · ${p.months} mois${p.online ? ' · <b>sur le site</b>' : ' · pas sur le site (touchez Modifier)'}</span></span><button type="button" class="pill" data-pke="${i}" style="cursor:pointer">Modifier</button></div>`).join('') : '<span class="muted">Aucun forfait.</span>'}
         <button type="button" class="btn ghost" id="pk-add" style="width:100%;margin-top:10px">+ Créer un forfait</button></div>
       ${SEANCES.length ? `<button type="button" class="btn" id="pk-sell" style="width:100%">Vendre un forfait sur place</button>` : ''}
       <h3>Forfaits en cours · ${act.length}</h3><div class="card">${act.length ? act.map((x) => `<div class="it"><span><b>${esc(x.name)}</b> · ${esc(packOf(x)?.name || '')}<br><span class="muted">${x.n - x.used} séance${x.n - x.used > 1 ? 's' : ''} restante${x.n - x.used > 1 ? 's' : ''} sur ${x.n} · jusqu’au ${dFr(x.exp)} · ${esc(x.source || 'sur place')}</span></span><b>${x.used}/${x.n}</b></div>`).join('') : '<span class="muted">Aucun forfait en cours.</span>'}</div>
       <p class="muted">Compta : le forfait est une recette le jour où il est payé (en entier). Les séances réservées ensuite ne demandent ni acompte ni paiement, et n’ajoutent pas de recette. Un forfait non terminé à sa date limite reste acquis, sauf geste de votre part.</p>`;
     root.querySelectorAll('[data-pke]').forEach((b) => b.onclick = () => packSheet(+b.dataset.pke));
-    $('#pk-add').onclick = () => packSheet(-1);
+    if (SEANCES.length) liveBox('pack'); $('#pk-add').onclick = () => packSheet(-1);
     $('#pk-sell')?.addEventListener('click', () => sellPack()); }
   function packSheet(i) { const p = i >= 0 ? SEANCES[i] : { id: 'pk' + Date.now().toString(36), name: '', svcs: null, n: 10, price: 0, months: 12, online: true };
     sheet(`<h3>${i >= 0 ? 'Modifier le forfait' : 'Nouveau forfait'}</h3><label for="pf-n">Nom affiché</label><input id="pf-n" value="${esc(p.name)}" placeholder="Ex. Coaching · 10 séances">
@@ -7195,7 +7205,7 @@ Réponds UNIQUEMENT avec un objet JSON dont les clés sont ${SITE_F.map((f) => f
   // Après une modification, la liste reste à la même hauteur (pas de retour en haut)
   // Prépare la compta (données et réglages) même si l'onglet Compta n'a pas encore été ouvert
   // Seuils de franchise en base de TVA (2026) : au-delà du seuil majoré, TVA dès le jour du dépassement ; au-delà du seuil de base, TVA au 1er janvier suivant
-  function tvaWatch(C) { try { const T = C.tva; if (!T || T.reg !== 'franchise' || SANTE) return; const t = now().date, yr = t.slice(0, 4), R = (C.recettes || []), sum = (y, f) => R.filter((x) => String(x.date).startsWith(y) && f(x)).reduce((a, x) => a + (+x.m || 0), 0);
+  function tvaWatch(C) { try { const T = C.tva; if (!T || T.reg !== 'franchise' || SANTE) return; const t = now().date, yr = t.slice(0, 4), R = (() => { try { return cptRecettes(); } catch (x) { return C.recettes || []; } })(), sum = (y, f) => R.filter((x) => String(x.date).startsWith(y) && f(x)).reduce((a, x) => a + (+x.m || 0), 0);
       const isV = (x) => x.kind === 'produit' || x.kind === 'vente', sv = sum(yr, (x) => !isV(x)), vt = sum(yr, isV), svP = sum(String(+yr - 1), (x) => !isV(x)) || (+T.prev || 0), vtP = sum(String(+yr - 1), isV);
       const over = sv > 41250 || vt > 93500, base = svP > 37500 || vtP > 85000;
       if (over || base) { T.reg = 'rsi'; T.since = over ? t : `${yr}-01-01`; T.auto = t; setTimeout(() => { try { toast(`⚠️ Seuil de franchise de TVA dépassé : vous êtes redevable de la TVA ${over ? 'depuis aujourd’hui' : 'depuis le 1er janvier'}. Vos prix HT sont désormais affichés TTC (+20 %) pour vos client(e)s, et vos factures portent la TVA. Vérifiez dans Compta › TVA.`); } catch (x) { /* */ } }, 1500); try { window.__Ksave && window.__Ksave(); } catch (x) { /* */ } }
@@ -7782,8 +7792,9 @@ function honoraires() {
   q('#app').className = 'wrap narrow';
   q('#app').innerHTML = `<span class="eyebrow">Honoraires</span><h1>Tarifs</h1><p class="muted">Page Honoraires du site : elle suit les tarifs modifiés dans l’agenda d’Isabelle (Plus → Tarifs).</p>` +
     DEMO.tarifs.sections.map((s) => `<h3>${esc(s.titre)}</h3><div class="card">${s.lignes.map((l) => `<div class="it"><span>${esc(l.libelle)}${l.detail ? `<br><span class="muted">${esc(l.detail)}</span>` : ''}</span><b style="white-space:nowrap">${esc(l.prix)}</b></div>`).join('')}</div>`).join('') +
+    (() => { const L = SEANCES.filter((p) => p.online && p.price > 0); return L.length ? `<h3>Cures et forfaits</h3>${L.map((p) => `<div class="card"><div class="it"><span><b>${esc(p.name)}</b><br><span class="muted">${p.n} séances · ${fmtEur(Math.round(p.price / p.n * 100) / 100)} la séance · valable ${p.months || 12} mois</span></span><b style="white-space:nowrap">${fmtEur(p.price)}</b></div>${window.__KRbuyPack ? `<button type="button" class="btn sm" data-pkbuy="${esc(p.id)}" style="margin-top:10px">Acheter cette cure</button>` : ''}</div>`).join('')}` : ''; })() +
     `<button type="button" class="btn" id="goRdv" style="margin-top:16px">Prendre rendez-vous</button>`;
-  q('#goRdv').onclick = mountClient; q('#screen').scrollTop = 0;
+  q('#goRdv').onclick = mountClient; q('#app').querySelectorAll('[data-pkbuy]').forEach((b) => b.onclick = () => window.__KRbuyPack(b.dataset.pkbuy)); q('#screen').scrollTop = 0;
 }
 // ================= ESPACE CLIENT KROMA =================
 // Un seul compte client pour tous les pros Kroma : le client retrouve, déplace et annule ses RDV (coiffeur, ostéo, coach…).
