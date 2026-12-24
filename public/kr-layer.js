@@ -10,11 +10,23 @@ const krNoImg = (o) => Object.fromEntries(Object.entries(o || {}).filter(([k, v]
 // Images et pièces jointes : rangées à part (photos du site : publiques ; le reste : privé), le dossier garde seulement leur référence
 const KM = window.__KM || (window.__KM = new Map());
 const krShrink = (d) => new Promise((res) => { if (!/^data:image\//.test(d) || d.length < 800000) return res(d); const img = new Image(); img.onload = () => { const k = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height); let q = 0.85, o = c.toDataURL('image/jpeg', q); while (o.length > 800000 && q > 0.4) { q -= 0.1; o = c.toDataURL('image/jpeg', q); } res(o); }; img.onerror = () => res(''); img.src = d; });
+// Accès direct à la base par requêtes simples, avec délai maximum (rien ne peut rester figé)
+const krRest = (() => { const B = 'https://firestore.googleapis.com/v1/projects/kroma-beta/databases/(default)/documents/';
+  const V = (v) => typeof v === 'number' ? { integerValue: String(Math.round(v)) } : typeof v === 'boolean' ? { booleanValue: v } : { stringValue: String(v ?? '') };
+  const call = async (path, method, body) => { const c = new AbortController(), t = setTimeout(() => c.abort(), 25000);
+    try { const tk = await Promise.race([KK.auth.currentUser.getIdToken(), new Promise((_, ko) => setTimeout(() => ko(new Error('connexion lente')), 12000))]);
+      const q = await fetch(B + path, { method, signal: c.signal, cache: 'no-store', headers: { Authorization: 'Bearer ' + tk, ...(body ? { 'content-type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined });
+      if (q.status === 404 && method === 'GET') return null; const j = await q.json().catch(() => ({})); if (!q.ok) { const e = new Error(`erreur ${q.status}${j.error && j.error.status ? ' ' + j.error.status : ''}`); e.status = q.status; throw e; } return j;
+    } catch (e) { if (e.name === 'AbortError' || e instanceof TypeError) throw new Error('réseau'); throw e; } finally { clearTimeout(t); } };
+  const F = (o) => ({ fields: Object.fromEntries(Object.entries(o).map(([k, v]) => [k, V(v)])) });
+  return { head: async (p) => { const j = await call(p + '?mask.fieldPaths=at&mask.fieldPaths=ver', 'GET'); if (!j) return null; const f = j.fields || {}, n = (x) => x ? +(x.integerValue ?? x.doubleValue ?? 0) : 0; return { at: n(f.at), ver: n(f.ver), ut: j.updateTime }; },
+    set: (p, o, pre) => call(p + (pre ? '?' + Object.entries(pre).filter(([, v]) => v).map(([k, v]) => k + '=' + encodeURIComponent(v)).join('&') : ''), 'PATCH', F(o)),
+    add: async (c, o) => String((await call(c, 'POST', F(o))).name).split('/').pop() }; })();
 const krPack = async (str, coll) => { const found = new Set(); let i = 0; while ((i = str.indexOf('"data:', i)) !== -1) { const j = str.indexOf('"', i + 1); if (j === -1) break; if (j - i > 6000 && str.slice(i + 1, i + 80).includes(';base64,')) found.add(str.slice(i + 1, j)); i = j + 1; }
   for (const d of found) { const pk = coll === 'media' && /^kmedia:pmedia/.test(KM.get(d) || '') ? 'pub:' + d : d; let ref = KM.get(pk);
     if (ref === undefined) { let v = await krShrink(d); const ok = coll === 'media' ? /^data:image\/(png|jpeg|webp);/.test(v) : /^data:(image\/(png|jpeg|webp)|application\/pdf);/.test(v);
       if (!v || v.length > 880000 || !ok) { ref = ''; console.warn('Kroma : fichier trop lourd ou format non pris en charge, ignoré'); }
-      else { try { const r = await KK.addDoc(KK.collection(KK.db, coll), { owner: KRU.uid, site: KRU.slug, data: v, at: Date.now() }); ref = 'kmedia:' + coll + '/' + r.id; } catch (e) { console.error('Kroma : image non enregistrée', e); continue; } }
+      else { try { ref = 'kmedia:' + coll + '/' + await krRest.add(coll, { owner: KRU.uid, site: KRU.slug, data: v, at: Date.now() }); } catch (e) { console.error('Kroma : image non enregistrée', e); continue; } }
       KM.set(pk, ref); }
     str = str.split('"' + d + '"').join(JSON.stringify(ref)); }
   return str; };
@@ -180,7 +192,7 @@ if (KRM === 'pro' && KK) {
   let last = '', lastPub = '', saving = false, bkAt = 0;
   // Plusieurs appareils (iPhone, iPad, ordinateur) : un appareil resté ouvert avec d'anciennes données
   // ne doit jamais écraser ce qui a été enregistré ailleurs. myAt = date de la version qu'on a sous les yeux.
-  const KR_VER = 20261225; // version de l'appli : un appareil resté sur une ancienne version se met à jour avant d'enregistrer
+  const KR_VER = 20261226; // version de l'appli : un appareil resté sur une ancienne version se met à jour avant d'enregistrer
   let myAt = +KRU.stAt || 0, stale = false;
   // Sauvegardes locales (sur cet appareil) : une copie de vos données toutes les 10 minutes, les 30 dernières, pour pouvoir revenir en arrière
   const bkDb = () => new Promise((ok, ko) => { const r = indexedDB.open('kroma-bk', 1); r.onupgradeneeded = () => r.result.createObjectStore('snaps', { keyPath: 'at' }); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); });
@@ -188,7 +200,7 @@ if (KRM === 'pro' && KK) {
       const slot = Math.floor(at / 600000) * 600000, old = await new Promise((ok) => { const r = st.get(slot); r.onsuccess = () => ok(r.result); r.onerror = () => ok(null); });
       st.put({ at: old && old.json.length > s.length + 100 ? at : slot, saved: at, uid: KRU.uid, json: s }); /* une copie plus pauvre ne remplace jamais une copie plus complète */ const all = await new Promise((ok) => { const r = st.getAllKeys(); r.onsuccess = () => ok(r.result || []); r.onerror = () => ok([]); }); all.sort((a, b) => a - b).slice(0, Math.max(0, all.length - 30)).forEach((k) => st.delete(k)); } catch (e) { /* */ } };
   window.__krBackups = async () => { try { const db = await bkDb(); return await new Promise((ok) => { const r = db.transaction('snaps').objectStore('snaps').getAll(); r.onsuccess = () => ok((r.result || []).filter((x) => x.uid === KRU.uid).map((x) => ({ at: x.saved || x.at, size: x.json.length, json: x.json })).sort((a, b) => b.at - a.at)); r.onerror = () => ok([]); }); } catch (e) { return []; } };
-  window.__krRestore = async (json) => { const cur = await KK.getDoc(KK.doc(KK.db, 'state', KRU.uid)); const at = Date.now(); myAt = at; stale = true; await KK.setDoc(KK.doc(KK.db, 'state', KRU.uid), { json, at, ver: KR_VER, base: cur.exists() ? (+cur.data().at || 0) : 0 }); location.reload(); };
+  window.__krRestore = async (json) => { const at = Date.now(); myAt = at; stale = true; try { const h = await krRest.head('state/' + KRU.uid); await krRest.set('state/' + KRU.uid, { json, at, ver: KR_VER, base: h ? h.at : 0 }, h ? { 'currentDocument.updateTime': h.ut } : null); } catch (e) { stale = false; throw e; } await drPut(null); location.reload(); };
   // Récupération : on complète les données actuelles avec ce qui a disparu, retrouvé dans les copies de cet appareil (rien d'existant n'est remplacé)
   window.__krRecover = async (before) => { const B = (await window.__krBackups()).filter((b) => !before || b.at < before); if (!B.length) return null;
     const d = await KK.getDoc(KK.doc(KK.db, 'state', KRU.uid)); if (!d.exists()) return null; const c = JSON.parse(d.data().json), out = [], has = (v) => Array.isArray(v) ? v.length > 0 : v && typeof v === 'object' ? Object.keys(v).length > 0 : v !== undefined && v !== null && v !== '';
@@ -204,10 +216,10 @@ if (KRM === 'pro' && KK) {
     return out.length ? { items: [...new Set(out)], json: JSON.stringify(c) } : null; };
   window.__krRecoverAsk = async (before) => { const R = await window.__krRecover(before); if (!R) return false; document.getElementById('kr-rec')?.remove(); const o = document.createElement('div'); o.id = 'kr-rec'; o.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(10,10,20,.6);display:flex;align-items:flex-end;justify-content:center';
     o.innerHTML = `<div style="background:var(--surface);color:var(--ink);width:100%;max-width:520px;max-height:82vh;overflow-y:auto;border-radius:22px 22px 0 0;padding:22px 20px calc(22px + env(safe-area-inset-bottom,0px))"><h3 style="margin:0 0 8px">Retrouver ce qui a disparu ?</h3><p class="muted" style="margin:0 0 10px">Ces éléments manquent dans votre espace, mais ils sont dans les copies de ce téléphone. Rien de ce que vous avez aujourd’hui ne sera remplacé.</p><ul style="margin:0 0 14px;padding-left:18px">${R.items.slice(0, 40).map((x) => `<li>${esc(x)}</li>`).join('')}</ul><button type="button" class="btn" data-y style="width:100%">Tout récupérer</button><button type="button" class="btn ghost" data-n style="width:100%;margin-top:8px">Non merci</button></div>`;
-    document.body.appendChild(o); o.querySelector('[data-n]').onclick = () => { o.remove(); try { localStorage.setItem('krRecNo', '1'); } catch (e) { /* */ } };
+    document.body.appendChild(o); o.querySelector('[data-n]').onclick = () => { o.remove(); try { localStorage.setItem('krRecNo2', '1'); } catch (e) { /* */ } };
     o.querySelector('[data-y]').onclick = async (e) => { const b = e.target; b.disabled = true; b.textContent = 'Récupération…'; try { const F = await window.__krRecover(before); if (F) { stale = true; await window.__krRestore(F.json); } else o.remove(); } catch (x) { stale = false; b.disabled = false; b.textContent = 'Réessayer'; } }; return true; };
   // proposé une fois, pour les pertes d'avant la correction du 24/12/2026
-  setTimeout(() => { try { if (localStorage.getItem('krRecNo')) return; } catch (e) { /* */ } if (window.__KA && window.__KA.data) window.__krRecoverAsk(1798102800000).catch(() => {}); }, 5000);
+  setTimeout(() => { let m = 0, no = 0; try { m = sessionStorage.getItem('krMerge'); sessionStorage.removeItem('krMerge'); no = localStorage.getItem('krRecNo2'); } catch (e) { /* */ } if (!window.__KA || !window.__KA.data) return; if (m) window.__krRecoverAsk().catch(() => {}); else if (!no) window.__krRecoverAsk(1798107151000).catch(() => {}); }, 5000);
   window.__krSrvBackups = () => krPost('backup', { action: 'list' }); window.__krSrvBackup = (slot) => krPost('backup', { action: 'get', slot });
   window.__krLive = async () => { const d = await KK.getDoc(KK.doc(KK.db, 'avail', KRU.slug)); return d.exists() ? JSON.parse(d.data().json) : null; };
   const krSaveErr = (m) => { let d = document.getElementById('kr-saveerr'); if (!m) { if (d) d.remove(); return; } if (!d) { d = document.createElement('div'); d.id = 'kr-saveerr'; d.style.cssText = 'position:fixed;left:10px;right:10px;top:calc(8px + env(safe-area-inset-top));z-index:99998;background:#b91c1c;color:#fff;border-radius:12px;padding:10px 12px;font:600 13px/1.35 system-ui'; document.body.appendChild(d); }
@@ -217,37 +229,42 @@ if (KRM === 'pro' && KK) {
     const d = document.createElement('div'); d.id = 'kr-stale'; d.style.cssText = 'position:fixed;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));z-index:99999;background:#0b0b12;color:#fff;border-radius:14px;padding:12px 14px;font:600 14px/1.35 system-ui;box-shadow:0 8px 30px rgba(0,0,0,.3);display:flex;gap:10px;align-items:center';
     d.innerHTML = '<span style="flex:1">Des modifications ont été faites sur un autre appareil. Mise à jour…</span>'; document.body.appendChild(d); setTimeout(go, 1200); };
   const synced = {};
-  // Enregistrement bloqué ou lent (réseau) : le pro est prévenu, jamais d'échec silencieux
-  const save = async (force) => { if (saving) return; const tm = setTimeout(() => krSaveErr('connexion lente'), 12000); try { await save0(force); } finally { clearTimeout(tm); } };
+  // ENREGISTREMENT. 1) copie immédiate sur le téléphone (brouillon), 2) envoi au serveur par requête simple : la connexion permanente
+  // de Firebase peut rester figée après une mise en veille de l'iPhone, et tout se perdait sans message, 3) au démarrage, un brouillon non envoyé est repris.
+  let rawSent = null, rawDraft = null, tryAt = 0, okOnce = false;
+  const drDb = () => new Promise((ok, ko) => { const r = indexedDB.open('kroma-draft', 1); r.onupgradeneeded = () => r.result.createObjectStore('d', { keyPath: 'uid' }); r.onsuccess = () => ok(r.result); r.onerror = () => ko(r.error); });
+  const drKey = KRU.uid + '|' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); // un brouillon par fenêtre ouverte
+  const drPut = async (v) => { try { const db = await drDb(); await new Promise((ok) => { const t = db.transaction('d', 'readwrite'); v ? t.objectStore('d').put(v) : t.objectStore('d').delete(drKey); if (!v && window.__KRdraftKey) t.objectStore('d').delete(window.__KRdraftKey); t.oncomplete = ok; t.onerror = ok; t.onabort = ok; }); db.close(); } catch (e) { /* stockage indisponible : l'envoi au serveur continue */ } };
+  const krOk = () => { if (!okOnce) { okOnce = true; return; } document.getElementById('kr-ok')?.remove(); const d = document.createElement('div'); d.id = 'kr-ok'; d.textContent = '✓ Enregistré'; d.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:9990;background:#065f46;color:#fff;border-radius:99px;padding:6px 14px;font:600 13px system-ui;pointer-events:none'; document.body.appendChild(d); setTimeout(() => d.remove(), 1600); };
+  const save = async (force) => { if (saving || stale) return; const A0 = window.__KA, L0 = (window.__KRS && window.__KRS.A) || {};
+    // L'espace pro doit être ENTIÈREMENT chargé avant d'enregistrer : sinon produits, devis, abonnements, bandeau et compta partiraient vides
+    if (!A0 || !A0.data || KR_AKEYS.some((k) => L0[k] != null && A0[k] == null && ['opts', 'cpt'].includes(k))) return;
+    saving = true; try { await save0(force); } catch (e) { console.error('Kroma : enregistrement impossible', e); krSaveErr(String(e && (e.code || e.message) || e)); } finally { saving = false; } };
   const save0 = async (force) => {
-    // L'espace pro doit être ENTIÈREMENT chargé avant d'enregistrer : sinon produits, devis, abonnements, bandeau et compta partiraient vides (perte de données)
-    const A0 = window.__KA, L0 = (window.__KRS && window.__KRS.A) || {}; if (!A0 || !A0.data || KR_AKEYS.some((k) => L0[k] != null && A0[k] == null && ['opts', 'cpt'].includes(k))) return;
-    if (saving) return; let s, p;
-    saving = true;
-    try { const se = JSON.parse(await krPack(JSON.stringify(SITE_EDIT), 'media')); s = await krPack(JSON.stringify({ ...snap(), SITE_EDIT: se }), 'pmedia'); p = await krPack(JSON.stringify({ ...pub(), siteEdit: se }), 'media'); } catch (e) { saving = false; return; }
-    saving = false;
-    if (s === last && p === lastPub) krSaveErr('');
-    if (!force && s === last && p === lastPub) return;
-    saving = true;
-    try {
-      if (stale) { saving = false; return; }
-      if (s !== last) { if (s.length > 950000) console.warn('Kroma : données volumineuses');
-        // Vérification obligatoire auprès du serveur : si elle échoue (réseau pas encore revenu au réveil de l'iPhone),
-        // on n'enregistre PAS (sinon un appareil resté endormi avec d'anciennes données écraserait les dernières modifications) ; nouvel essai 4 s plus tard.
-        let cur; try { cur = await KK.getDoc(KK.doc(KK.db, 'state', KRU.uid)); } catch (e) { saving = false; krBackup(s, Date.now()); krSaveErr('pas de réseau'); return; }
-        if (cur && cur.metadata && cur.metadata.fromCache) { saving = false; return; }
-        if (cur.exists() && (((+cur.data().at || 0) !== myAt && cur.data().json !== s) || (+cur.data().ver || 0) > KR_VER)) { saving = false; if (last && s !== last) await krBackup(s, Date.now()); krStale(); return; }
-        const at = Date.now(), base = cur.exists() ? (+cur.data().at || 0) : 0;
-        const pAt = myAt, pLast = last; myAt = at; last = s;
-        try { await KK.setDoc(KK.doc(KK.db, 'state', KRU.uid), { json: s, at, ver: KR_VER, base }); } catch (e) { myAt = pAt; last = pLast; if (e && /permission/i.test(e.code || e.message || '')) { saving = false; krStale(); return; } throw e; }
-        krBackup(s, at); krSaveErr(''); if (Date.now() - bkAt > 3300000) { bkAt = Date.now(); krPost('backup', { action: 'save' }).catch(() => {}); } }
-      if (p !== lastPub) { await KK.setDoc(KK.doc(KK.db, 'avail', KRU.slug), { json: p, owner: KRU.uid, at: Date.now() }); lastPub = p; }
+    const raw = JSON.stringify(snap()); let s = null, p = null, se = null;
+    if (raw !== rawSent && raw !== rawDraft) { await drPut({ uid: drKey, base: myAt, t: Date.now(), json: raw }); rawDraft = raw; }
+    if (raw !== rawSent) { se = JSON.parse(await krPack(JSON.stringify(SITE_EDIT), 'media')); s = await krPack(JSON.stringify({ ...JSON.parse(raw), SITE_EDIT: se }), 'pmedia'); }
+    if (s !== null && s !== last) {
+      const size = new Blob([s]).size; if (size > 1040000) { krSaveErr(`données trop lourdes : ${Math.round(size / 1024)} Ko, retirez une photo`); return; }
+      const cur = await krRest.head('state/' + KRU.uid); // date et version de ce qui est sur le serveur
+      if (cur && tryAt && cur.at === tryAt) myAt = tryAt; // notre dernier envoi était bien arrivé, seule la réponse s'était perdue
+      if (cur && (cur.at !== myAt || cur.ver > KR_VER)) { await krBackup(s, Date.now()); try { sessionStorage.setItem('krMerge', '1'); } catch (e) { /* */ } await drPut(null); krStale(); return; }
+      const at = Date.now(), pAt = myAt; tryAt = at; myAt = at;
+      try { await krRest.set('state/' + KRU.uid, { json: s, at, ver: KR_VER, base: cur ? cur.at : 0 }, cur ? { 'currentDocument.updateTime': cur.ut } : { 'currentDocument.exists': 'false' }); } catch (e) {
+        if (e.status === 403) { try { await krRest.set('state/' + KRU.uid, { json: s, at }, cur ? { 'currentDocument.updateTime': cur.ut } : null); } catch (x) { myAt = pAt; throw x; } } // anciennes règles Firebase : sans les champs ajoutés
+        else { myAt = pAt; throw e; } }
+      last = s; krBackup(s, at); krOk(); if (Date.now() - bkAt > 3300000) { bkAt = Date.now(); krPost('backup', { action: 'save' }).catch(() => {}); } }
+    if (raw !== rawSent) { rawSent = raw; if (JSON.stringify(snap()) === raw) { await drPut(null); rawDraft = null; } }
+    // Site public : indépendant, une erreur ici n'empêche jamais d'enregistrer les données du pro
+    if (!se) se = JSON.parse(await krPack(JSON.stringify(SITE_EDIT), 'media')); p = await krPack(JSON.stringify({ ...pub(), siteEdit: se }), 'media');
+    if (p !== lastPub) { await krRest.set('avail/' + KRU.slug, { json: p, owner: KRU.uid, at: Date.now() }); lastPub = p; }
+    krSaveErr('');
       for (const b of DEMO.db.bookings) { if (!b.fb) continue; const k = [b.status, b.date, b.start, b.end].join('|'); if (synced[b.fb] === k) continue;
         try { await KK.updateDoc(KK.doc(KK.db, 'bookings', b.fb), { status: b.status, date: b.date, start: b.start, end: b.end }); synced[b.fb] = k; if (b.status === 'cancelled') { if (b.slot) KK.deleteDoc(KK.doc(KK.db, 'slots', b.slot)).catch(() => {}); if (b.cancelledBy !== 'client') krMail('cancel', b.fb); } } catch (e) { synced[b.fb] = k; } }
-    } catch (e) { console.error('Kroma : enregistrement impossible', e); krSaveErr(String(e && (e.code || e.message) || e)); }
-    saving = false;
   };
-  try { last = JSON.stringify(snap()); } catch (e) { /* */ }
+  // chaque geste est enregistré tout de suite (pas seulement toutes les 4 s)
+  { let tm = 0; const soon = () => { clearTimeout(tm); tm = setTimeout(() => save(), 500); }; ['click', 'change', 'submit'].forEach((ev) => document.addEventListener(ev, soon, true)); }
+  if (!window.__KRdraft) try { rawSent = JSON.stringify(snap()); } catch (e) { /* */ } // après un brouillon repris : on l'envoie
   window.__Ksave = () => save(true);
   // Commandes de la boutique en ligne : relevées toutes les minutes (et à l'ouverture)
   window.__KORD = window.__KORD || [];
