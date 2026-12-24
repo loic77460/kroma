@@ -92,7 +92,7 @@ async function proFlow() {
           if (done) { await new Promise((ok) => { const t = db.transaction('d', 'readwrite'); old.forEach((x) => t.objectStore('d').delete(x.uid)); t.oncomplete = t.onerror = ok; }); sessionStorage.setItem('krMerge', '1'); } } db.close(); } catch (e) { console.error(e); }
       const T = await tOf(sd.data());
       if (S && !S.db && S.imported) { T.imported = S.imported; S = null; }
-      await openApp(T, 'pro', { __KRU: { uid: u.uid, slug, owner: u.uid, email: u.email, nom: ((sd.data().cfg || {}).nom) || '', fn: p.data().fn || '', ln: p.data().ln || '', siret: p.data().siret || '', stAt: (st.exists() && st.data().at) || 0 }, __KRS: S });
+      await openApp(T, 'pro', { __KRU: { uid: u.uid, slug, owner: u.uid, email: u.email, nom: ((sd.data().cfg || {}).nom) || '', fn: p.data().fn || '', ln: p.data().ln || '', siret: p.data().siret || '', tva: ((sd.data().cfg || {}).tva) || '', stAt: (st.exists() && st.data().at) || 0 }, __KRS: S });
     } catch (e) { console.error(e); fail('Impossible d’ouvrir votre espace pour le moment. Réessayez dans un instant.'); }
   });
 }

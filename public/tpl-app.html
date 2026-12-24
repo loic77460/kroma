@@ -109,9 +109,10 @@ label.check input{width:22px;height:22px;min-height:0;flex:none;margin:2px 0 0;a
 
 /* Style « verre » de l'espace pro : fond coloré doux et cartes translucides */
 .agenda-app{background:radial-gradient(900px 520px at 0% -8%,color-mix(in srgb,#a855f7 16%,transparent),transparent 62%),radial-gradient(800px 480px at 105% 6%,color-mix(in srgb,#06b6d4 13%,transparent),transparent 60%),radial-gradient(900px 600px at 50% 112%,color-mix(in srgb,#ec4899 11%,transparent),transparent 60%),var(--bg)}
+html.kr-pro body:has(.agenda-app){background:radial-gradient(900px 520px at 0% -8%,color-mix(in srgb,#a855f7 16%,transparent),transparent 62%),radial-gradient(800px 480px at 105% 6%,color-mix(in srgb,#06b6d4 13%,transparent),transparent 60%),radial-gradient(900px 600px at 50% 112%,color-mix(in srgb,#ec4899 11%,transparent),transparent 60%) no-repeat,var(--bg)}html.kr-pro .agenda-app{background:none}
 .agenda-app .card,.agenda-app .svc,.agenda-app .kpi,.agenda-app .dash .gl,.agenda-app .dash .kp div{background:color-mix(in srgb,var(--surface) 88%,transparent);border-color:color-mix(in srgb,var(--line) 70%,transparent);box-shadow:0 10px 30px rgba(20,20,60,.07)}
 .agenda-app .svc{border-radius:18px}
-.tabs{background:color-mix(in srgb,var(--surface) 95%,transparent)}
+.tabs{background:var(--surface)}
 .tabs button.on{background:color-mix(in srgb,var(--accent,#4f46e5) 14%,transparent);border-radius:14px}
 .plus-h{font-size:.78rem;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);margin:22px 4px 8px;font-weight:600}
 .tl .ev.short{white-space:nowrap;text-overflow:ellipsis;display:block;padding:3px 28px 2px 10px;font-size:.8rem;line-height:1.5}
@@ -378,6 +379,8 @@ body{background:var(--outer);overflow-x:clip}
 .kband span{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.25}
 @media (max-width:400px){.hrow .brand b{font-size:1.12rem}.hrow .brand small{font-size:.58rem}}
 /* Alignements et débordements */
+.bar b{white-space:nowrap}
+label.check.tvl{margin:8px 0 4px;align-items:center}
 @media (min-width:821px){.desk .hrow nav.main{flex-wrap:wrap;justify-content:flex-end;flex:1 1 0;gap:4px 2px}.desk .hrow nav.main a{flex:none}.desk .hrow .brand:not(.acctb){flex:0 1 auto;max-width:34%}}
 @media (max-width:360px){.cpt .pill{padding-inline:8px}}
 #client .it>b,#client .svc .p{white-space:normal;flex:0 1 auto;min-width:min-content;max-width:55%;text-align:right}.sitepage .trow{grid-template-columns:minmax(0,1fr) minmax(0,auto)}.sitepage .trow .px{white-space:normal;text-align:right;max-width:46vw}
@@ -2754,7 +2757,7 @@ const SEANCES = [{ id: 'pk-presso', name: 'Pressothérapie · 10 séances', svcs
 const PACKS_SOLD = [];
 // Options par prestation : tva 20 (taux normal) ou 0 (exonéré, ex. soins de santé réglementés) ; visio + lien fixe (Meet, Zoom…) ou lien Jitsi créé pour chaque RDV
 const SVC_OPT = {};
-const tvaOfSvc = (id) => (SVC_OPT[id]?.tva ?? 20);
+const tvaOfSvc = (id) => (SVC_OPT[id]?.tva ?? (SANTE ? 0 : 20)); // soins de santé : exonérés sauf si le pro coche la TVA
 
 // ---- Prestations à domicile : lieux et temps de route ----
 // En ligne : géocodage et temps de trajet réels (API de cartographie). Démo : coordonnées des communes proches et vitesse moyenne de 45 km/h.
@@ -2888,7 +2891,7 @@ const reminderText = (b) => { const head = `Bella Nails : rappel RDV ${shortDate
 function parisNow() {
   const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false })
     .formatToParts(new Date()).map((x) => [x.type, x.value]));
-  return { date: `${p.year}-${p.month}-${p.day}`, min: (Number(p.hour) % 24) * 60 + Number(p.minute) };
+  const min = (Number(p.hour) % 24) * 60 + Number(p.minute); return { date: `${p.year}-${p.month}-${p.day}`, min, minutes: min };
 }
 const addDays = (d, n) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
 const weekday = (d) => new Date(d + 'T12:00:00Z').getUTCDay();
@@ -3079,6 +3082,7 @@ const SVC_DEP = {};
 // Textes et photos du site modifiés par la pro (écran « Mon site »)
 const SITE_EDIT = {};
 const fmtEur = (v) => (Number.isInteger(+v) ? String(+v) : (+v).toFixed(2).replace('.', ',')) + ' €';
+const payLbl0 = (s) => depOfSvc(s) > 0 ? `Payer l’acompte de ${fmtEur(depOfSvc(s))} et réserver` : 'Réserver mon rendez-vous';
 function depOfSvc(s) { if (!s) return DEPOSIT; const d = SVC_DEP[s.id]; if (!d) return DEPOSIT; if (d.t === 'pct') { const n = priceNum(s.price) || 0; return Math.max(1, Math.round(n * d.v) / 100); } return d.v; }
 const depOfB = (b) => b.deposit ?? DEPOSIT;
 const PALETTE = ['#6e2a62', '#b0477f', '#e5533d', '#d8833b', '#b48a4f', '#c9a227', '#4f8a6b', '#2a9d8f', '#2b7bbf', '#6a4ce2', '#9a7fc1', '#2f3e4e', '#8d7f86'];
@@ -3148,7 +3152,7 @@ function mountBooking(root, api) {
         <label class="check"><input type="checkbox" id="c-off"><span id="t-off"></span></label>
         <div id="err"></div>
         <button class="btn" id="pay" type="submit">Payer l’acompte et réserver</button>
-        <p class="muted center">Paiement sécurisé par Stripe : carte, Apple Pay, Google Pay, Wero, Revolut Pay.</p>
+        <p class="muted center" id="payNote">Paiement sécurisé par Stripe : carte, Apple Pay, Google Pay, Wero, Revolut Pay.</p>
       </form></section>`;
 
   const notice = (h, cls = 'ok') => $('#notice').innerHTML = h ? `<div class="msg ${cls}">${h}</div>` : '';
@@ -3295,7 +3299,7 @@ function mountBooking(root, api) {
     S.start = m;
     root.querySelectorAll('[data-m]').forEach((b) => b.classList.toggle('sel', +b.dataset.m === m));
     $('#recap').innerHTML = `<b>${esc(S.svc.presso ? 'Pressothérapie – ' : '')}${esc(S.svc.name)}</b><br>${longDate(S.date)} à ${hhmm(m)}${estOf(S.svc.id) && S.est ? ` · ${durLabel(S.est.dur)} · ≈ ${fmtEur(S.est.price)}<br><span class="muted">${esc(S.est.txt)}</span>` : S.svc.price ? ' · ' + esc(S.svc.price) : ''}${homeOf(S.svc.id) && depOfSvc(S.svc) > 0 ? '<br><span class="muted">🔒 Acompte protégé : il n’est versé au pro qu’après votre confirmation que la prestation a bien eu lieu.</span>' : ''}${teamOn() && prosFor(S.svc).length > 1 ? '<br>' + (S.pro ? 'Avec ' + esc(proById(S.pro).name) : 'Avec la première personne disponible') : ''}<br><span class="muted">À régler maintenant : acompte de ${DEPOSIT} €</span>`;
-    $('#depLine').textContent = depositLine(S.svc); if ($('#pay')) $('#pay').textContent = `Payer l’acompte de ${fmtEur(depOfSvc(S.svc))} et réserver`;
+    $('#depLine').textContent = depositLine(S.svc); if ($('#pay')) { $('#pay').textContent = payLbl0(S.svc); $('#payNote')?.classList.toggle('hidden', !(depOfSvc(S.svc) > 0)); }
     $('#askWrap').classList.toggle('hidden', !S.svc.ask); $('#askLbl').textContent = (S.svc.ask || '') + ' *';
     $('#b-last').max = new Date().toISOString().slice(0, 10);
     $('#w-pre').classList.toggle('hidden', !S.svc.presso);
@@ -3318,13 +3322,13 @@ function mountBooking(root, api) {
     if (!body.acceptPolicy || !body.acceptConsent || (S.svc.presso && !body.acceptPresso)) return err('Merci de cocher toutes les conditions.');
     const pk = pmPack() || activePack(body.phone, S.svc.id, S.date); if (pk) body.packId = pk.id;
     if (CLIENT_ME?.acc) { const a = CLIENT_ME.acc; a.email = a.email || body.email; a.phone = a.phone || body.phone; a.address = body.address; a.zip = body.zip; a.city = body.city; CLIENT_ME.email = a.email; CLIENT_ME.phone = a.phone; }
-    const btn = $('#pay'); btn.disabled = true; btn.textContent = pk ? 'Réservation…' : 'Redirection vers le paiement…';
+    const btn = $('#pay'); btn.disabled = true; btn.textContent = pk || !(depOfSvc(S.svc) > 0) ? 'Réservation…' : 'Redirection vers le paiement…';
     try {
       const r = await api.checkout(body);
       if (r.url) { location.href = r.url; return; }
       if (r.error) { err(r.error); if (r.status === 409) { if (S.groupId) siteGroups(); else pick(S.svc.id); } }
     } catch { err('Connexion impossible, réessayez.'); }
-    btn.disabled = false; btn.textContent = `Payer l’acompte de ${fmtEur(depOfSvc(S.svc))} et réserver`; applyPack();
+    btn.disabled = false; btn.textContent = payLbl0(S.svc); applyPack();
   };
 
   return { init, state: S };
@@ -3446,7 +3450,7 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
   }
   const payPill = (b) => b.source === 'manuel' ? '<span class="pill">ajouté par vous</span>'
     : b.status === 'pending' ? '<span class="pill warn">paiement en cours</span>'
-    : b.refunded ? '<span class="pill">acompte remboursé</span>' : `<span class="pill ok">acompte ${fmtEur(depOfB(b))} payé</span>`;
+    : b.refunded ? '<span class="pill">acompte remboursé</span>' : depOfB(b) > 0 ? `<span class="pill ok">acompte ${fmtEur(depOfB(b))} payé</span>` : '<span class="pill">réservé en ligne</span>';
 
   const firstOf = (b) => b.firstName || (b.name || '').split(' ')[0];
   const clientOf = (b) => ({ name: b.name, firstName: b.firstName, lastName: b.lastName, phone: b.phone, email: b.email, address: b.address, zip: b.zip, city: b.city, optIn: b.optIn });
@@ -3462,9 +3466,9 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
         return `<div class="card" style="margin:8px 0"><b>🏠 À domicile</b><br>${esc(ad)}<p class="muted" style="margin:4px 0 0">Environ ${tm} min de route depuis ${prev ? 'le rendez-vous de ' + hhmm(prev.start) : 'votre point de départ'}.</p><div class="maps"><a href="${L.plans}" target="_blank" rel="noopener">Plans</a><a href="${L.google}" target="_blank" rel="noopener">Google Maps</a><a href="${L.waze}" target="_blank" rel="noopener">Waze</a></div></div>`; })() : ''}
       <div class="durbox"><span>Durée</span><button type="button" data-dur="-15" aria-label="Moins 15 minutes">−15 min</button><b>${durLabel(dur)}</b><button type="button" data-dur="15" aria-label="Plus 15 minutes">+15 min</button></div>
       <div id="berr"></div>
-      ${b.status === 'confirmed' && b.date <= now().date && !b.cashed && b.source !== 'manuel' ? (b.noshow ? '<p><span class="pill warn">absent(e) · acompte conservé</span> <button type="button" class="linkbtn" data-noshow="0">annuler</button></p>' : '<p><button type="button" class="linkbtn" data-noshow="1">Client(e) absent(e) : rendez-vous non honoré, l’acompte est conservé</button></p>') : ''}
+      ${b.status === 'confirmed' && b.date <= now().date && !b.cashed && b.source !== 'manuel' ? (b.noshow ? `<p><span class="pill warn">absent(e)${depOfB(b) > 0 ? ' · acompte conservé' : ''}</span> <button type="button" class="linkbtn" data-noshow="0">annuler</button></p>` : `<p><button type="button" class="linkbtn" data-noshow="1">Client(e) absent(e) : rendez-vous non honoré${depOfB(b) > 0 ? ', l’acompte est conservé' : ''}</button></p>`) : ''}
       ${b.depositDue && !b.depositPaid ? `<p><span class="pill warn">acompte à recevoir · ${fmtEur(b.depositDue)}</span> <button type="button" class="linkbtn" data-deprec>Acompte reçu</button></p>` : b.depositDue ? `<p><span class="pill">acompte reçu · ${fmtEur(b.depositDue)}</span></p>` : ''}
-      ${b.unpaid && !b.cashed ? `<p><span class="pill warn">impayé · ${fmtEur(b.unpaid.m ?? restOf(b))} depuis le ${new Date(b.unpaid.date + 'T12:00:00Z').toLocaleDateString('fr-FR', { timeZone: 'UTC' })}</span> <button type="button" class="linkbtn" data-upay2>encaisser maintenant</button></p>` : ''}${b.status === 'confirmed' && b.date <= now().date && !b.noshow && !b.unpaid ? (cashedOf(b) ? `<p><span class="pill ok">encaissé · ${esc(cashedOf(b).mode)}</span>${b.cashed ? ' <button type="button" class="linkbtn" data-uncash>annuler l’encaissement</button>' : ' <button type="button" class="linkbtn" data-unpaid>pas payé ?</button>'}</p>` : `<div class="quick"><span class="muted" style="width:100%">Encaisser ${restOf(b) > 0 ? (restOf(b) + ' €').replace('.', ',') : 'le rendez-vous'}${b.source !== 'manuel' ? ' (acompte de ' + DEPOSIT + ' € déjà payé)' : ''} : va directement dans la compta</span><button type="button" data-cash="Carte">💳 Carte</button><button type="button" data-cash="Espèces">💶 Espèces</button><button type="button" data-cash="Chèque">Chèque</button><button type="button" data-payqr>▦ QR code (carte)</button><button type="button" data-wero>⇄ Wero</button><button type="button" data-unpaid>⏳ Non payé</button></div>`) : ''}
+      ${b.unpaid && !b.cashed ? `<p><span class="pill warn">impayé · ${fmtEur(b.unpaid.m ?? restOf(b))} depuis le ${new Date(b.unpaid.date + 'T12:00:00Z').toLocaleDateString('fr-FR', { timeZone: 'UTC' })}</span> <button type="button" class="linkbtn" data-upay2>encaisser maintenant</button></p>` : ''}${b.status === 'confirmed' && b.date <= now().date && !b.noshow && !b.unpaid ? (cashedOf(b) ? `<p><span class="pill ok">encaissé · ${esc(cashedOf(b).mode)}</span>${b.cashed ? ' <button type="button" class="linkbtn" data-uncash>annuler l’encaissement</button>' : ' <button type="button" class="linkbtn" data-unpaid>pas payé ?</button>'}</p>` : `<div class="quick"><span class="muted" style="width:100%">Encaisser ${restOf(b) > 0 ? (restOf(b) + ' €').replace('.', ',') : 'le rendez-vous'}${b.source !== 'manuel' && depOfB(b) > 0 ? ' (acompte de ' + fmtEur(depOfB(b)) + ' déjà payé)' : ''} : va directement dans la compta</span><button type="button" data-cash="Carte">💳 Carte</button><button type="button" data-cash="Espèces">💶 Espèces</button><button type="button" data-cash="Chèque">Chèque</button><button type="button" data-payqr>▦ QR code (carte)</button><button type="button" data-wero>⇄ Wero</button><button type="button" data-unpaid>⏳ Non payé</button></div>`) : ''}
       <div class="acts">
         <a class="pri" href="tel:${telHref(b.phone)}">📞 Appeler</a><a href="${smsHref(b.phone)}">💬 SMS</a>
         <a href="${smsHref(b.phone, confirmText(b))}">📩 SMS de confirmation</a><a href="${smsHref(b.phone, reminderText(b))}">🔔 SMS de rappel</a>
@@ -3490,7 +3494,7 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
       o.querySelector('[data-upay2]')?.addEventListener('click', () => payUnpaidSheet(A.data.bookings.find((y) => y.id === b.id), () => bookingSheet(A.data.bookings.find((y) => y.id === b.id))));
       o.querySelector('[data-mkq]')?.addEventListener('click', () => { closeSheet(); setTimeout(() => quoteSheet({ name: b.name, phone: b.phone, email: b.email, key: phoneKey(b.phone) || (b.email || '').toLowerCase() || (b.name || '').toLowerCase(), blank: true, from: b.id }), 60); });
       o.querySelector('[data-inv]')?.addEventListener('click', () => invoiceFromBooking(b));
-      o.querySelector('[data-noshow]')?.addEventListener('click', async (e) => { const on = e.target.dataset.noshow === '1'; await api.updateBooking(b.id, { noshow: on }); await refresh(); toast(on ? `Absence notée : acompte de ${fmtEur(depOfB(b))} conservé en recette` : 'Absence annulée'); bookingSheet(A.data.bookings.find((y) => y.id === b.id)); });
+      o.querySelector('[data-noshow]')?.addEventListener('click', async (e) => { const on = e.target.dataset.noshow === '1'; await api.updateBooking(b.id, { noshow: on }); await refresh(); toast(on ? (depOfB(b) > 0 ? `Absence notée : acompte de ${fmtEur(depOfB(b))} conservé en recette` : 'Absence notée') : 'Absence annulée'); bookingSheet(A.data.bookings.find((y) => y.id === b.id)); });
       o.querySelector('[data-deprec]')?.addEventListener('click', async () => { await api.updateBooking(b.id, { depositPaid: true, deposit: b.depositDue }); await refresh(); toast('Acompte noté comme reçu'); bookingSheet(A.data.bookings.find((y) => y.id === b.id)); });
       o.querySelectorAll('[data-cash]').forEach((x) => x.onclick = async () => { await api.updateBooking(b.id, { cashed: { mode: x.dataset.cash, date: now().date } }); await refresh(); toast('Encaissé : ajouté au livre des recettes'); bookingSheet(A.data.bookings.find((y) => y.id === b.id)); });
       o.querySelector('[data-price]').onclick = () => isClosed(cashedOf(b)?.date || b.date) ? toast(LOCK_MSG, 'err') : sheet(`<h3>Prix pour ${esc(b.name)}</h3><p class="muted">${esc(b.serviceName)} · tarif habituel ${esc(s?.price || '—')}</p><label for="p-v">Prix de ce rendez-vous (€)</label><input id="p-v" type="number" step="0.5" min="0" inputmode="decimal" value="${priceOfB(b)}"><div id="p-err"></div><button type="button" class="btn" data-ok style="margin-top:14px">Enregistrer</button>`, (q) => {
@@ -4215,7 +4219,7 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
   const actB = () => A.data.bookings.filter((b) => isActive(b) && b.date > '1990' && (!teamOn() || proOf(b) === ME()));
   const avgPrice = () => { const L = SERVICES.map((s) => priceNum(s.price)).filter((x) => x > 0); return L.length ? L.reduce((a, b) => a + b, 0) / L.length : 0; };
   const perMin = () => { const L = SERVICES.filter((s) => priceNum(s.price) > 0 && s.duration > 0); return L.length ? L.reduce((a, s) => a + priceNum(s.price) / s.duration, 0) / L.length : 0; };
-  const cashOfMonth = (ym) => actB().filter((b) => b.date.startsWith(ym) && b.date <= now().date && cashedOf(b)).reduce((a, b) => a + priceB(b), 0);
+  const cashOfMonth = (ym, to) => actB().filter((b) => b.date.startsWith(ym) && b.date <= (to || now().date) && cashedOf(b)).reduce((a, b) => a + priceB(b), 0);
   const KWAIT = () => (window.__KWAIT || []).filter((w) => w.status !== 'done' && w.status !== 'cancelled');
   // Créneaux libres des prochains jours, avec leur valeur estimée
   function freeSoon(days = 3) { const out = [], st0 = { bookings: A.data.bookings.filter((b) => isActive(b)) }, pm = perMin(), t = now();
@@ -4269,7 +4273,7 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
 
   async function accueil() { const t = now(), ym = t.date.slice(0, 7), pm = new Date(new Date(ym + '-15') - 30 * 864e5).toISOString().slice(0, 7);
     const B = actB(), today = B.filter((b) => b.date === t.date && b.status === 'confirmed' && !b.groupOf).sort((a, b) => a.start - b.start), next = today.find((b) => b.end > t.minutes);
-    const cm = cashOfMonth(ym), cp = cashOfMonth(pm), yr = t.date.slice(0, 4), cy = B.filter((b) => b.date.startsWith(yr) && b.date <= t.date && cashedOf(b)).reduce((a, b) => a + priceB(b), 0);
+    const cm = cashOfMonth(ym), cp = cashOfMonth(pm, pm + t.date.slice(7)), yr = t.date.slice(0, 4), cy = B.filter((b) => b.date.startsWith(yr) && b.date <= t.date && cashedOf(b)).reduce((a, b) => a + priceB(b), 0);
     const goal = +(OPT().goal || 0), wk = B.filter((b) => b.date > t.date && b.date <= addDays(t.date, 7) && b.status === 'confirmed' && !b.groupOf).length;
     const done = B.filter((b) => b.date.startsWith(ym) && b.date <= t.date && cashedOf(b)), basket = done.length ? done.reduce((a, b) => a + priceB(b), 0) / done.length : 0;
     let open = 0, booked = 0; for (let i = 0; i < 7; i++) { const d = addDays(t.date, i); for (const [s, e] of adminWindows(d)) open += e - s; booked += B.filter((b) => b.date === d && !b.groupOf).reduce((a, b) => a + (b.end - b.start), 0); }
@@ -4277,7 +4281,7 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
     const T = tasks(), free = freeSoon(3).slice(0, 4), W = KWAIT(), months = [...Array(6)].map((_, i) => { const d = new Date(t.date.slice(0, 7) + '-15'); d.setMonth(d.getMonth() - 5 + i); const k = d.toISOString().slice(0, 7); return [k, cashOfMonth(k)]; }), mx = Math.max(1, ...months.map((m) => m[1]));
     const hi = t.minutes < 12 * 60 ? 'Bonjour' : t.minutes < 18 * 60 ? 'Bon après-midi' : 'Bonsoir', fn = (window.__KRU && window.__KRU.fn) || (PROFIL && PROFIL.prenom) || '';
     $('#view').innerHTML = `${DASH_CSS}<div class="dash"><div class="hello"><div><span class="eyebrow">${capFirst(longDate(t.date))}</span><h1>${hi}${fn ? ' ' + esc(fn) : ''}</h1></div><button type="button" class="bell" id="d-bell" aria-label="${T.length} tâche(s) à faire">🔔${T.length ? `<i>${T.length}</i>` : ''}</button></div>
-      <div class="hero"><small>Encaissé ce mois</small><b>${eur0(cm)}</b><span style="opacity:.9">${cp ? `${cm >= cp ? '▲' : '▼'} ${Math.abs(Math.round((cm - cp) / cp * 100))} % par rapport au mois dernier` : 'Premier mois sur Kroma'} · ${eur0(cy)} depuis janvier</span>
+      <div class="hero"><small>Encaissé ce mois</small><b>${eur0(cm)}</b><span style="opacity:.9">${cp ? `${cm >= cp ? '▲' : '▼'} ${Math.abs(Math.round((cm - cp) / cp * 100))} % par rapport au mois dernier à la même date` : 'Premier mois sur Kroma'} · ${eur0(cy)} depuis janvier</span>
         ${goal ? `<div class="bar2"><span style="width:${Math.min(100, Math.round(cy / goal * 100))}%"></span></div><span style="font-size:.8rem;opacity:.85">Objectif ${yr} : ${eur0(goal)} · reste ${eur0(Math.max(0, goal - cy))}</span>` : `<button type="button" class="linkbtn" id="d-goal" style="color:#fff;margin-top:8px">Fixer un objectif annuel</button>`}</div>
       <div class="kp"><div><small>RDV aujourd’hui</small><b>${today.length}</b><em>${wk} dans les 7 jours</em></div><div><small>Remplissage</small><b>${fill} %</b><em>des créneaux, 7 jours</em></div>
         <div><small>Panier moyen</small><b>${basket ? eur0(basket) : '–'}</b><em>par RDV encaissé</em></div><div style="${upM ? 'border-color:#fecaca' : ''}"><small>Impayés</small><b style="${upM ? 'color:#e11d48' : ''}">${eur0(upM)}</b><em>${up.length} à relancer</em></div></div>
@@ -4985,22 +4989,32 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
     const T = A.tarifs || (A.tarifs = await api.getTarifs());
     const linked = new Set(SERVICES.filter((x) => x.tarif).map((x) => normSearch(x.tarif).replace(/[’']/g, "'")));
     const isLinked = (l) => linked.has(normSearch(l.libelle).replace(/[’']/g, "'"));
+    // TVA de chaque ligne : celle de la prestation reliée, sinon celle gardée sur la ligne
+    const lineTva = (l) => { if (!tvaOn()) return false; const sv = svcOfLine(l); return sv ? tvaOfSvc(sv.id) !== 0 : l.tva !== 0; };
+    const tvTxt = (l) => { const n = priceNum(l.prix), on = lineTva(l); if (!n) return on ? 'Avec TVA (20 %)' : 'Sans TVA'; return `${on ? 'Avec TVA (20 %)' : 'Sans TVA'} · <b>${eu(on ? Math.round(n * 120) / 100 : n)}${on ? ' TTC' : ''}</b> sur votre site`; };
     const svcOfLine = (l) => SERVICES.find((x) => x.tarif && normSearch(x.tarif).replace(/[’']/g, "'") === normSearch(l.libelle).replace(/[’']/g, "'"));
     $('#view').innerHTML = `<span class="eyebrow">Tarifs</span><h1>Mes tarifs</h1>
       <p class="lead">Un seul endroit : vos changements mettent à jour la page Honoraires du site et les prix de la réservation en ligne.</p>
-      ${tvaOn() ? '<div class="card" style="border-left:4px solid var(--accent)"><b>Vous êtes redevable de la TVA.</b> Saisissez vos prix <b>HT</b> : votre site et la réservation affichent automatiquement le <b>TTC</b> (+20 %), et vos factures détaillent HT, TVA et TTC.</div>' : (A.cpt && A.cpt.tva && A.cpt.tva.soon && !SANTE ? '<div class="card"><b>Seuil de franchise de TVA dépassé cette année.</b> La TVA s’appliquera au 1er janvier : vos prix saisis deviendront HT et le site affichera le TTC.</div>' : '')}
+      <div class="card"><div class="switch"><div><b>Je facture la TVA</b><br><span class="muted">${tvaOn() ? 'Vous êtes redevable de la TVA : saisissez vos prix <b>HT</b>. La TVA s’ajoute toute seule sur votre site, dans la réservation et sur vos factures. Décochez-la sur les prestations exonérées.' : 'Non : vous êtes en franchise, vos clients paient le prix que vous saisissez.'}</span></div><input type="checkbox" id="t-tva" ${tvaOn() ? 'checked' : ''} aria-label="Je facture la TVA"></div></div>
+      ${tvaOn() ? '' : (A.cpt && A.cpt.tva && A.cpt.tva.soon && !SANTE ? '<div class="card"><b>Seuil de franchise de TVA dépassé cette année.</b> La TVA s’appliquera au 1er janvier : vos prix saisis deviendront HT et le site affichera le TTC.</div>' : '')}
       <div class="card"><b>🎟️ Une cure de plusieurs séances ?</b><p class="muted" style="margin:4px 0 10px">Créez-la dans « Cures et forfaits » : elle s’affiche toute seule dans vos Tarifs et dans la réservation, et se paie en une fois par carte.</p><button type="button" class="btn sm ghost" id="t-cure">Mes cures et forfaits</button></div>
       <p class="muted">Rangez vos prestations par catégorie (ongles, pressothérapie, soins du visage…). Chaque catégorie devient un bloc sur la page Honoraires du site.</p>
       ${T.sections.map((sec, si) => `<div class="card"><div style="display:flex;gap:6px;align-items:center;margin-bottom:6px"><input class="sec" data-si="${si}" value="${esc(sec.titre)}" placeholder="Nom de la catégorie" style="font-weight:600" aria-label="Nom de la catégorie"><button type="button" class="x" data-up="${si}" ${si ? '' : 'disabled style="opacity:.3"'} aria-label="Monter la catégorie">↑</button><button type="button" class="x" data-delsec="${si}" aria-label="Supprimer la catégorie">Supprimer</button></div>
         ${sec.lignes.map((l, li) => `<div style="border-top:1px dashed var(--line);padding:8px 0">
-          <div class="tarl"><input data-f="libelle" data-si="${si}" data-li="${li}" value="${esc(l.libelle)}" aria-label="Prestation"><input data-f="detail" data-si="${si}" data-li="${li}" value="${esc(l.detail || '')}" placeholder="Détail (facultatif)" aria-label="Détail"><input data-f="prix" data-si="${si}" data-li="${li}" value="${esc(l.prix)}" inputmode="decimal" aria-label="Prix" style="text-align:right"></div>
-          ${isLinked(l) ? `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px"><button type="button" data-svo="${esc(svcOfLine(l).id)}" style="border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:99px;padding:5px 12px;font-size:.82rem;cursor:pointer">${tvaOfSvc(svcOfLine(l).id) === 0 ? 'TVA exonérée' : 'TVA 20 %'}${SVC_OPT[svcOfLine(l).id]?.visio ? ' · visio' : ''}</button><button type="button" data-dep="${esc(svcOfLine(l).id)}" style="border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:5px 12px;font-size:.82rem;cursor:pointer">Acompte : ${(() => { const d = SVC_DEP[svcOfLine(l).id]; return d ? (d.t === 'pct' ? `${d.v} % (${fmtEur(depOfSvc(svcOfLine(l)))})` : fmtEur(d.v)) : fmtEur(DEPOSIT); })()}</button><button type="button" data-col="${esc(svcOfLine(l).id)}" style="display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:4px 10px 4px 4px;font:500 .82rem var(--f-body);cursor:pointer"><i style="width:22px;height:22px;border-radius:50%;background:${colorOf(svcOfLine(l).id).bg}"></i>Couleur dans l’agenda</button><button type="button" data-svo="${esc(svcOfLine(l).id)}" style="border:1px solid var(--line);background:${SVC_OPT[svcOfLine(l).id]?.home ? '#ecfdf5' : 'var(--bg)'};color:var(--ink);border-radius:999px;padding:5px 12px;font-size:.82rem;cursor:pointer">🏠 ${SVC_OPT[svcOfLine(l).id]?.home ? `À domicile · ${HOME.radius} km max` : 'À domicile ?'}</button><span class="pill plum">réservable en ligne · gardez ce libellé</span></div>` : ''}<button type="button" class="x" data-del="${si}-${li}">Supprimer</button></div>`).join('')}
+          <div class="tarl"><input data-f="libelle" data-si="${si}" data-li="${li}" value="${esc(l.libelle)}" aria-label="Prestation"><input data-f="detail" data-si="${si}" data-li="${li}" value="${esc(l.detail || '')}" placeholder="Détail (facultatif)" aria-label="Détail"><input data-f="prix" data-si="${si}" data-li="${li}" value="${esc(l.prix)}" inputmode="decimal" aria-label="${tvaOn() ? 'Prix HT' : 'Prix'}" style="text-align:right"></div>
+          <label class="check tvl"><input type="checkbox" data-tv="${si}-${li}" ${lineTva(l) ? 'checked' : ''}><span data-tvt="${si}-${li}">${tvTxt(l)}</span></label>
+          ${isLinked(l) ? `<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px"><button type="button" data-svo="${esc(svcOfLine(l).id)}" style="border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:99px;padding:5px 12px;font-size:.82rem;cursor:pointer">⚙️ Options${SVC_OPT[svcOfLine(l).id]?.visio ? ' · visio' : ''}</button><button type="button" data-dep="${esc(svcOfLine(l).id)}" style="border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:5px 12px;font-size:.82rem;cursor:pointer">Acompte : ${(() => { const d = SVC_DEP[svcOfLine(l).id]; return d ? (d.t === 'pct' ? `${d.v} % (${fmtEur(depOfSvc(svcOfLine(l)))})` : fmtEur(d.v)) : fmtEur(DEPOSIT); })()}</button><button type="button" data-col="${esc(svcOfLine(l).id)}" style="display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:4px 10px 4px 4px;font:500 .82rem var(--f-body);cursor:pointer"><i style="width:22px;height:22px;border-radius:50%;background:${colorOf(svcOfLine(l).id).bg}"></i>Couleur dans l’agenda</button><button type="button" data-svo="${esc(svcOfLine(l).id)}" style="border:1px solid var(--line);background:${SVC_OPT[svcOfLine(l).id]?.home ? '#ecfdf5' : 'var(--bg)'};color:var(--ink);border-radius:999px;padding:5px 12px;font-size:.82rem;cursor:pointer">🏠 ${SVC_OPT[svcOfLine(l).id]?.home ? `À domicile · ${HOME.radius} km max` : 'À domicile ?'}</button><span class="pill plum">réservable en ligne · gardez ce libellé</span></div>` : ''}<button type="button" class="x" data-del="${si}-${li}">Supprimer</button></div>`).join('')}
         <button type="button" class="x" data-add="${si}">＋ Ajouter une prestation</button></div>`).join('')}
       <div class="card"><label for="t-newsec" style="margin-top:0">Nouvelle catégorie</label><div style="display:flex;gap:8px"><input id="t-newsec" placeholder="Ex. Soins du visage, Épilation, Massages"><button type="button" class="btn sm" id="t-addsec" style="flex:none;white-space:nowrap">Ajouter</button></div>
         <div class="quick">${['Soins du visage', 'Épilation', 'Regard (cils, sourcils)', 'Massages', 'Coiffure', 'Bons cadeaux'].filter((x) => !T.sections.some((s) => s.titre === x)).map((x) => `<button type="button" data-sug="${esc(x)}">＋ ${esc(x)}</button>`).join('')}</div></div>
       <div id="t-err"></div>
       <button type="button" class="btn" id="t-save" style="position:sticky;bottom:calc(96px + env(safe-area-inset-bottom,0px));z-index:5;box-shadow:0 6px 18px rgba(0,0,0,.18)">Enregistrer les tarifs</button>`;
-    $('#t-cure')?.addEventListener('click', () => go('forfaits')); root.querySelectorAll('input[data-f]').forEach((i) => i.oninput = () => { T.sections[i.dataset.si].lignes[i.dataset.li][i.dataset.f] = i.value; });
+    $('#t-cure')?.addEventListener('click', () => go('forfaits')); const tvOf = (k) => { const [si, li] = k.split('-').map(Number); return T.sections[si].lignes[li]; }, tvSave = async () => { try { await window.__Ksave?.(); } catch (e) { /* */ } };
+    root.querySelectorAll('input[data-f]').forEach((i) => i.oninput = () => { T.sections[i.dataset.si].lignes[i.dataset.li][i.dataset.f] = i.value; if (i.dataset.f === 'prix') { const x = root.querySelector(`[data-tvt="${i.dataset.si}-${i.dataset.li}"]`); if (x) x.innerHTML = tvTxt(tvOf(`${i.dataset.si}-${i.dataset.li}`)); } });
+    const tvAsk = (back) => sheet(`<h3>Facturez-vous la TVA ?</h3><p>Dites oui seulement si vous êtes redevable de la TVA. En franchise, la loi interdit d’en ajouter à vos prix.</p><p class="muted">Si oui : vos prix saisis deviennent HT, et Kroma ajoute 20 % sur votre site, dans la réservation et sur vos factures. Toutes vos prestations passent avec TVA${SANTE ? ', sauf vos soins de santé, exonérés' : ''} : vous décochez ensuite celles qui n’en ont pas.</p><button type="button" class="btn" data-ok>Oui, je facture la TVA</button><button type="button" class="btn ghost" data-no style="margin-top:8px">Non, je suis en franchise</button>`, (o) => { o.querySelector('[data-no]').onclick = () => { closeSheet(); tarifs(); }; o.querySelector('[data-ok]').onclick = () => { ensureCpt(); const V = A.cpt.tva; V.reg = 'rsi'; delete V.since; V.pick = ''; back && back(); closeSheet(); tarifs(); tvSave(); toast('TVA activée : votre site affiche les prix TTC'); }; });
+    $('#t-tva').onchange = (e) => { if (e.target.checked) { e.target.checked = false; return tvAsk(); } ensureCpt(); A.cpt.tva.reg = 'franchise'; delete A.cpt.tva.since; tarifs(); tvSave(); toast('Franchise de TVA : vos prix s’affichent tels quels'); };
+    const tvSet = (l, on) => { const sv = svcOfLine(l); if (sv) (SVC_OPT[sv.id] = SVC_OPT[sv.id] || {}).tva = on ? 20 : 0; else l.tva = on ? 20 : 0; };
+    root.querySelectorAll('[data-tv]').forEach((c) => c.onchange = () => { const l = tvOf(c.dataset.tv), on = c.checked; if (on && !tvaOn()) { c.checked = false; return tvAsk(() => tvSet(l, true)); } tvSet(l, on); root.querySelector(`[data-tvt="${c.dataset.tv}"]`).innerHTML = tvTxt(l); tvSave(); toast(on ? 'TVA ajoutée sur votre site' : 'Prestation sans TVA'); });
     root.querySelectorAll('input.sec').forEach((i) => i.oninput = () => { T.sections[i.dataset.si].titre = i.value; });
     root.querySelectorAll('[data-add]').forEach((b) => b.onclick = () => { T.sections[b.dataset.add].lignes.push({ libelle: '', detail: '', prix: '' }); tarifs(); });
     root.querySelectorAll('[data-del]').forEach((b) => b.onclick = () => { const [si, li] = b.dataset.del.split('-').map(Number); T.sections[si].lignes.splice(li, 1); tarifs(); });
@@ -5157,7 +5171,7 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
     for (const b of A.data.bookings) {
       if (!ownsB(b)) continue;
       const online = b.source !== 'manuel';
-      if (online && !b.refunded && !b.packId && (b.status === 'confirmed' || b.status === 'cancelled')) { const d = b.date <= t ? b.date : (b.fresh ? t : null); if (d) L.push({ date: d, who: b.name, lib: (b.noshow ? 'Acompte conservé (absence) · ' : 'Acompte en ligne · ') + b.serviceName, mode: 'Carte (Stripe)', m: depOfB(b), bk: b.id, kind: 'acompte' }); }
+      if (online && !b.refunded && !b.packId && depOfB(b) > 0 && (b.status === 'confirmed' || b.status === 'cancelled')) { const d = b.date <= t ? b.date : (b.fresh ? t : null); if (d) L.push({ date: d, who: b.name, lib: (b.noshow ? 'Acompte conservé (absence) · ' : 'Acompte en ligne · ') + b.serviceName, mode: 'Carte (Stripe)', m: depOfB(b), bk: b.id, kind: 'acompte' }); }
       if (b.status !== 'confirmed') continue;
       const c = cashedOf(b); if (!c) continue;
       const r = restOf(b); if (r > 0) L.push({ date: c.date, who: b.name, lib: b.serviceName, mode: c.mode, m: r, bk: b.id, kind: 'solde' });
@@ -5384,7 +5398,7 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
   const TVA_CATS = new Set(['achats', 'outillage', 'entretien', 'energie', 'honos', 'locmat', 'bureau', 'recep', 'divers', 'deplac', 'vehicule']);
   const TVA_SEUILS = { serv: [37500, 41250, 'prestations de services'], vente: [85000, 93500, 'ventes de marchandises'] };
   function tvaInit(C, t) {
-    C.tva = C.tva || { reg: 'franchise', per: 'trim', act: 'serv', prev: 0, pick: '' };
+    C.tva = C.tva || { reg: (window.__KRU || {}).tva === 'oui' ? 'rsi' : 'franchise', per: 'trim', act: 'serv', prev: 0, pick: '' };
     C.ident = C.ident || { nom: 'Prénom Nom', ens: 'Votre institut', adr: '1 rue de l’Exemple, 00000 Ville', siren: '', mail: 'contact@exemple.fr' };
     C.factures = C.factures || [];
   }
@@ -6464,10 +6478,10 @@ date;capital;intérêts;assurance;capital restant dû
     bx.innerHTML = !V ? '⚠️ Impossible de lire votre site pour le moment.' : `${ok.length ? `🟢 <b>En ligne sur votre site :</b> ${esc(ok.join(', '))}` : ''}${ko.length ? `${ok.length ? '<br>' : ''}🔴 <b>Pas encore en ligne :</b> ${esc(ko.join(', '))}` : ''}${!W.length ? '⚪ Rien à afficher sur votre site pour l’instant.' : ''}${SITE_URL ? `<br><a href="${esc(SITE_URL.replace(/#.*$/, ''))}" target="_blank" rel="noopener">Voir mon site</a>` : ''}`; }
   const GIFTS = () => A.gifts || (A.gifts = []);
   // TVA : les prix saisis par le pro sont HT ; une fois assujetti, le client paie le TTC (site, réservation, encaissement)
-  const tvaOn = (d) => { const T = (A.cpt && A.cpt.tva) || {}; return T.reg && T.reg !== 'franchise' && !SANTE && (!T.since || !d || d >= T.since); };
-  const ttcOf = (n, d) => tvaOn(d) ? Math.round(n * 1.2 * 100) / 100 : n;
+  const tvaOn = (d) => { const T = (A.cpt && A.cpt.tva) || { reg: (window.__KRU || {}).tva === 'oui' ? 'rsi' : '' }; return !!T.reg && T.reg !== 'franchise' && (!T.since || !d || d >= T.since); };
+  const ttcOf = (n, d, id) => tvaOn(d) && !(id && tvaOfSvc(id) === 0) ? Math.round(n * 1.2 * 100) / 100 : n;
   window.__krTvaOn = () => tvaOn();
-  const priceB = (b) => { const sv = svc(b.serviceId); const n = Number(noSp(b.price || sv?.price || '').replace(',', '.').match(/\d+(\.\d+)?/)?.[0]); if (!Number.isFinite(n)) return 0; return b.source === 'en ligne' || b.ttc ? n : ttcOf(n, b.date); };
+  const priceB = (b) => { const sv = svc(b.serviceId); const n = Number(noSp(b.price || sv?.price || '').replace(',', '.').match(/\d+(\.\d+)?/)?.[0]); if (!Number.isFinite(n)) return 0; return b.source === 'en ligne' || b.ttc ? n : ttcOf(n, b.date, b.serviceId); };
   const eu = (n) => (Math.round(n * 100) / 100).toLocaleString('fr-FR', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 }) + ' €';
   const dFr = (d) => new Date(d + 'T12:00:00Z').toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
   const rndCode = (n = 6) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (b) => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[b % 31]).join('');
@@ -7154,7 +7168,7 @@ date;heure;durée en minutes;nom du client;prestation;téléphone
         Object.assign(p, { name, n, price, months: months || 12, svcs, online: o.querySelector('#pf-o').checked }); if (i < 0) SEANCES.push(p); closeSheet(); forfaits(); toast('Forfait enregistré'); };
       o.querySelector('#pf-del')?.addEventListener('click', () => { if (PACKS_SOLD.some((x) => x.packId === p.id && x.used < x.n)) return toast('Des clients ont encore des séances sur ce forfait : retirez-le plutôt de la vente.', 'err'); SEANCES.splice(i, 1); closeSheet(); forfaits(); }); }); }
   async function sellPack(pre) { const cl = await getClients(true);
-    sheet(`<h3>Vendre un forfait</h3><label for="sp-f">Forfait</label><select id="sp-f">${SEANCES.map((p) => `<option value="${p.id}">${esc(p.name)} · ${eu(p.price)}</option>`).join('')}</select>
+    sheet(`<h3>Vendre un forfait</h3><label for="sp-f">Forfait</label><select id="sp-f">${SEANCES.map((p) => `<option value="${p.id}">${esc(p.name)} · ${eu(ttcOf(p.price, null, (p.svcs || [])[0]))}</option>`).join('')}</select>
       <label for="sp-c">Client(e)</label><input id="sp-c" list="sp-l" value="${esc(pre?.name || '')}" placeholder="Nom"><datalist id="sp-l">${cl.slice(0, 300).map((c) => `<option value="${esc(c.name)}">`).join('')}</datalist>
       <label for="sp-t">Téléphone (sert à reconnaître le forfait en ligne)</label><input id="sp-t" type="tel" value="${esc(pre?.phone || '')}">
       <label for="sp-m">Paiement</label><select id="sp-m">${['Carte', 'Espèces', 'Chèque', 'Virement', 'Wero'].map((m) => `<option>${m}</option>`).join('')}</select>
@@ -7162,8 +7176,8 @@ date;heure;durée en minutes;nom du client;prestation;téléphone
       o.querySelector('#sp-c').onchange = (e) => { const c = cl.find((x) => x.name === e.target.value); if (c?.phone) o.querySelector('#sp-t').value = c.phone; };
       o.querySelector('#sp-ok').onclick = () => { const p = SEANCES.find((x) => x.id === o.querySelector('#sp-f').value), name = o.querySelector('#sp-c').value.trim(), phone = o.querySelector('#sp-t').value.trim(); if (!name || phoneKey(phone).length < 9) return toast('Nom et téléphone, s’il vous plaît.', 'err');
         const t = now().date, d = new Date(t + 'T12:00:00Z'); d.setUTCMonth(d.getUTCMonth() + p.months);
-        PACKS_SOLD.push({ id: 'ps' + Date.now(), packId: p.id, name, phone, email: '', n: p.n, used: 0, date: t, exp: d.toISOString().slice(0, 10), price: p.price, mode: o.querySelector('#sp-m').value, source: 'sur place' });
-        closeSheet(); if (A.tab === 'forfaits') forfaits(); toast(`Forfait vendu : ${eu(p.price)} en recette aujourd’hui`); }; }); }
+        PACKS_SOLD.push({ id: 'ps' + Date.now(), packId: p.id, name, phone, email: '', n: p.n, used: 0, date: t, exp: d.toISOString().slice(0, 10), price: ttcOf(p.price, null, (p.svcs || [])[0]), mode: o.querySelector('#sp-m').value, source: 'sur place' });
+        closeSheet(); if (A.tab === 'forfaits') forfaits(); toast(`Forfait vendu : ${eu(ttcOf(p.price, null, (p.svcs || [])[0]))} en recette aujourd’hui`); }; }); }
   // Dans la fiche d'un RDV : régler la séance avec le forfait du client
   function packBtn(b) { return (fidFree(b) ? `<p><span class="pill ok">🎁 Fidélité : cette séance est offerte</span></p>` : '') + packBtn0(b); }
   function packBtn0(b) { if (b.packId) { const x = PACKS_SOLD.find((y) => y.id === b.packId); return `<p><span class="pill ok">séance de forfait${x ? ` · ${x.used}/${x.n}` : ''}</span></p>`; }
