@@ -206,6 +206,7 @@ f.addEventListener('submit',async e=>{e.preventDefault();
 f.addEventListener('submit',async e=>{e.preventDefault();if(f.piege&&f.piege.value){f.reset();note('Merci, votre question est envoyée. Réponse par e-mail.');return}
   const d=new Date(),day=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
   try{await window.kSendMsg({mail:f.email.value.trim().slice(0,200),job:String(f.metier.value).slice(0,80),text:f.message.value.trim().slice(0,2000),date:day,at:Date.now(),done:false});f.reset();note('Merci, votre question est envoyée. Réponse par e-mail.')}catch(er){note(er&&er.message==='preview'?'Aperçu : l’envoi fonctionnera une fois la page en ligne.':'Envoi impossible pour le moment, réessayez plus tard.')}});}</script>
+<script>try{const p=new URLSearchParams(location.search).get('parrain');if(p&&/^[a-z0-9-]{2,60}$/i.test(p))localStorage.setItem('krParrain',JSON.stringify({c:p,at:Date.now()}))}catch{}</script>
 <script src="/partenaires.js"></script>
 <script>(()=>{const $=id=>document.getElementById(id),esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const live=!/claude|anthropic|usercontent/.test(location.hostname);

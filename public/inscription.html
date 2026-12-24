@@ -631,6 +631,7 @@ async function realSignup(){const K=window.__K,m=$('#err'),v=id=>($(id)?.value||
     const wb=K.writeBatch(K.db);if(!open)wb.set(K.doc(K.db,'invites',code),{uid:u.uid,at:Date.now()});wb.set(K.doc(K.db,'sites',slug),{owner:u.uid,cfg,invite:code||'',beta:true,free:true,blocked:false,createdAt:Date.now()});
     try{await wb.commit()}catch(x){if(x.code==='permission-denied')throw{m:'Ce code d’invitation n’est pas valable.'};throw x}
     await K.setDoc(K.doc(K.db,'pros',u.uid),{email:mail,fn:cfg.fn,ln:cfg.ln,slug,siret:v('#a-siret').replace(/\D/g,''),statut:S.statut,job:S.job,code:code||'',beta:true,free:true,createdAt:Date.now()});
+    try{const pr=v('#a-ref').slice(0,60);if(pr)localStorage.setItem('krParrainDe',JSON.stringify({u:u.uid,c:pr}))}catch(e){}
     if((S.imported||[]).length)await K.setDoc(K.doc(K.db,'state',u.uid),{json:JSON.stringify({imported:S.imported}),at:Date.now()});
     try{const tk=await u.getIdToken();await Promise.race([fetch('/api/places',{method:'POST',keepalive:true,headers:{'content-type':'application/json',authorization:'Bearer '+tk},body:JSON.stringify({plan:S.plan})}),new Promise(ok=>setTimeout(ok,4000))])}catch(e){}
     K.sendEmailVerification(u,{url:location.origin+'/pro'}).catch(()=>{});m.textContent='C’est prêt ! Ouverture de votre espace pro…';(()=>{window.__krFini=true;try{localStorage.setItem('krWelcome',slug);localStorage.removeItem('krDraft2')}catch(e){}location.href='/pro'})();
@@ -693,7 +694,8 @@ function render(){
 seg();logoUI();hrsUI();themesUI();photosUI();catsUI();render();
 }
 
-try{const rf=new URLSearchParams(location.search).get('parrain');if(rf&&/^[A-Z0-9-]{4,24}$/i.test(rf))document.getElementById('a-ref').value=rf.toUpperCase();}catch(e){}
+/* Parrain : dans le lien, ou gardé 90 jours sur cet appareil (lien « Kroma » en bas du site d'un pro) */
+try{let rf=new URLSearchParams(location.search).get('parrain');if(rf&&/^[A-Z0-9-]{2,60}$/i.test(rf))localStorage.setItem('krParrain',JSON.stringify({c:rf,at:Date.now()}));else{const g=JSON.parse(localStorage.getItem('krParrain')||'null');rf=g&&Date.now()-g.at<90*864e5?g.c:''}if(rf&&/^[A-Z0-9-]{2,60}$/i.test(rf))document.getElementById('a-ref').value=rf.toUpperCase();}catch(e){}
 
 // ---------- SIRET : clé de contrôle (Luhn) puis vérification au répertoire Sirene (API Recherche d'entreprises, gratuite) ----------
 const SIR={ok:false,checked:'',name:''};
