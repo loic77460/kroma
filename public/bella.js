@@ -182,6 +182,17 @@
     };
     function retrait(f, id, genre) { const r = f.querySelector('[data-rm]'); if (r) r.onclick = async () => { if (!r.dataset.s) { r.dataset.s = '1'; r.textContent = 'Touchez encore pour supprimer'; return; } r.disabled = true; try { await api({ action: 'article', genre, retirer: true, article: { id } }); clore(); await charger(); info('Supprimé.'); } catch (e) { r.disabled = false; f.querySelector('[data-er]').innerHTML = `<div class="msg err">${esc(e.message)}</div>`; } }; }
 
+    // ---- Rendez-vous passés : à l'ouverture, l'agenda ne charge que d'aujourd'hui à +60 jours, donc les jours déjà passés semblent vides.
+    // On lui fait charger aussi le début du mois (téléphone) ou les semaines voisines (ordinateur), avec ses propres boutons. Lecture seule. ----
+    const attendre = async (f) => { for (let i = 0; i < 200; i++) { if (f()) return true; await new Promise((r) => setTimeout(r, 50)); } return false; };
+    async function passes() { const v = $v(); if (!v || v.krPasses || !v.querySelector('.days .chip,.week')) return; v.krPasses = true;
+      const bt = (q) => v.querySelector(q), clic = async (q) => { const b = bt(q); if (!b) return false; b.click(); return attendre(() => !b.isConnected && !v.querySelector('#ld')); };
+      if (bt('.week')) { if (await clic('[data-wk="-7"]')) await clic('[data-wk="7"]'); return; }
+      const jour = bt('.days .chip.sel')?.dataset.day; if (!(await clic('[data-today]')) || !jour || jour === auj() || bt('.days .chip.sel')?.dataset.day !== auj()) return;
+      const m = bt('[data-month]'), mois = jour.slice(0, 8) + '01'; if (!bt(`.days [data-day="${jour}"]`) && m && [...m.options].some((o) => o.value === mois)) { m.value = mois; m.dispatchEvent(new Event('change')); await attendre(() => bt(`.days [data-day="${jour}"]`)); }
+      bt(`.days [data-day="${jour}"]`)?.click(); }
+    new MutationObserver(passes).observe(root, { childList: true, subtree: true }); passes();
+
     // ---- Journée : glisser le doigt pour changer de jour ----
     let sx = 0, sy = 0, t0 = 0, ok = false;
     const surJour = () => !ouvert && innerWidth < 1000 && !!document.querySelector('nav.tabs [data-t="jour"].on') && !document.querySelector('.isheet');
