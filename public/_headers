@@ -6,6 +6,10 @@
   Strict-Transport-Security: max-age=31536000
 /tpl-app.html
   Cache-Control: no-cache
+/bella.js
+  Cache-Control: no-cache
+/partenaires.js
+  Cache-Control: no-cache
 /kr-layer.js
   Cache-Control: no-cache
 /tenant-build.js
