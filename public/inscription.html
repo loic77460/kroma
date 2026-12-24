@@ -896,4 +896,4 @@ const KT_SANTE = ${T.sante ? 'true' : 'false'};
   const hs=async()=>{const c=KS.code();try{KS.hcur=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('kroma:'+c))),x=>x.toString(16).padStart(2,'0')).join('')}catch{KS.hcur=''}chk();if(/^KROMA-[A-Z0-9]{6}$/.test(c)&&!(c in KS.remote)){const [cd,iv]=await Promise.all([kget('codes/'+c),kget('invites/'+c)]);KS.remote[c]=!!cd&&!(cd.on&&cd.on.booleanValue===false);if(iv)KS.used.add(c);if(KS.code()===c)chk()}};
   $('#a-inv').addEventListener('input',hs);hs();})();
 </script>
-</body></html>
+<script src="/kr-rot.js"></script></body></html>

@@ -44,4 +44,4 @@ async function go(K){if(!/^q[a-z0-9]{8,30}$/.test(id))return V.innerHTML='<div c
    document.getElementById('f')?.addEventListener('submit',async e=>{e.preventDefault();const s=document.getElementById('s').value.trim();if(s.length<3)return;
      try{const at=Date.now();await K.updateDoc(K.doc(K.db,'quotes',id),{status:'accepted',signed:s.slice(0,80),acceptedAt:at});q.status='accepted';q.signed=s;q.acceptedAt=at;draw();bindPay();await srvPack()}catch(x){document.getElementById('e').textContent='Acceptation impossible pour le moment, réessayez.'}})};
   draw();bindPay();srvPack()}
-</script></body></html>
+</script><script src="/kr-rot.js"></script></body></html>

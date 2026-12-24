@@ -10,3 +10,5 @@
   Cache-Control: no-cache
 /tenant-build.js
   Cache-Control: no-cache
+/kr-rot.js
+  Cache-Control: no-cache

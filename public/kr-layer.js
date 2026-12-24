@@ -30,6 +30,8 @@ const krPack = async (str, coll) => { const found = new Set(); let i = 0; while 
       KM.set(pk, ref); }
     str = str.split('"' + d + '"').join(JSON.stringify(ref)); }
   return str; };
+// Client bloqué ? Au démarrage, les réglages ne sont pas encore en place : on lit alors la dernière version enregistrée
+const krBlk = (w) => { const A = window.__KA, L = (A && A.opts && A.opts.blocked) || (window.__KRS && window.__KRS.A && window.__KRS.A.opts && window.__KRS.A.opts.blocked) || [], k = (t) => String(t || '').replace(/\D/g, '').slice(-9), p = k(w.phone), e = String(w.email || '').toLowerCase(); return L.find((x) => (w.uid && x.uid === w.uid) || (e && String(x.email || '').toLowerCase() === e) || (p.length === 9 && k(x.phone) === p)); };
 // Mode santé : choisi à l'inscription, modifiable dans Plus › Ma présentation (enregistré avec les réglages)
 if (KRM) try { SANTE = typeof KT_SANTE !== 'undefined' && KT_SANTE; } catch (e) { /* */ }
 if (KRM === 'pro' && window.__KRS) {
@@ -107,6 +109,7 @@ window.__KRbook = async (body) => {
   if (KRM !== 'site' || !KK) return { ok: true };
   try {
     if (!KK.auth.currentUser || KK.auth.currentUser.isAnonymous) return { ok: false, error: 'Connectez-vous à votre compte Kroma pour réserver.' };
+    { const bk = await Promise.race([krPost('block', { action: 'check', slug: KRU.slug, phone: body.phone || '' }).catch(() => ({})), new Promise((ok) => setTimeout(() => ok({}), 6000))]); if (bk && bk.rdv) return { ok: false, error: 'La réservation en ligne n’est pas disponible pour votre compte. Contactez directement le professionnel.' }; }
     const s = findService(body.serviceId), dur = (body.end && body.end > body.start) ? body.end - body.start : (s ? s.duration : 60);
     const sl = await KK.getDocs(KK.query(KK.collection(KK.db, 'slots'), KK.where('site', '==', KRU.slug)));
     const busy = sl.docs.map((d) => d.data()).concat((window.__KRP?.busy || []).map(([date, start, end]) => ({ date, start, end })));
@@ -291,6 +294,8 @@ if (KRM === 'pro' && KK) {
     if (nw) { await save(true); try { window.__Krefresh && window.__Krefresh(); } catch (e) { /* */ } } } catch (e) { console.error(e); } };
   setTimeout(giftPoll, 4500); setInterval(giftPoll, 60000);
   window.__KPKpoll = packPoll; setTimeout(packPoll, 3500); setInterval(packPoll, 60000); addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') packPoll(); });
+  window.__krBlockSync = () => krPost('block', { action: 'set', list: ((window.__KA && window.__KA.opts && window.__KA.opts.blocked) || []).map((x) => ({ uid: x.uid, email: x.email, phone: x.phone, rdv: x.rdv, msg: x.msg })) });
+  setTimeout(() => { if (window.__KA && window.__KA.opts && window.__KA.opts.blocked) window.__krBlockSync().catch(() => {}); }, 7000);
   window.__KORDpoll = ordPoll;
   if (/[?&]stripe=(ok|retry)/.test(location.search)) setTimeout(() => { try { history.replaceState(null, '', location.pathname); document.querySelector('[data-t="encaisser"]')?.click(); } catch (e) { /* */ } }, 1500); setTimeout(ordPoll, 2500); setInterval(ordPoll, 60000); addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') ordPoll(); });
   try { KK.onSnapshot(KK.doc(KK.db, 'state', KRU.uid), (d) => { if (!d.exists() || (d.metadata && d.metadata.hasPendingWrites)) return; const at = +d.data().at || 0; if (at > myAt && d.data().json !== last) krStale(); }, () => {}); } catch (e) { /* */ }
@@ -304,10 +309,12 @@ if (KRM === 'pro' && KK) {
   KK.onSnapshot(KK.query(KK.collection(KK.db, 'bookings'), KK.where('owner', '==', KRU.uid)), (sn) => {
     let changed = false;
     sn.docs.forEach((d) => { const x = d.data(); let b = DEMO.db.bookings.find((y) => y.fb === d.id);
+      // client bloqué : une réservation faite après le blocage est refusée et le créneau libéré
+      if (!b && x.status === 'confirmed') { const bl = krBlk({ uid: x.client, email: x.email, phone: x.phone }); if (bl && bl.rdv && (+x.createdAt || 0) > bl.at) { KK.updateDoc(KK.doc(KK.db, 'bookings', d.id), { status: 'cancelled', cancelledBy: 'pro', cancelReason: 'Réservation en ligne indisponible', cancelledAt: Date.now() }).catch(() => {}); if (x.slot) KK.deleteDoc(KK.doc(KK.db, 'slots', x.slot)).catch(() => {}); return; } }
       if (!b && x.status === 'confirmed') { DEMO.db.bookings.push({ id: 'w' + d.id, fb: d.id, slot: x.slot, date: x.date, start: x.start, end: x.end, serviceId: x.serviceId, serviceName: x.serviceName, price: x.price,
         firstName: x.firstName, lastName: x.lastName, name: [x.firstName, x.lastName].filter(Boolean).join(' '), email: x.email, phone: x.phone, address: x.address, zip: x.zip, city: x.city, note: x.note, optIn: x.optIn, depositDue: x.depositDue || 0, depositPaid: !!x.depositPaid, clientUid: x.client || '', avatar: x.avatar || '', ...(x.groupOf ? { groupOf: x.groupOf } : {}), ...(x.aboId ? { aboId: x.aboId } : {}), ...(() => { if (x.quote && !x.packId) { try { const q = (window.__KA && window.__KA.opts && window.__KA.opts.quotes || []).find((k) => k.id === x.quote); if (q && !q.done && window.__KRpackFromQuote) window.__KRpackFromQuote(q); const ps = PACKS_SOLD.find((y) => y.quote === x.quote && y.used < y.n && ((SEANCES.find((k) => k.id === y.packId) || {}).svcs || []).includes(x.serviceId)); if (ps) { ps.used++; return { packId: ps.id }; } } catch (e) { /* */ } return {}; } const ps = x.packId && PACKS_SOLD.find((y) => y.id === x.packId && y.used < y.n && (!y.email || !x.email || String(y.email).toLowerCase() === String(x.email).toLowerCase())); if (!ps) return x.packId ? { packWait: x.packId } : {}; ps.used++; return { packId: ps.id }; })(),
         status: 'confirmed', source: 'en ligne', createdAt: x.createdAt || Date.now(), accepted: { at: x.createdAt || Date.now() } }); synced[d.id] = ['confirmed', x.date, x.start, x.end].join('|'); changed = true; }
-      else if (b && x.status === 'cancelled' && b.status !== 'cancelled') { b.status = 'cancelled'; b.cancelledBy = x.cancelledBy || 'client'; synced[d.id] = ['cancelled', b.date, b.start, b.end].join('|'); changed = true; } });
+      else if (b && x.status === 'cancelled' && b.status !== 'cancelled') { b.status = 'cancelled'; b.cancelledBy = x.cancelledBy || 'client'; if (x.cancelledAt) b.hoursBefore = Math.round((new Date(b.date + 'T00:00:00').getTime() + b.start * 60000 - x.cancelledAt) / 360000) / 10; synced[d.id] = ['cancelled', b.date, b.start, b.end].join('|'); changed = true; } });
     if (changed) { try { window.__Krefresh && window.__Krefresh(); } catch (e) { /* */ } save(); }
   }, (e) => console.error(e));
 }
@@ -348,7 +355,8 @@ if (KRM === 'pro' && KK) {
   KK.onSnapshot(KK.query(KK.collection(KK.db, 'cmsg'), KK.where('owner', '==', KRU.uid)), (sn) => { let ch = false;
     sn.docs.forEach((d) => { const x = d.data(); TH[x.thread] = d.id;
       (x.msgs || []).forEach((m) => { const id = 'k' + d.id + '_' + m.at; if (MSGS.some((y) => y.id === id || (y.who === m.who && y.at === m.at && y.thread === x.thread))) return;
-        MSGS.push({ id, thread: x.thread, who: m.who, name: m.name || (m.who === 'client' ? x.clientName : ''), txt: m.txt, at: m.at, read: m.who === 'pro' }); sentIds.add(id); ch = true; }); });
+        if (m.who === 'client') { const bl = krBlk({ uid: x.client, email: x.clientEmail, phone: x.clientPhone }); if (bl && bl.msg && m.at > bl.at) return; } // client bloqué : message ignoré
+        MSGS.push({ id, thread: x.thread, who: m.who, name: m.name || (m.who === 'client' ? x.clientName : ''), txt: m.txt, at: m.at, read: m.who === 'pro', ...(m.who === 'client' ? { cu: x.client || '', ce: x.clientEmail || '', cp: x.clientPhone || '' } : {}) }); sentIds.add(id); ch = true; }); });
     if (ch) { try { window.__Krefresh && window.__Krefresh(); } catch (e) { /* */ } } }, () => {});
   setInterval(async () => {
     for (const m of MSGS) { if (m.who !== 'pro' || !String(m.thread).startsWith('cl:') || sentIds.has(m.id)) continue; const id = TH[m.thread]; if (!id) continue; sentIds.add(m.id);
@@ -454,9 +462,9 @@ if (KRM === 'pro' && KK) window.__KRdoc = async (client, title, text, old) => { 
 if (KRM === 'pro' && KK) {
   let cardLast = '';
   setInterval(async () => { try { const A = window.__KA; const F = A && A.opts && A.opts.fid; if (!F || !F.on) return; const t = parisNow().date, by = {};
-    for (const b of DEMO.db.bookings) { if (!b.fb || !b.clientUid || b.status !== 'confirmed' || b.noshow || b.date > t || b.groupOf) continue; (by[b.clientUid] = by[b.clientUid] || { n: 0, name: b.firstName || '' }).n++; }
+    for (const b of DEMO.db.bookings) { if (!b.fb || !b.clientUid || b.status !== 'confirmed' || b.noshow || b.date > t || b.groupOf) continue; const z = by[b.clientUid] = by[b.clientUid] || { n: 0, s: {} }; z.n++; if (b.serviceId) (z.s[b.serviceId] = z.s[b.serviceId] || { name: (SERVICES.find((q) => q.id === b.serviceId) || {}).name || b.serviceName || '', c: 0 }).c++; }
     const j = JSON.stringify([F, by]); if (j === cardLast) return; cardLast = j;
-    for (const [cl, v] of Object.entries(by)) await KK.setDoc(KK.doc(KK.db, 'cards', KRU.uid + '_' + cl), { owner: KRU.uid, client: cl, site: KRU.slug, siteName: KRU.nom || (SITE_EDIT && SITE_EDIT.heroTitle) || '', stamps: v.n, goal: Math.max(2, +F.n || 10), reward: String(F.reward || ''), at: Date.now() });
+    for (const [cl, v] of Object.entries(by)) await KK.setDoc(KK.doc(KK.db, 'cards', KRU.uid + '_' + cl), { owner: KRU.uid, client: cl, site: KRU.slug, siteName: KRU.nom || (SITE_EDIT && SITE_EDIT.heroTitle) || '', stamps: v.n, by: Object.values(v.s), goal: Math.max(2, +F.n || 10), reward: `La ${Math.max(2, +F.n || 10) + 1}e séance offerte, pour la même prestation`, at: Date.now() });
   } catch (e) { console.error(e); } }, 15000);
 }
 // Site : promotions (prix barrés), bandeau d'annonce, cœur « favori », inscription en liste d'attente
@@ -630,7 +638,7 @@ if (KRM === 'site') {
       PKS.length && ['honoraires', '🎟️', 'Cures et forfaits', `${PKS.slice(0, 2).map((x) => x.name).join(', ')}${PKS.length > 2 ? '…' : ''} · dès ${low(PKS)}`, 'Voir les cures'],
       ABOP.length && ['abonnements', '🔁', 'Abonnements', `Vos séances chaque mois, dès ${low(ABOP)}`, 'Voir les formules'],
       G && ['cadeaux', '🎁', 'Bons cadeaux', `De ${fmtEur(Math.min(...G.amounts))} à ${fmtEur(Math.max(...G.amounts))}`, 'Offrir un bon'],
-      F && ['', '💎', 'Carte de fidélité', `Un tampon à chaque venue. Au bout de ${+F.n} : ${F.reward}`, 'Voir ma carte']].filter(Boolean);
+      F && ['', '💎', 'Carte de fidélité', `${+F.n} séances de la même prestation, la ${+F.n + 1}e offerte (la même)`, 'Voir ma carte']].filter(Boolean);
     if (HB.length) { const base = SITE_VIEWS.accueil; SITE_VIEWS.accueil = () => { const X = `<div class="block" id="kr-plus"><span class="eyebrow">À découvrir</span><div class="cards">${HB.map(([id, ic, t2, d, bt]) => `<div class="card"><div class="in"><h3>${ic} ${e3(t2)}</h3><p>${e3(d)}</p>${id ? `<button type="button" class="btn small" data-krgo="${id}">${bt}</button>` : `<a class="btn small" href="/compte#fid">${bt}</a>`}</div></div>`).join('')}</div></div>`, h = base(); return h.includes('<!--kr-plus-->') ? h.replace('<!--kr-plus-->', () => X) : h + X; };
       document.addEventListener('click', (ev) => { const b = ev.target.closest && ev.target.closest('[data-krgo]'); if (!b) return; ev.preventDefault(); const n = document.querySelector(`#nav [data-page="${b.dataset.krgo}"]`); if (n) n.click(); window.scrollTo(0, 0); }); } }
   // inscription en liste d'attente (depuis la page de réservation)
