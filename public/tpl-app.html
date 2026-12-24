@@ -5124,7 +5124,7 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
       const c = cashedOf(b); if (!c) continue;
       const r = restOf(b); if (r > 0) L.push({ date: c.date, who: b.name, lib: b.serviceName, mode: c.mode, m: r, bk: b.id, kind: 'solde' });
     }
-    if ((A.cptOwner || TEAM[0].id) === TEAM[0].id) for (const x of PACKS_SOLD) if (x.source !== 'devis') L.push({ date: x.date, who: x.name, lib: 'Forfait · ' + (packOf(x)?.name || ''), mode: x.mode, m: x.price, kind: 'forfait' });
+    if ((A.cptOwner || TEAM[0].id) === TEAM[0].id) for (const x of PACKS_SOLD) if (x.source !== 'devis') L.push({ date: x.date, who: x.name, lib: 'Forfait · ' + (packOf(x)?.name || ''), mode: x.mode, m: x.price, kind: 'forfait', pid: x.id });
     for (const x of (A.cpt?.recettes || [])) L.push({ ...x, manual: true });
     return L.sort((a, b) => b.date.localeCompare(a.date));
   }
@@ -5187,6 +5187,7 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
           <p class="muted" style="margin:8px 0 0"><i class="cdot" style="background:var(--plum)"></i>Recettes <i class="cdot" style="background:var(--gold);margin-left:10px"></i>Dépenses</p></div>
         <h3>À faire</h3><div class="card">
           ${todo ? `<div class="it" data-go3="imports" style="cursor:pointer"><span><b>${todo} opération${todo > 1 ? 's' : ''} importée${todo > 1 ? 's' : ''} à vérifier</b><br><span class="muted">Relevés bancaires</span></span><b>›</b></div>` : ''}
+          ${(() => { const n = bankDups(C).length; return n ? `<div class="it" data-go3="imports" style="cursor:pointer"><span><b>⚠️ ${n} doublon${n > 1 ? 's' : ''} possible${n > 1 ? 's' : ''}</b><br><span class="muted">Entre le relevé et vos encaissements</span></span><b>›</b></div>` : ''; })()}
           ${ndfDue ? `<div class="it" data-go3="ndf" style="cursor:pointer"><span><b>${e2(ndfDue)} de notes de frais à rembourser</b><br><span class="muted">Payées avec votre argent personnel</span></span><b>›</b></div>` : ''}
           ${!micro && ik ? `<div class="it" data-go3="veh" style="cursor:pointer"><span><b>${e0(ik)} d’indemnités kilométriques</b><br><span class="muted">À déduire en ligne 23 de la 2035</span></span><b>›</b></div>` : ''}
           ${!todo && !ndfDue && (micro || !ik) ? '<span class="muted">Tout est à jour.</span>' : ''}</div>
@@ -5196,13 +5197,13 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
       const list = C.imports.filter((x) => !x.done);
       return `<p class="muted">Déposez le relevé téléchargé depuis votre banque, en <b>CSV</b> ou en <b>PDF</b>. ${iaOn() ? 'Touchez « Faire classer » : votre IA ventile et classe chaque opération, puis vous pointez pour valider.' : 'Chaque opération reçoit une catégorie proposée : vérifiez-la, puis validez.'}</p>
         <label class="btn" for="imp-f" style="display:block;text-align:center;margin:8px 0">Importer un relevé (CSV ou PDF)</label><input type="file" id="imp-f" accept=".csv,.pdf,text/csv,application/pdf" hidden>
-        <div id="imp-msg"></div>${iaBlock('releve')}${acctCard(C)}${justifCard(C)}
+        <div id="imp-msg"></div>${iaBlock('releve')}${acctCard(C)}${justifCard(C)}${dupCard(C)}
         <h3>À vérifier · ${list.length}</h3>
-        <div class="card">${list.length ? list.map((x) => { const g = x.sign > 0 ? null : groupOf(x.cat, x.sub); return `<div class="it" style="align-items:flex-start"><span><b>${esc(x.lib)}</b><br><span class="muted">${dd(x.date)} · ${x.sign > 0 ? 'Recette' : `<i class="cdot" style="background:${g[1]}"></i>${esc(x.sub)}`}</span>
-          <span style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><button type="button" class="pill" data-iok="${x.id}" style="cursor:pointer;border-color:var(--ok);color:var(--ok)">Valider</button><button type="button" class="pill" data-iflip="${x.id}" style="cursor:pointer">${x.sign > 0 ? 'C’est une dépense' : 'C’est une recette'}</button>${x.sign > 0 ? '' : `<button type="button" class="pill" data-icat="${x.id}" style="cursor:pointer">Catégorie</button>`}<button type="button" class="pill" data-iperso="${x.id}" style="cursor:pointer">Personnel, ignorer</button></span></span>
+        <div class="card">${list.length ? list.map((x) => { const g = x.sign > 0 ? null : groupOf(x.cat, x.sub); return `<div class="it" style="align-items:flex-start"><span><b>${esc(x.lib)}</b><br><span class="muted">${dd(x.date)} · ${x.sign > 0 ? 'Recette' : `<i class="cdot" style="background:${g[1]}"></i>${esc(x.sub)}`}</span>${impAsk(C, x) ? `<br><span style="color:var(--warn)">⚠️ Peut-être déjà noté : ${esc(bankSuspects(C, x)[0].who || bankSuspects(C, x)[0].lib)}</span>` : ''}
+          <span style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><button type="button" class="pill" data-iok="${x.id}" style="cursor:pointer;border-color:var(--ok);color:var(--ok)">${impAsk(C, x) ? 'Vérifier' : 'Valider'}</button><button type="button" class="pill" data-iflip="${x.id}" style="cursor:pointer">${x.sign > 0 ? 'C’est une dépense' : 'C’est une recette'}</button>${x.sign > 0 ? '' : `<button type="button" class="pill" data-icat="${x.id}" style="cursor:pointer">Catégorie</button>`}<button type="button" class="pill" data-iperso="${x.id}" style="cursor:pointer">Personnel, ignorer</button></span></span>
           <b style="white-space:nowrap;color:${x.sign > 0 ? 'var(--ok)' : 'inherit'}">${x.sign > 0 ? '+' : '−'}${e2(x.m)}</b></div>`; }).join('') : '<span class="muted">Aucune opération en attente.</span>'}</div>
         ${list.length && iaOn() ? `<button type="button" class="btn" data-iaclass>🤖 Faire classer par ${iaApp()[0]} (${list.length} ligne${list.length > 1 ? 's' : ''})</button>` : list.length > 1 ? '<button type="button" class="btn ghost" data-iall>Tout valider</button>' : ''}
-        <p class="muted">Les recettes déjà enregistrées par l’agenda (acomptes en ligne, encaissements) sont reconnues pour éviter les doublons : ne validez que les recettes qui ne viennent pas de l’agenda.</p>`;
+        <p class="muted">Vos encaissements par carte, virement, Wero ou chèque sont notés tout de suite. Le relevé vient ensuite les confirmer, il ne les ajoute pas une deuxième fois. En cas de doute, Kroma vous demande.</p>`;
     }
     if (V === 'ndf') {
       const due = C.ndf.filter((x) => !x.paid), [rp, rmax] = repRef(yr);
@@ -5306,19 +5307,17 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
     root.querySelectorAll('[data-go3]').forEach((b) => b.onclick = () => { C.view = b.dataset.go3; again(); });
     if (V === 'imports' || V === 'ops') {
       if ($('#imp-f')) $('#imp-f').onchange = async (e) => { const f = e.target.files[0]; if (!f) return; $('#imp-msg').innerHTML = '<div class="msg">Lecture du relevé…</div>';
-        try { const rows0 = await readStatement(f), { keep: rows, log: rlog } = reconcile(C, rows0); let n = 0; const known = new Set(C.imports.map((x) => x.date + x.lib + x.m).concat(C.charges.map((x) => x.date + x.lib + x.m)));
-          rows.forEach((r, i) => { const m = Math.abs(r.v), key = r.date + r.lib + m; if (known.has(key)) return; known.add(key); const cat = guessCat(r.lib); C.imports.push({ id: 'i' + Date.now() + '-' + i, acct: C.acct, date: r.date, lib: r.lib, m, sign: r.v > 0 ? 1 : -1, cat, sub: firstSub(cat), done: false }); n++; });
-          again(); toast(n || rlog.length ? `${n} nouvelle${n > 1 ? 's' : ''} opération${n > 1 ? 's' : ''} à pointer${rlog.length ? ` · ${rlog.length} déjà dans Kroma, sans doublon` : ''}` : 'Aucune opération reconnue dans ce fichier.', n || rlog.length ? 'ok' : 'err'); }
+        try { const z = bankImport(C, await readStatement(f)); again(); const tx = bankMsg(z); toast(tx || 'Aucune opération reconnue dans ce fichier.', tx ? 'ok' : 'err'); }
         catch (er) { $('#imp-msg').innerHTML = '<div class="msg err">Ce relevé n’a pas pu être lu. Essayez le format CSV, proposé par toutes les banques.</div>'; } };
       iaBind('releve', C, again);
       const find = (id) => C.imports.find((x) => x.id === id);
-      const validate = (x) => { if (!impCommit(C, x)) toast(`${x.lib} : ${LOCK_MSG}`, 'err'); };
-      root.querySelectorAll('[data-iok]').forEach((b) => b.onclick = () => { validate(find(b.dataset.iok)); again(); });
+      dupBind(C, again); const validate = (x) => { if (!impCommit(C, x)) toast(`${x.lib} : ${LOCK_MSG}`, 'err'); };
+      root.querySelectorAll('[data-iok]').forEach((b) => b.onclick = (e) => { const x = find(b.dataset.iok); if (impAsk(C, x)) { if (b.type === 'checkbox') { e.preventDefault(); } return bankAskSheet(C, x, again); } validate(x); again(); });
       root.querySelectorAll('[data-iflip]').forEach((b) => b.onclick = () => { const x = find(b.dataset.iflip); x.sign = -x.sign; again(); });
       root.querySelectorAll('[data-iperso]').forEach((b) => b.onclick = () => { find(b.dataset.iperso).done = true; again(); toast('Ignorée : opération personnelle'); });
       root.querySelectorAll('[data-icat]').forEach((b) => b.onclick = () => { const x = find(b.dataset.icat); sheet(`<h3>Catégorie</h3><p class="muted">${esc(x.lib)}</p><select id="ic-s">${TREE.map((g, gi) => `<optgroup label="${esc(g[0])}">${g[3].map(([k, l], si) => `<option value="${gi}-${si}" ${k === x.cat && l === x.sub ? 'selected' : ''}>${esc(l)}</option>`).join('')}</optgroup>`).join('')}</select><button type="button" class="btn" data-ok style="margin-top:12px">Enregistrer</button>`, (o) => { o.querySelector('[data-ok]').onclick = () => { const [gi, si] = o.querySelector('#ic-s').value.split('-').map(Number); [x.cat, x.sub] = TREE[gi][3][si]; closeSheet(); again(); }; }); });
       root.querySelector('[data-iaclass]')?.addEventListener('click', () => iaLancer(C, again));
-      root.querySelector('[data-iall]')?.addEventListener('click', () => { const l = C.imports.filter((x) => !x.done); l.forEach(validate); again(); toast(`${l.length} opérations validées`); });
+      root.querySelector('[data-iall]')?.addEventListener('click', () => { const l = C.imports.filter((x) => !x.done && !impAsk(C, x)); l.forEach(validate); again(); const q = C.imports.filter((x) => impAsk(C, x)).length; toast(`${l.length} opération${l.length > 1 ? 's' : ''} validée${l.length > 1 ? 's' : ''}${q ? ` · ${q} à confirmer une par une` : ''}`); });
     }
     if (V === 'ndf') {
       $('#ndf-add').onsubmit = (e) => { e.preventDefault(); const l = $('#n-l').value.trim(), m = parseFloat($('#n-m').value); if (!l || !(m > 0)) return toast('Indiquez l’objet et le montant.', 'err'); if (isClosed($('#n-d').value)) return toast(LOCK_MSG, 'err'); const ph = $('#n-ph')?.files?.[0], nn = { id: 'n' + Date.now(), date: $('#n-d').value || t, lib: l, m, cat: $('#n-c').value, paid: false }; C.ndf.push(nn); (ph ? compressImg(ph).then((u) => { nn.photo = u; }).catch(() => {}) : Promise.resolve()).then(() => { again(); toast('Note de frais ajoutée'); }); };
@@ -5706,11 +5705,11 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
     const ptBox = (k) => `<label class="ptk" title="Pointer : classement vérifié"><input type="checkbox" data-pt="${k}" ${C.pointed[k] ? 'checked' : ''} aria-label="Transaction pointée"></label>`;
     const badge = (cat) => { if (micro || !LINES[cat]) return ''; const [n, , c] = LINES[cat]; return `<span class="cbadge">L${n}${c ? ' · ' + c : ''}</span>`; };
     const row = (o) => {
-      if (o.k === 'rec') { const x = o.x; return `<div class="op" style="--c:${REC_COLOR}" ${x.manual ? `data-edrec="${x.id}"` : `data-bkr="${x.bk}" data-kind="${x.kind}"`}><span class="op-t"><b>${esc(x.who || x.lib)}</b><small>${x.who ? esc(x.lib) + ' · ' : ''}${esc(x.mode || '')}${micro ? '' : ' <span class="cbadge">L1 · AA</span>'}</small></span><b class="op-m in">+${e2(x.m)}</b>${ptBox(recKey(x))}</div>`; }
+      if (o.k === 'rec') { const x = o.x; return `<div class="op" style="--c:${REC_COLOR}" ${x.manual ? `data-edrec="${x.id}"` : `data-bkr="${x.bk}" data-kind="${x.kind}"`}><span class="op-t"><b>${esc(x.who || x.lib)}</b><small>${x.who ? esc(x.lib) + ' · ' : ''}${esc(x.mode || '')}${micro ? '' : ' <span class="cbadge">L1 · AA</span>'}${isCashRec(x) || isBankRec(x) || x.m <= 0 ? '' : (C.reconUsed || {})[recKey(x)] ? ' <span class="cbadge">✓ vu sur le relevé</span>' : ' <span class="cbadge out">⏳ relevé à venir</span>'}</small></span><b class="op-m in">+${e2(x.m)}</b>${ptBox(recKey(x))}</div>`; }
       if (o.k === 'dep') { const x = o.x, g = groupOf(x.cat, x.sub), out = !LINES[x.cat]; return `<div class="op" style="--c:${g[1]}" data-edch="${x.id}"><span class="op-t"><b>${x.byIa && !C.pointed['d:' + x.id] ? '<span title="Classée par votre IA : à pointer">🤖</span> ' : ''}${esc(x.lib)}${x.photo ? ' <span title="Justificatif joint">📎</span>' : ''}</b><small><span><i class="cdot" style="background:${g[1]}"></i> ${esc(x.sub || firstSub(x.cat))}</span>${micro ? '' : out ? ' <span class="cbadge out">hors 2035</span>' : ' ' + badge(x.cat)}</small></span><b class="op-m">−${e2(x.m)}</b>${ptBox('d:' + x.id)}</div>`; }
       const x = o.x, g = x.sign > 0 ? null : groupOf(x.cat, x.sub);
-      return `<div class="op todo" style="--c:${g ? g[1] : REC_COLOR}"><span class="op-t"><b>${esc(x.lib)}</b><small><span class="cbadge warn">à classer</span> ${x.sign > 0 ? 'proposé en recette' : `<span>proposé : <i class="cdot" style="background:${g[1]}"></i> ${esc(x.sub)}</span>`}</small>
-        <span class="op-a"><button type="button" class="pill" data-iok="${x.id}" style="border-color:var(--ok);color:var(--ok)">Valider</button>${x.sign > 0 ? '' : `<button type="button" class="pill" data-icat="${x.id}">Catégorie</button>`}<button type="button" class="pill" data-iflip="${x.id}">${x.sign > 0 ? 'Dépense' : 'Recette'}</button><button type="button" class="pill" data-iperso="${x.id}">Perso</button></span></span><b class="op-m ${x.sign > 0 ? 'in' : ''}">${x.sign > 0 ? '+' : '−'}${e2(x.m)}</b><label class="ptk" title="Valider la proposition et pointer"><input type="checkbox" data-iok="${x.id}" aria-label="Valider et pointer"></label></div>`; };
+      return `<div class="op todo" style="--c:${g ? g[1] : REC_COLOR}"><span class="op-t"><b>${esc(x.lib)}</b><small><span class="cbadge warn">à classer</span> ${x.sign > 0 ? 'proposé en recette' : `<span>proposé : <i class="cdot" style="background:${g[1]}"></i> ${esc(x.sub)}</span>`}</small>${impAsk(C, x) ? `<span style="color:var(--warn)">⚠️ Peut-être déjà noté : ${esc(bankSuspects(C, x)[0].who || bankSuspects(C, x)[0].lib)}</span>` : ''}
+        <span class="op-a"><button type="button" class="pill" data-iok="${x.id}" style="border-color:var(--ok);color:var(--ok)">${impAsk(C, x) ? 'Vérifier' : 'Valider'}</button>${x.sign > 0 ? '' : `<button type="button" class="pill" data-icat="${x.id}">Catégorie</button>`}<button type="button" class="pill" data-iflip="${x.id}">${x.sign > 0 ? 'Dépense' : 'Recette'}</button><button type="button" class="pill" data-iperso="${x.id}">Perso</button></span></span><b class="op-m ${x.sign > 0 ? 'in' : ''}">${x.sign > 0 ? '+' : '−'}${e2(x.m)}</b><label class="ptk" title="Valider la proposition et pointer"><input type="checkbox" data-iok="${x.id}" aria-label="Valider et pointer"></label></div>`; };
     let last = '', list = '';
     L.forEach((o) => { if (o.d !== last) { list += `<div class="op-d">${dd(o.d)}</div>`; last = o.d; } list += row(o); });
     const legend = TREE.filter((g) => D.some((o) => groupOf(o.x.cat, o.x.sub) === g)).map((g) => `<span><i class="cdot" style="background:${g[1]}"></i>${esc(g[0])}</span>`).join('');
@@ -5718,11 +5717,11 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
       <div class="kpis"><div class="kpi"><b style="color:${REC_COLOR}">+${e0(tin)}</b><span>entrées</span></div><div class="kpi"><b>−${e0(tout)}</b><span>sorties</span></div><div class="kpi"><b>${(tin - tout >= 0 ? '+' : '−') + e0(Math.abs(tin - tout))}</b><span>solde du mois</span></div></div>
       <div class="opbar"><label class="pill" for="imp-f" style="cursor:pointer">⤓ Importer un relevé</label><input type="file" id="imp-f" accept=".csv,.pdf,text/csv,application/pdf" hidden><button type="button" class="pill" data-addrec>＋ Recette</button><button type="button" class="pill" data-go3="depenses">＋ Dépense</button></div><div id="imp-msg"></div>
       <div class="seg2" style="margin:10px 0">${[['all', 'Toutes'], ['in', 'Entrées'], ['out', 'Sorties'], ['todo', `À pointer${nAll - nPt ? ' · ' + (nAll - nPt) : ''}`]].map(([k, l]) => `<button type="button" data-opf="${k}" class="${f === k ? 'on' : ''}">${l}</button>`).join('')}</div>
-      ${reconHTML(C, ym)}
+      ${dupCard(C)}${reconHTML(C, ym)}
       <div class="ptbar"><span>Pointées : <b>${nPt} / ${nAll}</b></span><i style="--w:${nAll ? nPt / nAll * 100 : 0}%"></i></div>
       <div class="card op-list">${list || '<span class="muted">Aucune transaction ce mois-ci.</span>'}</div>
       ${legend ? `<p class="muted op-leg"><span><i class="cdot" style="background:${REC_COLOR}"></i>Recettes</span>${legend}</p>` : ''}
-      <p class="muted">Chaque couleur correspond à une famille de dépenses${micro ? '' : ', et l’étiquette indique la ligne et la case de la 2035 où elle sera reportée'}. Touchez une transaction pour la modifier. Cochez la case à droite quand le classement est vérifié : c’est le pointage. Les lignes du relevé déjà présentes dans l’agenda (paiements carte, chèques, dépôts d’espèces) ou déjà saisies sont reconnues et ne créent pas de doublon.</p>`;
+      <p class="muted">Chaque couleur correspond à une famille de dépenses${micro ? '' : ', et l’étiquette indique la ligne et la case de la 2035 où elle sera reportée'}. Touchez une transaction pour la modifier. Cochez la case à droite quand le classement est vérifié : c’est le pointage. « ⏳ relevé à venir » : paiement noté, pas encore vu à la banque. L’import du relevé le confirme sans le compter deux fois.</p>`;
   }
   function opsBind(X) { const { C } = X; root.querySelectorAll('[data-opf]').forEach((b) => b.onclick = () => { C.opf = b.dataset.opf; compta(); });
     root.querySelectorAll('.ptk').forEach((l) => l.addEventListener('click', (e) => e.stopPropagation()));
@@ -5742,46 +5741,84 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
     .recon summary{cursor:pointer;list-style:none}.recon summary::-webkit-details-marker{display:none}.recon b{color:#16a34a}.recon .it b{color:inherit}`; document.head.appendChild(st); }
 
   // ================= POINTAGE, RAPPROCHEMENT SANS DOUBLON, JUSTIFICATIFS =================
-  const recKey = (x) => x.manual ? 'r:' + x.id : `r:${x.bk}:${x.kind}`;
+  const recKey = (x) => x.manual ? 'r:' + x.id : x.pid ? 'r:' + x.pid : `r:${x.bk}:${x.kind}`;
   const eu2 = (v) => v.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
   const nearDays = (d1, d2, n) => Math.abs((Date.parse(d1) - Date.parse(d2)) / 864e5) <= n;
+  // Un paiement = une seule recette. Kroma la note au moment de l'encaissement ; la ligne du relevé vient la CONFIRMER, jamais s'y ajouter.
+  const bankNorm = (l) => String(l || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  const isBankRec = (x) => !!x.manual && /^ri\d/.test(x.id);
+  const isCashRec = (x) => /esp/i.test(x.mode || ''), isCardRec = (x) => /carte|stripe|cb|ligne|lien/i.test(x.mode || ''), isChqRec = (x) => /ch[eè]q/i.test(x.mode || '');
+  const CARD_LINE = /stripe|sumup|payplug|zettle|worldline|ingenico|adyen|mypos|viva wallet|square|nepting|remise cb|remise.*carte|telecollecte|tpe|terminal/;
+  // Rendez-vous passé jamais encaissé à la main : son moyen de paiement est seulement supposé
+  const recGuess = (x) => { if (!x.bk || x.kind !== 'solde') return false; const b = A.data.bookings.find((y) => y.id === x.bk); return !!b && !b.cashed; };
+  const openRecs = (C) => { const u = C.reconUsed || {}; return cptRecettes().filter((x) => x.m > 0 && x.mode !== 'Correction' && !u[recKey(x)] && !isBankRec(x)); };
+  const dayGap = (a, b) => (Date.parse(a) - Date.parse(b)) / 864e5; // > 0 : a est après b
+  const nameIn = (x, L) => normSearch(x.who || '').split(/[^a-z]+/).some((w) => w.length > 2 && new RegExp('\\b' + w + '\\b').test(L));
+  // Paiements déjà notés qui pourraient être cette ligne du relevé
+  function bankSuspects(C, l, open) { const L = bankNorm(l.lib), near = (open || openRecs(C)).filter((x) => { const g = dayGap(l.date, x.date); return g >= -10 && g <= 45; });
+    const exact = near.filter((x) => Math.abs(x.m - l.m) < 0.01 && (!isCashRec(x) || recGuess(x))), grp = CARD_LINE.test(L) ? near.filter(isCardRec) : /cheq|chq/.test(L) ? near.filter(isChqRec) : [];
+    return [...new Set([...exact, ...grp])].sort((a, b) => (nameIn(b, L) - nameIn(a, L)) || Math.abs(dayGap(l.date, a.date)) - Math.abs(dayGap(l.date, b.date))); }
+  // Suite de paiements consécutifs dont le total correspond au virement groupé
+  function bankWindow(L, ok) { let best = null; for (let a = 0; a < L.length; a++) { let tot = 0; for (let b = a; b < L.length; b++) { tot += L[b].m; const sc = ok(tot, b - a + 1); if (sc != null && (!best || sc < best.sc - 0.005)) best = { sc, L: L.slice(a, b + 1), tot }; } } return best; }
+  let bankSeq = 0;
+  function bankLink(C, xs, l, type, imp) { C.pointed = C.pointed || {}; C.recon = C.recon || []; const u = C.reconUsed = C.reconUsed || {}, tot = xs.reduce((a, x) => a + x.m, 0), fee = +(tot - l.m).toFixed(2), L = bankNorm(l.lib);
+    xs.forEach((x) => { u[recKey(x)] = 1; C.pointed[recKey(x)] = true; if (recGuess(x) && !(CARD_LINE.test(L) && isCardRec(x))) api.updateBooking(x.bk, { cashed: { mode: CARD_LINE.test(L) ? 'Carte' : /wero/.test(L) ? 'Wero' : /cheq|chq/.test(L) ? 'Chèque' : 'Virement', date: x.date } }); });
+    if (fee > 0.009) { const id = 'chfee' + Date.now() + '-' + (++bankSeq); C.charges.push({ id, date: l.date, lib: `Commissions carte (virement du ${l.date.split('-').reverse().join('/')})`, m: fee, cat: 'banque', sub: 'Frais bancaires, commissions Stripe' }); C.pointed['d:' + id] = true; }
+    const log = { date: l.date, lib: l.lib, m: l.m, type, detail: (xs.length > 1 ? `${xs.length} paiements déjà notés (${eu2(tot)})` : `${xs[0].who || xs[0].lib} du ${xs[0].date.split('-').reverse().join('/')} (${xs[0].mode || ''}), déjà noté`) + (fee > 0.009 ? `, commission de ${eu2(fee)} ajoutée en dépense` : ''), ...(imp ? { imp: true } : {}) };
+    C.recon.push(log); return log; }
   // Compare chaque ligne du relevé à ce qui est déjà dans Kroma (agenda, recettes, dépenses, emprunts) avant de l'ajouter
-  function reconcile(C, rows) {
-    C.pointed = C.pointed || {}; C.recon = C.recon || []; const used = C.reconUsed = C.reconUsed || {};
-    const rec = cptRecettes(), keep = [], log = [];
+  function reconcile(C, rows0) {
+    C.pointed = C.pointed || {}; C.recon = C.recon || []; const used = C.reconUsed = C.reconUsed || {}, keep = [], log = []; let already = 0;
+    // Relevé déjà importé (ou deux relevés qui se chevauchent) : chaque ligne n'est prise qu'une fois ; deux vraies lignes identiques restent deux
+    const key = (d, l, m) => d + '|' + l + '|' + (+m).toFixed(2), prev = {}; C.imports.forEach((x) => { const k = key(x.date, x.lib, x.m); prev[k] = (prev[k] || 0) + 1; }); C.recon.forEach((x) => { if (x.imp) return; const k = key(x.date, x.lib, x.m); prev[k] = (prev[k] || 0) + 1; });
+    const rows = rows0.filter((r) => { const k = key(r.date, r.lib, Math.abs(r.v)); if (prev[k] > 0) { prev[k]--; already++; return false; } return true; }).sort((a, b) => a.date.localeCompare(b.date));
     for (const r of rows) {
-      const m = Math.abs(r.v), L = r.lib.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+      const m = Math.abs(r.v), L = bankNorm(r.lib), l = { date: r.date, lib: r.lib, m };
       if (r.v > 0) {
-        // 1. Virement groupé de Stripe (ou d'un terminal CB) = paiements carte déjà comptés dans l'agenda, moins la commission
-        if (/stripe|sumup|payplug|zettle|remise cb|remise carte|tpe|terminal/.test(L)) {
-          const cand = rec.filter((x) => !used[recKey(x)] && /carte|stripe|cb|ligne/i.test(x.mode || '') && x.date <= r.date && nearDays(x.date, r.date, 10));
-          const tot = cand.reduce((a, x) => a + x.m, 0);
-          if (cand.length && tot >= m - 0.01 && tot - m <= tot * 0.05 + 1) {
-            cand.forEach((x) => { used[recKey(x)] = 1; C.pointed[recKey(x)] = true; });
-            const fee = +(tot - m).toFixed(2);
-            if (fee > 0) { const id = 'chfee' + Date.now() + keep.length + log.length; C.charges.push({ id, date: r.date, lib: `Commissions Stripe (virement du ${r.date.split('-').reverse().join('/')})`, m: fee, cat: 'banque', sub: 'Frais bancaires, commissions Stripe' }); C.pointed['d:' + id] = true; }
-            log.push({ date: r.date, lib: r.lib, m, type: 'Virement Stripe', detail: `${cand.length} paiement${cand.length > 1 ? 's' : ''} carte de l’agenda (${eu2(tot)}) déjà compté${cand.length > 1 ? 's' : ''}${fee > 0 ? `, commission de ${eu2(fee)} ajoutée en dépense` : ''}` });
-            continue;
-          }
-        }
+        const open = openRecs(C), before = (x, n) => { const g = dayGap(r.date, x.date); return g >= 0 && g <= n; }, asc = (a, b) => a.date.localeCompare(b.date);
+        // 1. Virement groupé de Stripe (ou d'un terminal CB) = paiements carte déjà notés, moins la commission
+        if (CARD_LINE.test(L)) { const w = bankWindow(open.filter((x) => isCardRec(x) && before(x, 21)).sort(asc), (tot, n) => { const f = tot - m; return f < -0.01 || f > tot * 0.035 + n * 0.3 + 0.01 ? null : Math.abs(f - (tot * 0.015 + n * 0.25)); });
+          if (w) { log.push(bankLink(C, w.L, l, 'Virement carte')); continue; } }
         // 2. Dépôt d'espèces à la banque : l'argent est déjà compté en recette dans la caisse
-        if (/vers.*esp|remise.*esp|depot.*esp|versement especes|remise especes/.test(L)) { log.push({ date: r.date, lib: r.lib, m, type: 'Dépôt d’espèces', detail: 'Espèces déjà comptées dans les encaissements : simple passage de la caisse à la banque' }); continue; }
-        // 3. Chèque, virement ou paiement déjà encaissé dans l'agenda, même montant, quelques jours avant
-        const modeOk = (md) => { md = (md || '').toLowerCase(); if (/carte|stripe|cb/.test(md) || /esp/.test(md)) return false; if (/wero/.test(L)) return /wero/.test(md); if (/cheq|chq/.test(L)) return /ch[eè]q/.test(md); if (/vir/.test(L)) return /vir|wero/.test(md); return true; };
-        const one = rec.find((x) => !used[recKey(x)] && modeOk(x.mode) && Math.abs(x.m - m) < 0.01 && x.date <= r.date && nearDays(x.date, r.date, 15));
-        if (one) { used[recKey(one)] = 1; C.pointed[recKey(one)] = true; log.push({ date: r.date, lib: r.lib, m, type: 'Encaissement retrouvé', detail: `${one.who || 'Recette'} du ${one.date.split('-').reverse().join('/')} (${one.mode || ''}) déjà compté dans l’agenda` }); continue; }
+        if (/vers.*esp|remise.*esp|depot.*esp|versement especes|remise especes/.test(L)) { const g = { ...l, type: 'Dépôt d’espèces', detail: 'Espèces déjà comptées dans les encaissements : simple passage de la caisse à la banque' }; C.recon.push(g); log.push(g); continue; }
+        // 3. Remise de plusieurs chèques
+        const chq = /cheq|chq/.test(L); if (chq) { const w = bankWindow(open.filter((x) => isChqRec(x) && before(x, 60)).sort(asc), (tot) => Math.abs(tot - m) < 0.01 ? 0 : null); if (w) { log.push(bankLink(C, w.L, l, 'Remise de chèques')); continue; } }
+        // 4. Virement, Wero ou chèque déjà noté, même montant : le nom doit figurer dans le libellé, ou la date être toute proche. Sinon Kroma demande.
+        const one = CARD_LINE.test(L) ? null : bankSuspects(C, l, open).find((x) => Math.abs(x.m - m) < 0.01 && !isCashRec(x) && !isCardRec(x) && (chq ? isChqRec(x) : !isChqRec(x) || !/vir|wero/.test(L)) && (nameIn(x, L) || Math.abs(dayGap(r.date, x.date)) <= 5));
+        if (one) { log.push(bankLink(C, [one], l, 'Encaissement retrouvé')); continue; }
       } else {
-        // 4. Échéance d'un emprunt : ventilée selon l'échéancier (intérêts, assurance, capital)
+        // 5. Échéance d'un emprunt : ventilée selon l'échéancier (intérêts, assurance, capital)
         const lo = typeof loanMatch === 'function' ? loanMatch(C, r.date, m) : null;
-        if (lo) { loanBook(C, lo, r.date, m); log.push({ date: r.date, lib: r.lib, m, type: 'Échéance d’emprunt', detail: `${lo.loan.lib} : intérêts ${eu2(lo.row.int)}${lo.row.ass ? `, assurance ${eu2(lo.row.ass)}` : ''}, capital ${eu2(lo.row.capi)} (hors 2035)` }); continue; }
-        // 5. Dépense déjà saisie à la main (même montant, à quelques jours près)
-        const dup = C.charges.find((x) => !used['d:' + x.id] && Math.abs(x.m - m) < 0.01 && nearDays(x.date, r.date, 6));
-        if (dup) { used['d:' + dup.id] = 1; C.pointed['d:' + dup.id] = true; log.push({ date: r.date, lib: r.lib, m, type: 'Déjà saisie', detail: `Dépense « ${dup.lib} » déjà enregistrée` }); continue; }
+        if (lo) { loanBook(C, lo, r.date, m); const g = { ...l, type: 'Échéance d’emprunt', detail: `${lo.loan.lib} : intérêts ${eu2(lo.row.int)}${lo.row.ass ? `, assurance ${eu2(lo.row.ass)}` : ''}, capital ${eu2(lo.row.capi)} (hors 2035)` }; C.recon.push(g); log.push(g); continue; }
+        // 6. Dépense déjà saisie à la main (même montant, à quelques jours près). Celles qui viennent d'un relevé sont d'autres lignes.
+        const dup = C.charges.find((x) => !used['d:' + x.id] && !/^ch(i\d|fee)/.test(x.id) && Math.abs(x.m - m) < 0.01 && nearDays(x.date, r.date, 6));
+        if (dup) { used['d:' + dup.id] = 1; C.pointed['d:' + dup.id] = true; const g = { ...l, type: 'Déjà saisie', detail: `Dépense « ${dup.lib} » déjà enregistrée` }; C.recon.push(g); log.push(g); continue; }
       }
       keep.push(r);
     }
-    C.recon.push(...log); return { keep, log };
+    return { keep, log, already };
   }
+  function bankImport(C, rows0, ia) { const R = reconcile(C, rows0);
+    R.keep.forEach((r) => { const fixed = ia && r.cat && !/^(recette|apport)$/.test(r.cat), cat = fixed ? r.cat : guessCat(r.lib); C.imports.push({ id: 'i' + Date.now() + '-' + (++bankSeq), acct: C.acct, date: r.date, lib: r.lib, m: Math.abs(r.v), sign: r.v > 0 ? 1 : -1, cat, sub: firstSub(cat), done: false, ...(ia ? { ia: true, catIa: fixed } : {}) }); });
+    return { n: R.keep.length, dup: R.log.length, already: R.already, ask: C.imports.filter((x) => impAsk(C, x)).length }; }
+  const bankMsg = (z) => [z.n ? `${z.n} nouvelle${z.n > 1 ? 's' : ''} opération${z.n > 1 ? 's' : ''} à pointer` : '', z.dup ? `${z.dup} déjà dans Kroma, sans doublon` : '', z.already ? `${z.already} ligne${z.already > 1 ? 's' : ''} déjà importée${z.already > 1 ? 's' : ''}` : '', z.ask ? `${z.ask} à confirmer` : ''].filter(Boolean).join(' · ');
+  // Entrée d'argent du relevé qui ressemble à un paiement déjà noté : jamais validée sans réponse
+  const impAsk = (C, x) => !x.done && x.sign > 0 && !x.sure && bankSuspects(C, x).length > 0;
+  const recLine = (x) => `<b>${esc(x.who || x.lib)}</b> · ${eu2(x.m)}<br><span class="muted">${x.date.split('-').reverse().join('/')} · ${esc(x.mode || '')}${x.who ? ' · ' + esc(x.lib) : ''}</span>`;
+  function bankAskSheet(C, x, again) { const L = bankSuspects(C, x), i0 = L.findIndex((y) => Math.abs(y.m - x.m) < 0.01);
+    sheet(`<h3>Déjà noté dans Kroma ?</h3><p style="margin:0 0 8px">Sur le relevé : <b>${esc(x.lib)}</b>, +${eu2(x.m)}, le ${x.date.split('-').reverse().join('/')}.</p><p class="muted" style="margin:0 0 6px">Cochez le ou les paiements qui correspondent à cette ligne.</p>
+      ${L.map((y, i) => `<label class="check"><input type="checkbox" data-bs="${i}" ${i === i0 ? 'checked' : ''}><span>${recLine(y)}</span></label>`).join('')}<p id="bs-t" style="margin:8px 0"></p>
+      <button type="button" class="btn" data-same style="width:100%">Oui, c’est le même paiement</button><button type="button" class="btn ghost" data-other style="width:100%;margin-top:8px">Non, c’est une autre recette</button>`, (o) => {
+      const sel = () => [...o.querySelectorAll('[data-bs]')].filter((c) => c.checked).map((c) => L[+c.dataset.bs]), show = () => { const T = sel().reduce((a, y) => a + y.m, 0), d = +(T - x.m).toFixed(2); o.querySelector('#bs-t').innerHTML = !T ? '' : `Coché : <b>${eu2(T)}</b>${d > 0.009 ? ` · ${eu2(d)} de plus que le relevé (commission)` : d < -0.009 ? ` · il manque ${eu2(-d)}` : ' ✓'}`; };
+      o.querySelectorAll('[data-bs]').forEach((c) => c.onchange = show); show();
+      o.querySelector('[data-same]').onclick = () => { const S = sel(), T = S.reduce((a, y) => a + y.m, 0); if (!S.length) return toast('Cochez au moins un paiement', 'err'); if (T < x.m - 0.01) return toast(`Il manque ${eu2(x.m - T)} : cochez les autres paiements`, 'err'); if (T - x.m > T * 0.06 + S.length * 0.3 + 0.01) return toast('Le total coché dépasse trop le montant du relevé', 'err'); if (isClosed(x.date)) return toast(LOCK_MSG, 'err');
+        bankLink(C, S, x, 'Confirmé par vous', true); x.done = true; closeSheet(); again(); toast('Rapproché : compté une seule fois'); };
+      o.querySelector('[data-other]').onclick = () => { x.sure = true; if (!impCommit(C, x)) toast(LOCK_MSG, 'err'); closeSheet(); again(); }; }); }
+  // Doublons déjà présents : une recette venue du relevé et un paiement noté dans Kroma, même montant, dates proches
+  function bankDups(C) { const open = openRecs(C).filter((x) => !isCashRec(x) || recGuess(x)), out = [], tk = new Set(); for (const b of (C.recettes || [])) { if (!/^ri\d/.test(b.id) || b.nodup || isClosed(b.date)) continue; const x = bankSuspects(C, b, open.filter((y) => !tk.has(recKey(y)))).find((y) => Math.abs(y.m - b.m) < 0.01); if (x) { tk.add(recKey(x)); out.push([b, x]); } } return out; }
+  function dupCard(C) { const D = bankDups(C); return D.length ? `<div class="card" id="bk-dup" style="border-color:var(--warn)"><b>⚠️ ${D.length} doublon${D.length > 1 ? 's' : ''} possible${D.length > 1 ? 's' : ''}</b><p class="muted" style="margin:4px 0 6px">Une recette du relevé ressemble à un paiement déjà noté dans Kroma.</p>${D.slice(0, 12).map(([b, x]) => `<div style="border-top:1px solid var(--line);padding:8px 0"><div>${recLine(x)}</div><div style="margin-top:4px"><span class="muted">Relevé :</span> ${esc(b.lib)} · ${eu2(b.m)} · ${b.date.split('-').reverse().join('/')}</div><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><button type="button" class="pill" data-dpy="${b.id}" style="cursor:pointer;background:transparent;border-color:var(--ok);color:var(--ok)">C’est le même</button><button type="button" class="pill" data-dpn="${b.id}" style="cursor:pointer;background:transparent;color:inherit;border:1px solid var(--line)">Deux paiements différents</button></div></div>`).join('')}</div>` : ''; }
+  function dupBind(C, again) { root.querySelectorAll('[data-dpy]').forEach((e) => e.onclick = () => { const p = bankDups(C).find(([b]) => b.id === e.dataset.dpy); if (!p) return again(); C.recettes = C.recettes.filter((y) => y !== p[0]); delete C.pointed['r:' + p[0].id]; bankLink(C, [p[1]], p[0], 'Doublon retiré', true); again(); toast('Doublon retiré : compté une seule fois'); });
+    root.querySelectorAll('[data-dpn]').forEach((e) => e.onclick = () => { const b = C.recettes.find((y) => y.id === e.dataset.dpn); if (b) b.nodup = true; again(); }); }
   function reconHTML(C, ym) { const L = (C.recon || []).filter((x) => !ym || x.date.startsWith(ym)); if (!L.length) return '';
     return `<details class="card recon"><summary><b>✓ ${L.length} ligne${L.length > 1 ? 's' : ''} du relevé reconnue${L.length > 1 ? 's' : ''} automatiquement</b> <span class="muted">· aucun doublon créé</span></summary>${L.slice().reverse().map((x) => `<div class="it"><span><b>${esc(x.type)}</b> · ${esc(x.lib)}<br><span class="muted">${esc(x.detail)}</span></span><b style="white-space:nowrap">${eu2(x.m)}</b></div>`).join('')}</details>`; }
   // Justificatif : photo du ticket, compressée dans le téléphone avant l'envoi (≈ 150 Ko)
@@ -6028,7 +6065,7 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
       o.querySelector('[data-paid]').onclick = async () => { closeSheet();
         if (b) { await api.updateBooking(b.id, { cashed: { mode: 'Carte (Stripe)', date: now().date } }); await refresh(); bookingSheet(A.data.bookings.find((y) => y.id === b.id)); }
         else { A.cpt = A.cpt || {}; A.cpt.recettes = A.cpt.recettes || []; A.cpt.recettes.push({ id: 'r' + Date.now(), date: now().date, who: A.payCl?.name || '', ck: A.payCl?.key || '', ph: A.payCl?.phone || '', lib, mode: 'Carte (Stripe)', m, kind: 'caisse' }); encaisser(); }
-        toast('Payé par carte : inscrit dans la compta, sans doublon avec le virement Stripe'); }; }); }
+        toast('Payé par carte : noté. Le relevé le confirmera, sans doublon'); }; }); }
 
   // ---- Acompte par prestation : montant fixe ou pourcentage ----
   function svoSheet(id, onDone) { const sv = SERVICES.find((x) => x.id === id), o0 = SVC_OPT[id] || {};
@@ -6111,7 +6148,7 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
       o.querySelector('[data-paid]').onclick = async () => { closeSheet();
         if (b) { await api.updateBooking(b.id, { unpaid: null, cashed: { mode: 'Wero', date: now().date } }); await refresh(); bookingSheet(A.data.bookings.find((y) => y.id === b.id)); }
         else { A.cpt = A.cpt || {}; A.cpt.recettes = A.cpt.recettes || []; A.cpt.recettes.push({ id: 'r' + Date.now(), date: now().date, who: A.payCl?.name || '', ck: A.payCl?.key || '', ph: A.payCl?.phone || '', lib, mode: 'Wero', m, kind: 'caisse' }); encaisser(); }
-        toast('Payé par Wero : inscrit dans la compta, reconnu sans doublon sur le relevé'); }; }); }
+        toast('Payé par Wero : noté. Le relevé le confirmera, sans doublon'); }; }); }
   const unpaidList = () => A.data.bookings.filter((b) => b.unpaid && !b.cashed && b.status === 'confirmed' && (role() === 'gerant' || proOf(b) === ME())).sort((a, b) => a.date.localeCompare(b.date));
   const toCash = () => { const t = now().date; return A.data.bookings.filter((b) => b.status === 'confirmed' && b.date === t && !b.cashed && !b.unpaid && !b.noshow && restOf(b) > 0 && (role() === 'gerant' || proOf(b) === ME())).sort((a, b) => a.start - b.start); };
   async function markUnpaid(b) { await api.updateBooking(b.id, { unpaid: { date: now().date, m: restOf(b) } }); await refresh(); toast(`Noté en impayé : ${e2(restOf(b))} à encaisser plus tard`); }
@@ -6232,7 +6269,7 @@ date;capital;intérêts;assurance;capital restant dû
     return out.sort((a, b) => a.date.localeCompare(b.date)); }
   // ---- IA branchée : chaque import est lu, ventilé et classé sans pointage ----
   const iaOn = () => !!A.iaOn;
-  function impCommit(C, x) { if (isClosed(x.date)) return false; x.done = true; C.pointed = C.pointed || {};
+  function impCommit(C, x) { if (isClosed(x.date) || impAsk(C, x)) return false; x.done = true; C.pointed = C.pointed || {};
     if (x.sign > 0) { C.recettes = C.recettes || []; C.recettes.push({ id: 'r' + x.id, date: x.date, who: 'Relevé bancaire', lib: x.lib, mode: 'Virement', m: x.m, byIa: x.byIa }); if (!x.byIa) C.pointed['r:r' + x.id] = true; }
     else { C.charges.push({ id: 'ch' + x.id, date: x.date, lib: x.lib, m: x.m, cat: x.cat, sub: x.sub, byIa: x.byIa }); if (!x.byIa) C.pointed['d:ch' + x.id] = true; } return true; }
   const iaCat = (lib) => { const l = normSearch(lib); return /retrait|dab|vir.*(perso|livret|joint|epargne)|prelev.*(impot.*revenu)/.test(l) ? (/impot/.test(l) ? 'ir' : 'perso') : /amende|antai|pv /.test(l) ? 'amende' : guessCat(lib); };
@@ -6246,9 +6283,7 @@ date;capital;intérêts;assurance;capital restant dû
   function iaLancer(C, again) { const q = 'Avec le connecteur Kroma : lis mes opérations à classer et classe-les.'; try { window.open(iaApp()[1](q), '_blank', 'noopener'); } catch {}
     toast(`${iaApp()[0]} s’ouvre et classe vos opérations…`); setTimeout(() => { const n = iaClasser(C); again(); if (n) toast(iaMsg(n, 0), 'ok'); }, 1500); }
   // Même chemin que l'import d'un fichier : rapprochement (sans doublon), puis « À vérifier »
-  function addStatementRows(C, rows0) { const { keep: rows, log: rlog } = reconcile(C, rows0); let n = 0; const known = new Set(C.imports.map((x) => x.date + x.lib + x.m).concat(C.charges.map((x) => x.date + x.lib + x.m)));
-    rows.forEach((r, i) => { const m = Math.abs(r.v), key = r.date + r.lib + m; if (known.has(key)) return; known.add(key); const fixed = r.cat && !/^(recette|apport)$/.test(r.cat), cat = fixed ? r.cat : guessCat(r.lib); C.imports.push({ id: 'i' + Date.now() + '-ia' + i, acct: C.acct, date: r.date, lib: r.lib, m, sign: r.v > 0 ? 1 : -1, cat, sub: firstSub(cat), done: false, ia: true, catIa: fixed }); n++; });
-    const nIa = iaClasser(C); return { n, dup: rlog.length, ia: nIa }; }
+  function addStatementRows(C, rows0) { const z = bankImport(C, rows0, true), nIa = iaClasser(C); return { n: z.n, dup: z.dup + z.already, ia: nIa }; }
   const iaKey = () => A.iaKey || (A.iaKey = Array.from(crypto.getRandomValues(new Uint8Array(18)), (b) => 'abcdefghijkmnpqrstuvwxyz23456789'[b % 32]).join(''));
   const iaUrl = () => `https://europe-west1-kroma-app.cloudfunctions.net/connecteur/pro/${iaKey()}`;
   function iaBlock(kind) { const doc = kind === 'pret' ? 'tableau d’emprunt' : 'relevé'; if (window.__krIA) return '';
@@ -6402,7 +6437,7 @@ date;capital;intérêts;assurance;capital restant dû
   // ---------- Clients bloqués (réservation en ligne et/ou messages) ----------
   const BLK = () => OPT().blocked || (OPT().blocked = []);
   const blkOf = (w) => { const p = phoneKey(w.phone), e = (w.email || '').toLowerCase(), k = p.length === 9; return ((A.opts && A.opts.blocked) || []).find((x) => (w.uid && x.uid === w.uid) || (e && x.email === e) || (k && phoneKey(x.phone) === p)); };
-  window.__KRblk = blkOf; window.__KRfidFree = (b) => fidFree(b);
+  window.__KRbank = { bankImport, bankDups, impAsk, impCommit, cptRecettes }; window.__KRblk = blkOf; window.__KRfidFree = (b) => fidFree(b);
   async function blkSave(done) { try { await window.__Ksave?.(); } catch (x) { /* */ } if (!window.__krBlockSync) return toast(done); const r = await window.__krBlockSync().catch(() => ({})); r && r.ok ? toast(done) : toast('Gardé sur ce téléphone, mais le site n’est pas encore prévenu. Rouvrez l’appli avec du réseau.', 'err'); }
   function blockSheet(w, back) { const x = blkOf(w), all = A.data.bookings.filter((b) => (w.uid && b.clientUid === w.uid) || (phoneKey(w.phone).length === 9 && phoneKey(b.phone) === phoneKey(w.phone)) || (w.email && (b.email || '').toLowerCase() === w.email.toLowerCase())), t = now().date;
     const uid = w.uid || all.find((b) => b.clientUid)?.clientUid || '', email = (w.email || all.find((b) => b.email)?.email || '').toLowerCase(), phone = w.phone || all.find((b) => b.phone)?.phone || '';
@@ -7432,7 +7467,7 @@ Réponds UNIQUEMENT avec un objet JSON dont les clés sont ${SITE_F.map((f) => f
     root.querySelectorAll('[data-delimmo]').forEach((b) => b.onclick = () => { C.immos = C.immos.filter((x) => x.id !== b.dataset.delimmo); compta(); });
     const csv = $('#c-csv'); if (csv) csv.onchange = (e) => { const fl = e.target.files[0]; if (!fl) return; const r = new FileReader();
       r.onload = () => { let n = 0; r.result.split(/\r?\n/).forEach((line) => { const c = line.split(/[;\t]/).map((x) => x.trim().replace(/^"|"$/g, '')); if (c.length < 3) return;
-        const m = parseFloat(c[c.length - 1].replace(/\s/g, '').replace(',', '.')), dm = c[0].match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/); if (!(m < 0) || !dm) return;
+        const m = parseFloat(c[c.length - 1].replace(/\s/g, '').replace(',', '.')), dm = c[0].match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/); if (!(m < 0) || !dm) return; const dz = `${dm[3]}-${dm[2].padStart(2, '0')}-${dm[1].padStart(2, '0')}`; if (C.charges.some((x) => x.date === dz && x.lib === (c[1] || 'Dépense') && Math.abs(x.m + m) < 0.01)) return;
         const cat = guessCat(c[1] || ''); C.charges.push({ id: 'ch' + Date.now() + '-' + n, date: `${dm[3]}-${dm[2].padStart(2, '0')}-${dm[1].padStart(2, '0')}`, lib: c[1] || 'Dépense', m: -m, cat, sub: firstSub(cat) }); n++; });
         compta(); toast(n ? `${n} dépense${n > 1 ? 's' : ''} importée${n > 1 ? 's' : ''} et classée${n > 1 ? 's' : ''}` : 'Aucune dépense reconnue dans ce fichier.', n ? 'ok' : 'err'); };
       r.readAsText(fl); };
