@@ -3379,8 +3379,8 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
   const krBackTab = () => { if (A.tab !== 'jour') go(PARENT[A.tab] || (A.tab === 'plus' ? 'jour' : 'plus'), {}, true); };
   // Pas de retour par glissé (source de blocages) : on revient avec l'onglet Plus, qui garde la position dans la liste.
   // Une entrée « piège » neutralise le glissé natif de l'iPhone et le bouton retour d'Android : on reste toujours dans l'appli.
-  try { history.pushState({ krTrap: 1 }, ''); } catch (x) { /* */ }
-  window.addEventListener('popstate', () => { try { history.pushState({ krTrap: 1 }, ''); } catch (x) { /* */ } });
+  // Aucune manipulation de l'historique : sur iPhone, réécrire l'historique pendant le glissé « retour » du système figeait l'écran.
+  // Si le système revient malgré tout à une page précédente, elle est rechargée (voir pageshow).
   window.addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });
   function render() {
     if (teamOn() && role() !== 'gerant') A.proF = ME();
@@ -4127,7 +4127,7 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
 
   // ---------------- PLUS ----------------
   // Rappels manuels : RDV jusqu'au N-ième jour ouvré (le vendredi, « la veille » = les RDV du lundi)
-  const reminderDate = () => { let d = now().date, k = Number(A.data.settings.reminderDays || 1); while (k > 0) { d = addDays(d, 1); if (businessWindows(d).length) k--; } return d; };
+  let remMemo = ['', '']; const reminderDate = () => { const key = now().date + '|' + (A.data.settings.reminderDays || 1); if (remMemo[0] === key) return remMemo[1]; let d = now().date, k = Number(A.data.settings.reminderDays || 1), guard = 0; while (k > 0 && guard++ < 60) { d = addDays(d, 1); if (businessWindows(d).length) k--; } remMemo = [key, d]; setTimeout(() => { remMemo = ['', '']; }, 0); return d; };
   const inWindow = (b) => b.date > now().date && b.date <= reminderDate();
   const pendingReminders = () => A.data.bookings.filter((b) => inWindow(b) && b.status === 'confirmed' && !b.reminderSent && b.phone).sort((a, b) => (a.date + String(a.start).padStart(4, '0')).localeCompare(b.date + String(b.start).padStart(4, '0')));
   window.__KRrem = () => pendingReminders().map((b) => ({ id: b.id, tel: b.phone, texte: reminderText(b) })); window.__KRremDone = (ids) => { let n = 0; A.data.bookings.forEach((b) => { if (ids.includes(b.id) && !b.reminderSent) { b.reminderSent = true; n++; } }); return n; };
