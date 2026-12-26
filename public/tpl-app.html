@@ -5216,7 +5216,7 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
     push(`${y}-06-04`, `Déclaration de revenus (2042-C-PRO)`, micro ? 'Chiffre d’affaires annuel en case 5KP ou 5HQ (5TB ou 5TE avec versement libératoire).' : 'Bénéfice de la 2035 en case 5QC.');
     push(`${y + 1}-06-04`, `Déclaration de revenus (2042-C-PRO)`, 'Date estimée, selon votre zone.');
     push(`${y}-12-15`, 'CFE : paiement', 'Avis dans votre espace professionnel impots.gouv.fr.'); push(`${y + 1}-12-15`, 'CFE : paiement', 'Avis dans votre espace professionnel impots.gouv.fr.');
-    push('2027-09-01', 'Facture électronique : émission obligatoire', 'Pour les micro et petites entreprises : factures électroniques entre pros et e-reporting des ventes aux particuliers.');
+    push('2027-09-01', 'Facture électronique : émission obligatoire', SANTE ? 'Seulement pour vos activités taxées : les soins exonérés de TVA ne sont pas concernés.' : 'Pour les micro et petites entreprises : factures électroniques entre pros et e-reporting des ventes aux particuliers.');
     return out.sort((a, b) => a[0].localeCompare(b[0])).slice(0, 5); }
   // Charges calculées automatiquement pour la 2035 : IK, blanchissage, intérêts d'emprunt
   function autoCharges(C, yr) { const out = [], km = kmPro(C, yr);
@@ -5316,11 +5316,7 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
           <div class="card"><p class="muted" style="margin:0">Il vous resterait environ <b>${e0(ben - cot - irv)}</b> sur l’année. Les cotisations d’un indépendant au réel se calculent sur le bénéfice et varient selon la caisse (URSSAF, CIPAV…) : votre première année, puis la régularisation, peuvent s’écarter de cette estimation.</p></div>`; }
       return html + `<p class="muted">Barème de l’impôt ${yr} : tranches à 11 %, 30 %, 41 % et 45 %, repris de Ma compta. Simulation indicative, sans réductions ni crédits d’impôt.</p>`;
     }
-    if (V === 'ein') return `<div class="card"><b>Ce qui change pour vous</b><dl class="kv" style="margin-top:8px"><dt>1er septembre 2026</dt><dd>Toutes les entreprises, micro-entreprises comprises, doivent pouvoir <b>recevoir</b> des factures électroniques de leurs fournisseurs.</dd><dt>1er septembre 2027</dt><dd>Les micro et petites entreprises doivent <b>émettre</b> leurs factures aux professionnels en format électronique, et transmettre les données de leurs ventes aux particuliers (<b>e-reporting</b>).</dd></dl></div>
-        <div class="card"><b>Et avec vos clients particuliers ?</b><p class="muted" style="margin:6px 0 0">Vous continuez à leur donner une facture ou un reçu comme aujourd’hui. À partir de septembre 2027, ce sont les montants encaissés qui doivent être transmis à l’administration, via une plateforme agréée. Les encaissements de l’agenda sont déjà enregistrés ici : ils serviront à ce e-reporting.</p></div>
-        <div class="card"><b>Même en franchise de TVA</b><p class="muted" style="margin:6px 0 0">Les micro-entrepreneurs qui ne facturent pas la TVA sont aussi concernés, en réception comme en émission.</p></div>
-        <div class="guide"><ol><li>Avant septembre 2026 : choisissez une <b>plateforme agréée</b> (liste sur impots.gouv.fr) pour recevoir vos factures fournisseurs.</li><li>Rangez ici chaque facture reçue en justificatif de dépense.</li><li>Avant septembre 2027 : vérifiez que vos factures aux professionnels partent par cette plateforme.</li></ol></div>
-        <p class="muted">Source : economie.gouv.fr, « Tout savoir sur la facturation électronique ». Pour une question : 0 806 807 807.</p>`;
+    if (V === 'ein') return einView(X);
     if (V === 'reprise') {
       const p = C.prev;
       return `<p class="muted">Vous démarrez sur Kroma en cours de route ? Reprenez vos années passées : vos comparaisons, vos déficits à reporter et vos amortissements en cours restent justes.</p>
@@ -5357,8 +5353,77 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
     }
     return rows;
   }
+  // ================= FACTURES ÉLECTRONIQUES REÇUES =================
+  // Le pro reçoit ses factures sur une plateforme agréée (compte gratuit), puis dépose le fichier ici : Kroma le lit et le range dans les dépenses.
+  const PA_LIST = [['Super PDP', 'https://www.superpdp.tech/app/users/create', 'Compte en ligne gratuit jusqu’à 1 000 factures par mois.'], ['Tiime', 'https://www.tiime.fr/facturation-electronique', 'Offre gratuite pour envoyer et recevoir.']];
+  function einView(X) { const { C, e2, dd } = X, P = C.pa || {}, L = C.charges.filter((x) => x.fe).sort((a, b) => b.date.localeCompare(a.date)), autre = P.name && !PA_LIST.some(([n]) => n === P.name);
+    return `<div class="card"><b>1. Votre plateforme agréée</b><p class="muted" style="margin:4px 0 0">Depuis le 1er septembre 2026, toutes les entreprises doivent pouvoir <b>recevoir</b> des factures électroniques, même en micro-entreprise ou en franchise de TVA. Il faut un compte sur une plateforme agréée par l’État. Des offres gratuites existent :</p>
+        ${PA_LIST.map(([n, u, d]) => `<div class="it"><span><b>${n}</b><br><span class="muted">${d}</span></span><a class="pill" href="${u}" target="_blank" rel="noopener">Ouvrir</a></div>`).join('')}
+        <p class="muted" style="margin:6px 0 0">Offres relevées en décembre 2026 : vérifiez le tarif avant de vous inscrire. Votre comptable ou votre banque en propose peut-être déjà une. La liste officielle est sur impots.gouv.fr. Kroma n’est pas une plateforme agréée.</p>
+        <label for="pa-n">Ma plateforme</label><select id="pa-n"><option value="">Pas encore choisie</option>${PA_LIST.map(([n]) => `<option ${n === P.name ? 'selected' : ''}>${n}</option>`).join('')}<option value="autre" ${autre ? 'selected' : ''}>Une autre</option></select>
+        ${autre ? `<label for="pa-a">Son nom</label><input id="pa-a" maxlength="60" value="${esc(P.name === 'autre' ? '' : P.name)}">` : ''}
+        ${P.name ? `<label class="check"><input type="checkbox" id="pa-ok" ${P.ok ? 'checked' : ''}><span>Mon compte est ouvert et la plateforme m’a confirmé que je peux recevoir mes factures</span></label>` : ''}</div>
+      <div class="card"><b>2. Ranger une facture reçue</b><p class="muted" style="margin:4px 0 8px">Téléchargez la facture depuis votre plateforme, puis déposez-la ici. Kroma lit le fournisseur, la date et le montant, et l’ajoute à vos dépenses après votre accord.</p>
+        <label class="btn" for="fe-f" style="display:block;text-align:center">Déposer une facture (PDF ou XML)</label><input type="file" id="fe-f" accept=".pdf,.xml,application/pdf,text/xml,application/xml" hidden><div id="fe-msg" aria-live="polite"></div>
+        <p class="muted" style="margin:8px 0 0">Le fichier n’est pas gardé dans Kroma : conservez l’original sur votre plateforme ou dans vos dossiers.</p></div>
+      <h3>Factures électroniques rangées · ${L.length}</h3>
+      <div class="card">${L.length ? L.slice(0, 50).map((x) => `<div class="it"><span><b>${esc(x.fe.four)}</b><br><span class="muted">n° ${esc(x.fe.no)} · ${dd(x.date)} · ${esc(x.sub || '')}</span></span><b style="white-space:nowrap">${e2(x.m)}</b></div>`).join('') : '<span class="muted">Aucune pour l’instant.</span>'}</div>
+      <details class="card"${SANTE ? ' open' : ''}><summary><b>Et en septembre 2027 ?</b></summary>
+        <p style="margin:8px 0 0"><b>Activités soumises aux règles de TVA, même en franchise :</b> <span class="muted">vos factures aux professionnels devront partir par la plateforme, et les montants de vos ventes aux particuliers devront être transmis à l’administration (e-reporting). Vos clients particuliers gardent leur facture ou leur reçu habituel.</span></p>
+        <p style="margin:8px 0 0"><b>Soins de santé exonérés de TVA :</b> <span class="muted">ni facture électronique à émettre, ni e-reporting pour ces soins. Seule la réception des factures de vos fournisseurs est obligatoire. Vos autres activités, si elles sont taxées, suivent la règle générale.</span></p></details>
+      <p class="muted">Source : foire aux questions d’impots.gouv.fr, version du 1er septembre 2026. En cas de doute sur votre situation, demandez à votre comptable ou au 0 806 807 807.</p>`; }
+  // Lecture d'une facture électronique : UBL, CII, ou PDF Factur-X (le XML CII est joint dans le PDF)
+  function einParse(txt) { const doc = new DOMParser().parseFromString(txt, 'application/xml'); if (doc.getElementsByTagName('parsererror').length) return null;
+    const R = doc.documentElement, all = (n, r) => r ? [...r.getElementsByTagNameNS('*', n)] : [], kid = (r, ...path) => path.reduce((a, n) => a && [...a.children].find((c) => c.localName === n), r), tx = (e) => (e ? e.textContent.trim() : ''), num = (e) => { const v = tx(e); return /^-?\d+(\.\d+)?$/.test(v) ? +v : null; };
+    const siren = (l) => { const v = l.map((e) => tx(e).replace(/\s/g, '')).find((x) => /^\d{9}(\d{5})?$/.test(x)); return v ? v.slice(0, 9) : ''; };
+    let o = null;
+    if (R.localName === 'CrossIndustryInvoice') { const D = kid(R, 'ExchangedDocument'), T = kid(R, 'SupplyChainTradeTransaction'), A1 = kid(T, 'ApplicableHeaderTradeAgreement'), S = kid(T, 'ApplicableHeaderTradeSettlement'), M = kid(S, 'SpecifiedTradeSettlementHeaderMonetarySummation'), sel = kid(A1, 'SellerTradeParty'), buy = kid(A1, 'BuyerTradeParty'), d = tx(kid(D, 'IssueDateTime', 'DateTimeString')), cur = tx(kid(S, 'InvoiceCurrencyCode'));
+      const ids = (p) => p ? [kid(p, 'SpecifiedLegalOrganization', 'ID'), ...[...p.children].filter((c) => c.localName === 'ID' || c.localName === 'GlobalID')].filter(Boolean) : [], tv = M ? [...M.children].filter((c) => c.localName === 'TaxTotalAmount') : [];
+      o = { no: tx(kid(D, 'ID')), type: tx(kid(D, 'TypeCode')), date: /^\d{8}/.test(d) ? `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6, 8)}` : '', four: tx(kid(sel, 'Name')), siren: siren(ids(sel)), buyer: siren(ids(buy)), cur, m: num(kid(M, 'GrandTotalAmount')), tva: num(tv.find((e) => e.getAttribute('currencyID') === cur) || tv[0]) }; }
+    else if (R.localName === 'Invoice' || R.localName === 'CreditNote') { const sel = kid(R, 'AccountingSupplierParty', 'Party'), buy = kid(R, 'AccountingCustomerParty', 'Party'), cur = tx(kid(R, 'DocumentCurrencyCode')), ids = (p) => p ? [...all('CompanyID', kid(p, 'PartyLegalEntity')), ...all('ID', kid(p, 'PartyIdentification'))] : [];
+      const tv = [...R.children].filter((c) => c.localName === 'TaxTotal').map((e) => kid(e, 'TaxAmount')).filter(Boolean);
+      o = { no: tx(kid(R, 'ID')), type: R.localName === 'CreditNote' ? '381' : tx(kid(R, 'InvoiceTypeCode')), date: tx(kid(R, 'IssueDate')).slice(0, 10), four: tx(kid(sel, 'PartyLegalEntity', 'RegistrationName')) || tx(kid(sel, 'PartyName', 'Name')), siren: siren(ids(sel)), buyer: siren(ids(buy)), cur, m: num(kid(R, 'LegalMonetaryTotal', 'TaxInclusiveAmount')), tva: num(tv.find((e) => e.getAttribute('currencyID') === cur) || tv[0]) }; }
+    return o && o.no && o.four && o.m != null && /^\d{4}-\d{2}-\d{2}$/.test(o.date) ? o : null; }
+  async function einRead(file) { if (file.size > 15e6) throw new Error('Ce fichier est trop lourd (15 Mo au plus).');
+    const buf = new Uint8Array(await file.arrayBuffer()), dec = (b) => new TextDecoder(b[0] === 0xff && b[1] === 0xfe ? 'utf-16le' : b[0] === 0xfe && b[1] === 0xff ? 'utf-16be' : 'utf-8').decode(b); let xml = '';
+    if (String.fromCharCode(...buf.slice(0, 1024)).includes('%PDF-')) {
+      if (!window.pdfjsLib) await new Promise((ok, ko) => { const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js'; s.onload = ok; s.onerror = () => ko(new Error('Lecture du PDF impossible : vérifiez votre connexion.')); document.head.appendChild(s); });
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+      const at = Object.values(await (await window.pdfjsLib.getDocument({ data: buf }).promise).getAttachments() || {}).filter((a) => /\.xml$/i.test(a.filename)), a = at.find((y) => /factur-x|zugferd|xrechnung/i.test(y.filename)) || at[0];
+      if (!a) throw new Error('Ce PDF est une facture simple, sans données électroniques. Ajoutez la dépense à la main dans « Transactions ».'); xml = dec(a.content); }
+    else xml = dec(buf);
+    const o = einParse(xml); if (!o) throw new Error('Kroma ne reconnaît pas cette facture. Formats lus : Factur-X (PDF), UBL et CII (XML).'); return o; }
+  // Ce qui empêche de ranger la facture
+  function einBlock(C, o) { const me = String(C.ident?.siren || C.ident?.siret || '').replace(/\D/g, '').slice(0, 9);
+    if (o.type === '381' || o.m < 0) return 'C’est un avoir (un remboursement) : notez-le à la main avec votre comptable.';
+    if (!(o.m > 0)) return 'Le montant de cette facture est nul : rien à ranger.';
+    if (o.cur !== 'EUR') return `Cette facture est en ${o.cur || 'devise inconnue'} : ajoutez la dépense à la main, avec le montant payé en euros.`;
+    if (me.length === 9 && o.siren === me) return 'C’est une facture que vous avez émise, pas une facture de fournisseur.';
+    if (C.charges.some((x) => x.fe && x.fe.no === o.no && (o.siren && x.fe.siren ? x.fe.siren === o.siren : normSearch(x.fe.four) === normSearch(o.four)))) return 'Cette facture est déjà rangée dans vos dépenses.';
+    return ''; }
+  function einSheet(C, o, again) { const me = String(C.ident?.siren || C.ident?.siret || '').replace(/\D/g, '').slice(0, 9), t = now().date, cat = guessCat(o.four), sub = firstSub(cat), fr = (d) => d.split('-').reverse().join('/'), gap = (d) => (Date.parse(d) - Date.parse(o.date)) / 864e5;
+    // Même montant, payée entre 6 jours avant et 45 jours après la facture : sans doute la même dépense, déjà notée ou venue du relevé
+    const near = (x) => Math.abs(x.m - o.m) < 0.01 && gap(x.date) >= -6 && gap(x.date) <= 45 && !isClosed(x.date), M = [...C.charges.filter((x) => !x.fe && !x.justif && near(x)).map((x) => ({ x })), ...C.imports.filter((x) => !x.done && x.sign < 0 && near(x)).map((x) => ({ x, imp: true }))].sort((a, b) => Math.abs(gap(a.x.date)) - Math.abs(gap(b.x.date))).slice(0, 4);
+    sheet(`<h3>${esc(o.four)}</h3><dl class="kv"><dt>Facture</dt><dd>n° ${esc(o.no)} du ${fr(o.date)}</dd><dt>Montant TTC</dt><dd><b>${eu2(o.m)}</b>${o.tva ? ` · dont TVA ${eu2(o.tva)}` : ''}</dd></dl>
+      ${me.length === 9 && o.buyer && o.buyer !== me ? '<div class="msg err">Le SIREN du client sur cette facture n’est pas le vôtre. Vérifiez qu’elle vous est bien adressée.</div>' : ''}
+      ${M.length ? `<label for="fe-m">Est-ce une dépense déjà notée ?</label><select id="fe-m">${M.map(({ x }, i) => `<option value="${i}">Oui : ${esc(x.lib)}, le ${fr(x.date)}</option>`).join('')}<option value="">Non, c’est une nouvelle dépense</option></select>` : ''}
+      <div id="fe-new"><label for="fe-d">Payée le</label><input id="fe-d" type="date" value="${o.date > t ? t : o.date}"><p class="muted" style="margin:4px 0 0">Si vous importez votre relevé ensuite, Kroma reprend la date du prélèvement, sans compter la dépense deux fois.</p>
+        <label for="fe-c">Catégorie</label><select id="fe-c">${TREE.map((g, gi) => `<optgroup label="${esc(g[0])}">${g[3].map(([k, l], si) => `<option value="${gi}-${si}" ${k === cat && l === sub ? 'selected' : ''}>${esc(l)}</option>`).join('')}</optgroup>`).join('')}</select></div><div id="fe-err"></div>
+      <button type="button" class="btn" data-ok style="margin-top:12px">Ranger la facture</button>`, (s) => { const sel = s.querySelector('#fe-m'), show = () => { s.querySelector('#fe-new').style.display = sel && sel.value !== '' ? 'none' : ''; }; if (sel) sel.onchange = show; show();
+      s.querySelector('[data-ok]').onclick = () => { const err = (m) => { s.querySelector('#fe-err').innerHTML = `<div class="msg err">${esc(m)}</div>`; }, add = { justif: `Facture électronique n° ${o.no} · ${o.four}`, fe: { no: o.no, d: o.date, four: o.four, siren: o.siren }, ...(o.tva != null ? { tva: o.tva } : {}) };
+        const b = einBlock(C, o); if (b) return err(b);
+        if (sel && sel.value !== '') { const { x, imp } = M[+sel.value]; let c = x; if (imp) { if (!impCommit(C, x)) return err(LOCK_MSG); c = C.charges.find((y) => y.id === 'ch' + x.id); } if (!c) return err('Dépense introuvable : fermez et recommencez.'); Object.assign(c, add); }
+        else { const d = s.querySelector('#fe-d').value; if (!d || d > t) return err('Indiquez une date de paiement, au plus tard aujourd’hui.'); if (isClosed(d)) return err(LOCK_MSG); const [gi, si] = s.querySelector('#fe-c').value.split('-').map(Number), [k, l] = TREE[gi][3][si]; C.charges.push({ id: 'chel' + Date.now(), date: d, lib: o.four, m: o.m, cat: k, sub: l, ...add }); }
+        closeSheet(); again(); toast('Facture rangée dans vos dépenses'); }; }); }
+  function einBind(C, again) { const P = C.pa = C.pa || {};
+    $('#pa-n').onchange = (e) => { P.name = e.target.value; P.ok = false; again(); };
+    if ($('#pa-a')) $('#pa-a').onchange = (e) => { P.name = e.target.value.trim() || 'autre'; again(); };
+    if ($('#pa-ok')) $('#pa-ok').onchange = (e) => { P.ok = e.target.checked; again(); };
+    $('#fe-f').onchange = async (e) => { const f = e.target.files[0], msg = (m, k) => { if ($('#fe-msg')) $('#fe-msg').innerHTML = m ? `<div class="msg ${k || ''}">${esc(m)}</div>` : ''; }; if (!f) return; e.target.value = ''; msg('Lecture de la facture…');
+      try { const o = await einRead(f), b = einBlock(C, o); if (b) return msg(b, 'err'); msg(''); einSheet(C, o, again); } catch (er) { console.error(er); msg(/^(Ce |Kroma |Lecture )/.test(er.message) ? er.message : 'Cette facture n’a pas pu être lue.', 'err'); } }; }
   function comptaExtraBind(V, X) {
     const { C, t } = X, again = () => compta();
+    if (V === 'ein') einBind(C, again);
     root.querySelectorAll('[data-go3]').forEach((b) => b.onclick = () => { C.view = b.dataset.go3; again(); });
     if (V === 'imports' || V === 'ops') {
       if ($('#imp-f')) $('#imp-f').onchange = async (e) => { const f = e.target.files[0]; if (!f) return; $('#imp-msg').innerHTML = '<div class="msg">Lecture du relevé…</div>';
@@ -5846,7 +5911,10 @@ function mountAgenda(root, api, { sheetHost = document.body } = {}) {
         const lo = typeof loanMatch === 'function' ? loanMatch(C, r.date, m) : null;
         if (lo) { loanBook(C, lo, r.date, m); const g = { ...l, type: 'Échéance d’emprunt', detail: `${lo.loan.lib} : intérêts ${eu2(lo.row.int)}${lo.row.ass ? `, assurance ${eu2(lo.row.ass)}` : ''}, capital ${eu2(lo.row.capi)} (hors 2035)` }; C.recon.push(g); log.push(g); continue; }
         // 6. Dépense déjà saisie à la main (même montant, à quelques jours près). Celles qui viennent d'un relevé sont d'autres lignes.
-        const dup = C.charges.find((x) => !used['d:' + x.id] && !/^ch(i\d|fee)/.test(x.id) && Math.abs(x.m - m) < 0.01 && nearDays(x.date, r.date, 6));
+        const dup = C.charges.find((x) => !used['d:' + x.id] && !/^ch(i\d|fee)/.test(x.id) && Math.abs(x.m - m) < 0.01 && nearDays(x.date, r.date, 6))
+          // Facture électronique rangée avant le relevé : prélevée jusqu'à 45 jours après, la dépense prend la date du prélèvement
+          || C.charges.find((x) => /^chel/.test(x.id) && !used['d:' + x.id] && Math.abs(x.m - m) < 0.01 && dayGap(r.date, x.fe.d) >= 0 && dayGap(r.date, x.fe.d) <= 45 && !isClosed(x.date) && !isClosed(r.date));
+        if (dup && /^chel/.test(dup.id) && !isClosed(dup.date) && !isClosed(r.date)) dup.date = r.date;
         if (dup) { used['d:' + dup.id] = 1; C.pointed['d:' + dup.id] = true; const g = { ...l, type: 'Déjà saisie', detail: `Dépense « ${dup.lib} » déjà enregistrée` }; C.recon.push(g); log.push(g); continue; }
       }
       keep.push(r);
